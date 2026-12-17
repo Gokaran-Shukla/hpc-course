@@ -121,7 +121,7 @@
           this.id = (this.id + k) % GCC_IDS.length;
           const b = j.buildResult || {};
           const diag = stripAnsi([lines(b.stdout), lines(b.stderr)].filter(Boolean).join("\n"));
-          const backend = "gcc " + id.replace(/^cg(\d\d)(\d)$/, "$1.$2") + " -fopenmp on Compiler Explorer (2 cores)" +
+          const backend = "gcc " + id.replace(/^cg(\d\d)(\d)$/, "$1.$2") + " -fopenmp on Compiler Explorer (shared runner: timings are noisy)" +
                           (np ? ` · MPI: ${np} process${np > 1 ? "es" : ""} (bmpi)` : "");
           if (!j.didExecute) {
             const why = stripAnsi(lines(j.stderr) || lines(j.stdout));
