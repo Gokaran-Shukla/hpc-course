@@ -7,8 +7,8 @@
 <meta name="description" content="Learn parallel programming with OpenMP and MPI, from your first parallel loop to hybrid codes that scale on supercomputers: shared and distributed memory, performance, parallel algorithms and real scientific applications">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23b4412f'/><text x='50' y='68' text-anchor='middle' fill='white' font-family='monospace' font-weight='bold' font-size='40'>HPC</text></svg>">
 <script>try{var t=localStorage.getItem('hpc-theme');if(t)document.documentElement.dataset.theme=t;else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark';}catch(e){}</script>
-<link rel="stylesheet" href="../assets/style.css?v=645bfc879b">
-<link rel="stylesheet" href="../assets/pygments.css?v=645bfc879b">
+<link rel="stylesheet" href="../assets/style.css?v=1591716b79">
+<link rel="stylesheet" href="../assets/pygments.css?v=1591716b79">
 
 </head>
 <body data-page="module" data-root="../">
@@ -870,17 +870,83 @@ int main(void) {
 <li><strong>L67–L70</strong> The triad on all cores: bytes moved divided by time gives the achieved memory bandwidth; 2 FLOP per element gives the FLOP rate. Together with the intensity this places the kernel on the roofline.</li>
 </ul>
 <p>Output (on the course's runner, 2 cores):</p>
-<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">@@OUT02@@
-</span></code></pre><textarea class="raw" hidden>@@OUT02@@</textarea></div>
-<p>@@INTERP02@@</p></div></details>
+<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">kernel                 threads  time (ms)  speedup efficiency Karp-Flatt
+</span><span class="ln">compute-bound                1     100.03     1.00       100%          -
+</span><span class="ln">compute-bound                2      68.95     1.45        73%      0.379
+</span><span class="ln">compute-bound                4      68.83     1.45        36%      0.584
+</span><span class="ln">memory-bound (triad)         1      17.51     1.00       100%          -
+</span><span class="ln">memory-bound (triad)         2      12.66     1.38        69%      0.447
+</span><span class="ln">memory-bound (triad)         4      13.19     1.33        33%      0.671
+</span><span class="ln">partly serial                1      21.05     1.00       100%          -
+</span><span class="ln">partly serial                2      17.04     1.24        62%      0.619
+</span><span class="ln">partly serial                4      17.58     1.20        30%      0.780
+</span><span class="ln">
+</span><span class="ln">triad with 2 threads: 15.7 GB/s, 1.31 GFLOP/s (intensity 0.083 FLOP/byte)
+</span><span class="ln">(checksum 2.468e+11)
+</span></code></pre><textarea class="raw" hidden>kernel                 threads  time (ms)  speedup efficiency Karp-Flatt
+compute-bound                1     100.03     1.00       100%          -
+compute-bound                2      68.95     1.45        73%      0.379
+compute-bound                4      68.83     1.45        36%      0.584
+memory-bound (triad)         1      17.51     1.00       100%          -
+memory-bound (triad)         2      12.66     1.38        69%      0.447
+memory-bound (triad)         4      13.19     1.33        33%      0.671
+partly serial                1      21.05     1.00       100%          -
+partly serial                2      17.04     1.24        62%      0.619
+partly serial                4      17.58     1.20        30%      0.780
+
+triad with 2 threads: 15.7 GB/s, 1.31 GFLOP/s (intensity 0.083 FLOP/byte)
+(checksum 2.468e+11)</textarea></div>
+<p><strong>Reading these numbers (and distrusting them).</strong> This run is a lesson in section 2.1. The runner is a <em>shared</em> machine: other people's programs were using its cores at the same time, so our second thread only got part of a core. You can see it in the data: even the compute-bound kernel, which has no serial part and touches no memory, reached only 1.45× on 2 threads, and its Karp–Flatt value (0.38) is absurd for a loop with nothing serial in it. When a kernel that <em>must</em> scale doesn't, suspect the machine before the code. Running the same program twice more on the runner gave compute-bound speedups of 1.34 and 1.55 and a partly-serial "speedup" of 0.84: the numbers move by tens of percent from run to run.</p>
+<p>On a quiet 2-core machine the same program gives approximately:</p>
+<table>
+<thead>
+<tr>
+<th>kernel</th>
+<th>1 thread</th>
+<th>2 threads</th>
+<th>speedup</th>
+<th>Karp–Flatt</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>compute-bound</td>
+<td>61.9 ms</td>
+<td>31.2 ms</td>
+<td>1.98</td>
+<td>0.01</td>
+</tr>
+<tr>
+<td>memory-bound (triad)</td>
+<td>14.2 ms</td>
+<td>7.9 ms</td>
+<td>1.80</td>
+<td>0.11</td>
+</tr>
+<tr>
+<td>partly serial</td>
+<td>19.9 ms</td>
+<td>11.4 ms</td>
+<td>1.75</td>
+<td>0.14</td>
+</tr>
+</tbody>
+</table>
+<p>and that is what the models predict:</p>
+<ul>
+<li><strong>Compute-bound</strong>: almost perfect speedup (1.98) because each core works on its own registers. With 4 threads on 2 cores the time does <em>not</em> improve (the threads take turns on the cores), which is why you should never run more compute threads than cores.</li>
+<li><strong>Memory-bound</strong>: the triad moves 24 bytes per 2 FLOP (intensity 0.083), so it's limited by memory bandwidth, not arithmetic. On this small machine one core can't quite saturate the memory system, so a second core still helps (1.8×); on a large server, the triad speedup flattens after a few cores per socket, exactly the plateau of challenge 2. The measured 15–27 GB/s times 0.083 FLOP/byte gives 1.3–2.3 GFLOP/s, about 1% of the arithmetic peak: a textbook point on the slanted part of the roofline.</li>
+<li><strong>Partly serial</strong>: the serial loop is about 7% of the single-thread time, and Amdahl predicts S(2) = 1/(0.07 + 0.93/2) ≈ 1.87; the measured 1.75 and Karp–Flatt value 0.14 show some additional overhead (the parallel loop's <code>sqrt</code> competes for the same memory traffic, and the threads must start and join). With many cores this kernel could never exceed 1/0.07 ≈ 14×.</li>
+</ul>
+<p><strong>What to take from this project</strong>: time with <code>omp_get_wtime</code>, keep the best of several runs, compare each kernel with the model that applies to it, and when the numbers disagree with every model, check whether the machine was really yours. On a cluster, request exclusive nodes (<code>--exclusive</code> in SLURM, Module 4) for performance measurements.</p></div></details>
   <div class="module-done"><button class="btn" id="mark-done" data-mod="02-performance-models">Mark module as completed ✓</button></div>
   <nav class="prevnext"><a class="prev" href="01-why-parallel.html">← 01. Why Parallel Computing: From One Core to a Supercomputer</a><a class="next" href="../progress.html">See your progress →</a></nav>
 </article></main>
 </div>
 <div id="toast" class="toast" hidden></div>
-<script src="../assets/search-index.js?v=645bfc879b" defer></script>
-<script src="../assets/memviz.js?v=645bfc879b" defer></script>
-<script src="../assets/widgets.js?v=645bfc879b" defer></script>
-<script src="../assets/app.js?v=645bfc879b" defer></script>
+<script src="../assets/search-index.js?v=1591716b79" defer></script>
+<script src="../assets/memviz.js?v=1591716b79" defer></script>
+<script src="../assets/widgets.js?v=1591716b79" defer></script>
+<script src="../assets/app.js?v=1591716b79" defer></script>
 </body>
 </html>
