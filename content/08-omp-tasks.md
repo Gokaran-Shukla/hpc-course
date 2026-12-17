@@ -697,7 +697,7 @@ tasks, cutoff 100000          2         62      116.5
 all results verified sorted
 ```
 
-**The task counts are exact**: with a cutoff of c, the recursion splits until ranges are at most c elements, so it creates about 2n/c tasks: 65 534 for c = 64, 8 190 for c = 1 000, 510 for 10 000, 62 for 100 000 (one less than a power of two times 2, because the splitting tree is complete). All five runs sort correctly.
+**The task counts are exact**: with a cutoff of c, the recursion splits until ranges are at most c elements, so it creates about 2n/c tasks: 65 534 for c = 64, 8 190 for c = 1 000, 510 for 10 000, 62 for 100 000 (each is 2 × (2^k − 1), because the splitting tree is a complete binary tree with 2^k − 1 splits). All five runs sort correctly.
 
 **The times on the shared runner are noisy** (the serial run alone varies between 200 and 250 ms from run to run there), but one effect is unmistakable: with a cutoff of 64, the 65 534 tasks make the sort **slower than serial** (372 vs 245 ms). Each task costs on the order of a microsecond to create, queue and run, and a 64-element merge sort takes about the same: half the time goes to task management. On a dedicated 2-core machine:
 

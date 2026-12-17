@@ -7,8 +7,8 @@
 <meta name="description" content="Learn parallel programming with OpenMP and MPI, from your first parallel loop to hybrid codes that scale on supercomputers: shared and distributed memory, performance, parallel algorithms and real scientific applications">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23b4412f'/><text x='50' y='68' text-anchor='middle' fill='white' font-family='monospace' font-weight='bold' font-size='40'>HPC</text></svg>">
 <script>try{var t=localStorage.getItem('hpc-theme');if(t)document.documentElement.dataset.theme=t;else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark';}catch(e){}</script>
-<link rel="stylesheet" href="../assets/style.css?v=308be804ae">
-<link rel="stylesheet" href="../assets/pygments.css?v=308be804ae">
+<link rel="stylesheet" href="../assets/style.css?v=328f6b367c">
+<link rel="stylesheet" href="../assets/pygments.css?v=328f6b367c">
 
 </head>
 <body data-page="module" data-root="../">
@@ -908,7 +908,7 @@ tasks, cutoff 1000            2       8190      191.8
 tasks, cutoff 10000           2        510      238.3
 tasks, cutoff 100000          2         62      116.5
 all results verified sorted</textarea></div>
-<p><strong>The task counts are exact</strong>: with a cutoff of c, the recursion splits until ranges are at most c elements, so it creates about 2n/c tasks: 65 534 for c = 64, 8 190 for c = 1 000, 510 for 10 000, 62 for 100 000 (one less than a power of two times 2, because the splitting tree is complete). All five runs sort correctly.</p>
+<p><strong>The task counts are exact</strong>: with a cutoff of c, the recursion splits until ranges are at most c elements, so it creates about 2n/c tasks: 65 534 for c = 64, 8 190 for c = 1 000, 510 for 10 000, 62 for 100 000 (each is 2 × (2^k − 1), because the splitting tree is a complete binary tree with 2^k − 1 splits). All five runs sort correctly.</p>
 <p><strong>The times on the shared runner are noisy</strong> (the serial run alone varies between 200 and 250 ms from run to run there), but one effect is unmistakable: with a cutoff of 64, the 65 534 tasks make the sort <strong>slower than serial</strong> (372 vs 245 ms). Each task costs on the order of a microsecond to create, queue and run, and a 64-element merge sort takes about the same: half the time goes to task management. On a dedicated 2-core machine:</p>
 <div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">version                 threads      tasks  time (ms)
 </span><span class="ln">serial (no tasks)             1          0      196.6
@@ -929,9 +929,9 @@ tasks, cutoff 100000          2         62      106.1</textarea></div>
 </article></main>
 </div>
 <div id="toast" class="toast" hidden></div>
-<script src="../assets/search-index.js?v=308be804ae" defer></script>
-<script src="../assets/memviz.js?v=308be804ae" defer></script>
-<script src="../assets/widgets.js?v=308be804ae" defer></script>
-<script src="../assets/app.js?v=308be804ae" defer></script>
+<script src="../assets/search-index.js?v=328f6b367c" defer></script>
+<script src="../assets/memviz.js?v=328f6b367c" defer></script>
+<script src="../assets/widgets.js?v=328f6b367c" defer></script>
+<script src="../assets/app.js?v=328f6b367c" defer></script>
 </body>
 </html>
