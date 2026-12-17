@@ -543,6 +543,7 @@ Every performance question in this course is answered relative to the machine's 
 #include <stdio.h>
 #include <stdlib.h>
 #include <stdint.h>
+#include <math.h>
 #include <omp.h>
 
 /* 1. arithmetic: one dependent chain vs many independent ones */
@@ -564,14 +565,14 @@ static double chain16(long n) {
 /* 2. bandwidth: read an array of a given size many times */
 static double sum_bytes_per_s(const double *a, long n, long total) {
     long reps = total / n;
-    double s = 0, t0 = omp_get_wtime();
+    double s = 0, start = omp_get_wtime();
     for (long r = 0; r < reps; r++) {
-        double t = 0;
-        #pragma omp simd reduction(+:t)
-        for (long i = 0; i < n; i++) t += a[i];
-        s += t;
+        double t0 = 0, t1 = 0, t2 = 0, t3 = 0;                  /* 4 independent sums (section 1.2) */
+        #pragma omp simd reduction(+:t0, t1, t2, t3)
+        for (long i = 0; i < n; i += 4) { t0 += a[i]; t1 += a[i + 1]; t2 += a[i + 2]; t3 += a[i + 3]; }
+        s += t0 + t1 + t2 + t3;
     }
-    double dt = omp_get_wtime() - t0;
+    double dt = omp_get_wtime() - start;
     if (s == 42) printf("!");                                   /* keep the compiler honest */
     return (double)reps * n * sizeof(double) / dt;
 }
@@ -610,12 +611,15 @@ int main(void) {
     long N = (64L << 20) / 8;                                    /* 64 MiB of doubles */
     double *a = malloc(sizeof(double) * N);
     for (long i = 0; i < N; i++) a[i] = 1.0;
-    for (long kb = 16; kb <= 64 * 1024; kb *= 4)
-        printf("  %7ld KiB: %6.1f GB/s\n", kb, sum_bytes_per_s(a, kb * 1024 / 8, 400000000L) / 1e9);
+    for (long kb = 16; kb <= 64 * 1024; kb *= 4) {
+        double best = 0;                                         /* best of 3: the machine is shared */
+        for (int rep = 0; rep < 3; rep++) { double b = sum_bytes_per_s(a, kb * 1024 / 8, 100000000L); if (b > best) best = b; }
+        printf("  %7ld KiB: %6.1f GB/s\n", kb, best / 1e9);
+    }
 
     printf("\nlatency of dependent loads (random pointer chase):\n");
     for (long kb = 16; kb <= 64 * 1024; kb *= 8)
-        printf("  %7ld KiB: %6.1f ns per load\n", kb, chase_ns(kb * 1024 / 8, 4000000));
+        printf("  %7ld KiB: %6.1f ns per load\n", kb, fmin(chase_ns(kb * 1024 / 8, 2000000), chase_ns(kb * 1024 / 8, 2000000)));
 
     printf("\nmemory bandwidth with threads (64 MiB array):\n");
     for (int t = 1; t <= P; t++) {
@@ -634,27 +638,52 @@ int main(void) {
     return 0;
 }
 ```
-- **L1–L4** Standard headers; `omp.h` for the timer `omp_get_wtime()` and the thread functions.
-- **L7–L11** One dependency chain: each multiply-add needs the previous `x`, so it runs at one operation per FMA latency.
-- **L12–L20** Sixteen independent chains in an array: the core overlaps them in its pipelines, and the compiler can vectorise the inner loop (several `x[k]` per instruction). The result is summed and returned so nothing is optimised away.
-- **L23–L35** Bandwidth for an array of `n` doubles: the inner sum is repeated `reps = total / n` times so that every size reads the same total amount (400 million doubles here, 3.2 GB). `#pragma omp simd reduction(+:t)` lets the compiler vectorise the sum even though floating-point addition isn't associative (Module 10). The test `s == 42` can never be true but makes the result "used".
-- **L38–L54** Latency: build a random permutation with a Fisher–Yates shuffle (L42–L45, using a xorshift random generator, L43), then link the elements in permutation order into **one** cycle (L46): from any element, following `next` visits all n elements before returning. With random indices instead, the chain could fall into a short cycle that fits in L1 and measure the wrong thing. L48–L49 time `steps` dependent loads, each of which can only start when the previous one has delivered its address.
-- **L56–L58** `omp_get_num_procs()` is the number of cores available to the program.
-- **L60–L65** The arithmetic test and its report: time per operation, GFLOP/s (2 FLOP per multiply-add) and the speed-up of independent chains.
-- **L67–L72** Allocate 64 MiB, touch every page by initialising it (so page faults aren't measured later), then sweep array sizes from 16 KiB to 64 MiB in factors of 4.
-- **L74–L76** Latency sweep from 16 KiB (fits in L1) to 64 MiB (in DRAM), in factors of 8.
-- **L78–L90** Bandwidth with 1 … P threads: `parallel for reduction(+:s) num_threads(t)` splits the loop over `t` threads, each summing a part, and adds the partial sums. The best of 3 repetitions is kept, because shared machines are noisy. The check `s != N` verifies the result.
+- **L1–L5** Standard headers; `math.h` for `fmin`, `omp.h` for the timer `omp_get_wtime()` and the thread functions.
+- **L8–L12** One dependency chain: each multiply-add needs the previous `x`, so it runs at one operation per FMA latency.
+- **L13–L21** Sixteen independent chains in an array: the core overlaps them in its pipelines, and the compiler can vectorise the inner loop (several `x[k]` per instruction). The result is summed and returned so nothing is optimised away.
+- **L24–L36** Bandwidth for an array of `n` doubles. The sum is repeated `reps = total / n` times so that every array size reads the same total amount. Inside, **four independent partial sums** (L28–L30): with a single accumulator, every addition would wait for the previous one (the dependency chain of section 1.2) and the loop would be limited by the adder's latency, not by the caches. `#pragma omp simd reduction(...)` lets the compiler vectorise the sums even though floating-point addition isn't associative (Module 10). The test `s == 42` can never be true but makes the result "used".
+- **L39–L55** Latency: build a random permutation with a Fisher–Yates shuffle (L43–L46, using a xorshift random generator, L44), then link the elements in permutation order into **one** cycle (L47): from any element, following `next` visits all n elements before returning. With random indices instead, the chain could fall into a short cycle that fits in L1 and measure the wrong thing. L49–L51 time `steps` dependent loads, each of which can only start when the previous one has delivered its address.
+- **L58–L59** `omp_get_num_procs()` is the number of cores available to the program.
+- **L61–L66** The arithmetic test and its report: time per operation, GFLOP/s (2 FLOP per multiply-add) and the speed-up of independent chains.
+- **L68–L76** Allocate 64 MiB, touch every page by initialising it (so page faults aren't measured later), then sweep array sizes from 16 KiB to 64 MiB in factors of 4, keeping the best of three measurements of 100 million doubles each: other programs share the runner, and the best run is the one least disturbed by them.
+- **L78–L80** Latency sweep from 16 KiB (fits in L1) to 64 MiB (in DRAM), in factors of 8, keeping the better of two runs.
+- **L82–L94** Bandwidth with 1 … P threads: `parallel for reduction(+:s) num_threads(t)` splits the loop over `t` threads, each summing a part, and adds the partial sums. The best of 3 repetitions is kept. The check `s != N` verifies the result.
 
 Output (on the course's runner):
 
 ```text
-@@OUT01@@
+logical cores: 2, OpenMP max threads: 2
+
+1 dependent chain   : 2.31 ns per multiply-add  -> 0.86 GFLOP/s
+16 independent      : 0.29 ns per multiply-add  -> 6.91 GFLOP/s  (8.0x)
+
+read bandwidth vs array size (1 thread):
+       16 KiB:   54.0 GB/s
+       64 KiB:   30.5 GB/s
+      256 KiB:   30.6 GB/s
+     1024 KiB:   30.6 GB/s
+     4096 KiB:   25.9 GB/s
+    16384 KiB:   20.3 GB/s
+    65536 KiB:    8.5 GB/s
+
+latency of dependent loads (random pointer chase):
+       16 KiB:    1.5 ns per load
+      128 KiB:    3.8 ns per load
+     1024 KiB:   12.3 ns per load
+     8192 KiB:   87.6 ns per load
+    65536 KiB:  369.1 ns per load
+
+memory bandwidth with threads (64 MiB array):
+  1 thread(s):    6.2 GB/s
+  2 thread(s):   11.7 GB/s
 ```
 
 How to read it:
 
-- **Arithmetic.** Independent chains are several times faster than one dependent chain: the core's pipelines and SIMD units were idle most of the time with one chain. Even the "fast" number is far below the core's peak, because without `-march=native` gcc only uses 2-wide SSE2 vectors.
-- **Cache levels.** The read bandwidth is highest while the array fits in the L1 and L2 caches, drops when it exceeds L2, and drops again when it exceeds L3 and has to come from DRAM.
-- **Latency.** A dependent load costs about a nanosecond in L1, a few in L2, tens in L3 and over a hundred from DRAM: this is the latency that random access patterns (linked lists, hash tables, sparse matrices) pay.
-- **Threads and bandwidth.** One thread does not saturate memory (Little's law, exercise 1.3); two threads get more total bandwidth. On large servers the bandwidth keeps rising up to about a quarter to a half of the cores, then flattens: a memory-bound program stops scaling when the memory system is saturated, however many cores remain.
+- **Arithmetic.** 16 independent chains run **8 times faster** than one dependent chain (0.29 against 2.31 ns per operation): with one chain the pipelines and vector lanes were idle most of the time. 2.31 ns is the latency of one multiply plus one add, about 7 cycles; 6.9 GFLOP/s is still far below the core's peak, because without `-march=native` gcc uses only 2-wide SSE2 vectors and no FMA instructions.
+- **Cache levels.** 54 GB/s while the array fits in the 32 KiB or 48 KiB L1 cache (16 KiB); about 30 GB/s from 64 KiB to 1 MiB (the L2 cache); 20–26 GB/s for 4–16 MiB (the L3 cache, shared with other jobs on this machine); and **8.5 GB/s** from DRAM, more than six times slower than L1.
+- **Latency.** A dependent load costs 1.5 ns in L1, 3.8 ns in L2, 12 ns at 1 MiB and, for 64 MiB, 369 ns: the DRAM latency plus a miss in the address-translation cache (TLB) on almost every access, because random accesses jump between 4 KiB pages. This is what pointer-chasing data structures (linked lists, trees, hash tables, sparse matrices) pay.
+- **Threads and bandwidth.** One thread reads 6.2 GB/s from DRAM, two threads 11.7 GB/s: one core cannot keep enough requests in flight to saturate the memory system (Little's law, section 1.3). On a large server the bandwidth keeps rising up to roughly a quarter to a half of the cores and then flattens: a memory-bound program stops scaling when the memory system is saturated, however many cores remain.
+
+The runner is shared with other users, so your numbers will vary from run to run, sometimes a lot; that's why the program keeps the best of several measurements. Run it a few times, and then on your own computer.
 :::
