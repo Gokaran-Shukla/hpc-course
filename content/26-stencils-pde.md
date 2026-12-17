@@ -650,8 +650,29 @@ int main(int argc, char **argv) {
 **Output on the course runner**
 
 ```text
-@@OUT26@@
+Poisson -lap u = f on 64 x 64 interior points, 4 processes, tolerance 1e-06
+optimal SOR omega = 1.9078
+
+method         iterations     time s  rel. residual    max error
+Jacobi              11540      0.929        9.9e-07    2.226e-05
+red-black SOR         210      0.019        9.1e-07    2.202e-05
+CG                    158      0.017        9.3e-07    2.202e-05
 ```
 
-@@INTERP26@@
+**Reading the results.**
+
+- **Iterations (deterministic, the same with any number of processes and any MPI library).** Jacobi needs 11540 sweeps. The estimate 2·ln(10⁶)/(π²h²) ≈ 11800 is close. Optimal red–black SOR needs 210 iterations, and CG needs 158. Because Jacobi's count grows as O(N²) and the others' as O(N), the gap widens with N. At N = 128, SOR needs 430 iterations and CG 319 (both doubled), while Jacobi would need about 46000: four times as many. In my run it hit the 40000 limit before reaching the tolerance.
+- **Error.** All three solutions differ from the exact solution by 2.2·10⁻⁵. That is the **discretisation error** of the 5-point stencil, not a solver error: solving the discrete system more accurately can't reduce it. At N = 128 the error falls to 5.6·10⁻⁶, a factor of 3.9 for half the spacing: second order, as predicted. Jacobi's slightly larger error (2.226 vs 2.202·10⁻⁵) shows that its remaining algebraic error is still visible at this tolerance, because its residual decreases slowly and hides a larger error. A tolerance should always be chosen well below the discretisation error.
+- **Process count.** The iteration counts and errors don't depend on the number of processes. The red–black colouring uses global indices, so it is identical for 1, 2 or 4 processes. Jacobi and CG are mathematically independent of the decomposition, and only the rounding of the dot products differs.
+- **Times on the course runner.** The runner shares 2 cores among 4 processes. There, a Jacobi sweep took 80 µs (0.929 s / 11540) for 1024 points per process, about 1 ns of computation per point. Nearly all the time is communication and waiting. CG was the fastest here, at 0.017 s; SOR took 0.019 s.
+- **Measured on a dedicated machine.** I ran Open MPI on 2 dedicated cores.
+
+  | Method | 1 process | 2 processes |
+  |---|---|---|
+  | Jacobi | 0.069 s | 0.086 s |
+  | SOR | about 2 ms | about 2 ms |
+  | CG | about 2 ms | about 2 ms |
+
+  A 64 × 64 grid is far too small to parallelise. A Jacobi sweep of 4096 points takes about 6 µs on one core. Two processes halve that to 3 µs, but add two `MPI_Sendrecv` calls of about 1 µs each, plus an allreduce every 10 sweeps. That is the strong-scaling limit of Module 24, reached at just 2 processes. With 1000 × 1000 points per process, the same code scales well, because a sweep takes milliseconds and the halo is still only one row.
+- **The lesson.** For 64 × 64 points, choosing a better algorithm gave a factor of 55 (Jacobi → CG). Adding processes gave nothing. For real problems both matter, but the algorithm comes first: an O(N²) method on 1000 processes loses to an O(N) one on 10. Multigrid, which needs O(1) iterations, would win by another large factor.
 :::
