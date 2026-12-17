@@ -7,8 +7,8 @@
 <meta name="description" content="Learn parallel programming with OpenMP and MPI, from your first parallel loop to hybrid codes that scale on supercomputers: shared and distributed memory, performance, parallel algorithms and real scientific applications">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23b4412f'/><text x='50' y='68' text-anchor='middle' fill='white' font-family='monospace' font-weight='bold' font-size='40'>HPC</text></svg>">
 <script>try{var t=localStorage.getItem('hpc-theme');if(t)document.documentElement.dataset.theme=t;else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark';}catch(e){}</script>
-<link rel="stylesheet" href="../assets/style.css?v=f742d66f40">
-<link rel="stylesheet" href="../assets/pygments.css?v=f742d66f40">
+<link rel="stylesheet" href="../assets/style.css?v=2157fb5c54">
+<link rel="stylesheet" href="../assets/pygments.css?v=2157fb5c54">
 
 </head>
 <body data-page="module" data-root="../">
@@ -1155,17 +1155,37 @@ int main(int argc, char **argv) {
 <li><strong>L92–L102</strong> Rank 0 prints the iterations, the centres, the total size of each cluster with its distribution over processes, and the farthest point.</li>
 </ul>
 <p><strong>Output on the course runner</strong></p>
-<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">@@OUT17@@
-</span></code></pre><textarea class="raw" hidden>@@OUT17@@</textarea></div>
-<p>@@INTERP17@@</p></div></details>
+<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">iteration  0: 400000 labels changed, inertia 2.104200e+06
+</span><span class="ln">iteration  1:  68070 labels changed, inertia 7.078146e+05
+</span><span class="ln">iteration  2:  11084 labels changed, inertia 5.103942e+05
+</span><span class="ln">iteration  6:      0 labels changed, inertia 5.050906e+05
+</span><span class="ln">converged after 7 iterations in 0.035 s
+</span><span class="ln">centre 0: ( 0.4963, -3.0013)  100163 points  [per rank: 24970 24944 25068 25181]
+</span><span class="ln">centre 1: ( 2.9993,  2.5045)  100126 points  [per rank: 25411 24883 24710 25122]
+</span><span class="ln">centre 2: ( 4.0067, -1.5010)   99785 points  [per rank: 24832 24877 25265 24811]
+</span><span class="ln">centre 3: (-2.0014,  0.9985)   99926 points  [per rank: 24787 25296 24957 24886]
+</span><span class="ln">farthest point: distance 3.8671, on rank 3
+</span></code></pre><textarea class="raw" hidden>iteration  0: 400000 labels changed, inertia 2.104200e+06
+iteration  1:  68070 labels changed, inertia 7.078146e+05
+iteration  2:  11084 labels changed, inertia 5.103942e+05
+iteration  6:      0 labels changed, inertia 5.050906e+05
+converged after 7 iterations in 0.035 s
+centre 0: ( 0.4963, -3.0013)  100163 points  [per rank: 24970 24944 25068 25181]
+centre 1: ( 2.9993,  2.5045)  100126 points  [per rank: 25411 24883 24710 25122]
+centre 2: ( 4.0067, -1.5010)   99785 points  [per rank: 24832 24877 25265 24811]
+centre 3: (-2.0014,  0.9985)   99926 points  [per rank: 24787 25296 24957 24886]
+farthest point: distance 3.8671, on rank 3</textarea></div>
+<p><strong>The clustering.</strong> The algorithm finds the four hidden centres, (0.5, −3), (3, 2.5), (4, −1.5) and (−2, 1), to within 0.01, which is what the noise allows with about 100 000 points per cluster. The inertia falls quickly in the first iterations and the labels stop changing after the 7th. (The centres are numbered in the order of the initial guesses, not of the hidden centres.)</p>
+<p><strong>Independence of the process count.</strong> Run it with <code>// mpirun -np 1</code> and <code>-np 3</code>: the iteration counts, the changed-label counts, the inertia (to the printed 7 digits), the centres and the cluster sizes are the same; only the per-rank breakdown and the owner of the farthest point change (with one process, it's on rank 0; with three, on rank 2: the same point, in a different block). Exact agreement of the labels is not guaranteed in general: the allreduced sums can differ in the last bits for different P, and a point exactly halfway between two centres could flip. With 400 000 random points it doesn't happen here; Challenge question 3 is about making such results bit-reproducible.</p>
+<p><strong>Communication.</strong> The program sends very little: one broadcast of 8 doubles, three allreduces of 12, 1 and 1 numbers per iteration (21 in total), one gather and one reduce. That is the typical shape of data-parallel algorithms whose data stays distributed: heavy local work, plus a few small, latency-bound collectives that every process needs. With α ≈ 1–2 µs per tree level, each allreduce costs a few microseconds even on hundreds of processes, while the assignment step costs about 30 ns per point (a few milliseconds per iteration with 100 000 points per process). The time (0.035 s on the runner, 0.016 s on the dedicated test machine with the course's MPI and 0.017 s with Open MPI) is almost entirely computation. The collectives would become significant only with very few points per process, and then merging the three allreduces into one (an extension) would cut their cost by a factor of three.</p></div></details>
   <div class="module-done"><button class="btn" id="mark-done" data-mod="17-mpi-collectives">Mark module as completed ✓</button></div>
   <nav class="prevnext"><a class="prev" href="16-mpi-nonblocking.html">← 16. MPI III: Nonblocking and Persistent Communication</a><a class="next" href="../progress.html">See your progress →</a></nav>
 </article></main>
 </div>
 <div id="toast" class="toast" hidden></div>
-<script src="../assets/search-index.js?v=f742d66f40" defer></script>
-<script src="../assets/memviz.js?v=f742d66f40" defer></script>
-<script src="../assets/widgets.js?v=f742d66f40" defer></script>
-<script src="../assets/app.js?v=f742d66f40" defer></script>
+<script src="../assets/search-index.js?v=2157fb5c54" defer></script>
+<script src="../assets/memviz.js?v=2157fb5c54" defer></script>
+<script src="../assets/widgets.js?v=2157fb5c54" defer></script>
+<script src="../assets/app.js?v=2157fb5c54" defer></script>
 </body>
 </html>
