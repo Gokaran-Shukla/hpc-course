@@ -559,8 +559,31 @@ int main(void) {
 Output on the course's runner:
 
 ```text
-@@OUT10@@
+kernel                     scalar (ns/el)   simd (ns/el)  speedup
+saxpy y = a*x + y                   0.638          0.177     3.6x
+dot product (reduction)             0.852          0.207     4.1x
+clamp (branches)                    0.308          0.421     0.7x
+exp(-x) * sin(z)                   17.818          2.273     7.8x
+|p|: AoS scalar vs SoA simd          2.540          0.638     4.0x
+
+dot products agree to 3.9e-15 (relative): different summation order
 ```
 
-@@INTERP10@@
+This program runs on one thread, so the shared runner's CPU limit matters less here; still, compare with a dedicated machine (Intel Xeon, AVX-512, GCC choosing 256-bit vectors, i.e. 4 doubles):
+
+```text
+saxpy y = a*x + y                   0.364          0.148     2.5x
+dot product (reduction)             0.575          0.163     3.5x
+clamp (branches)                    0.447          0.178     2.5x
+exp(-x) * sin(z)                    9.325          1.924     4.8x
+|p|: AoS scalar vs SoA simd          1.769          0.879     2.0x
+```
+
+- **saxpy and dot**: 2.5–4× from 4-wide vectors. The dot product gains more than saxpy because its scalar version is limited by the latency of one long chain of additions, which the per-lane partial sums break (challenge question 1).
+- **clamp**: on the dedicated machine 2.5×. On the runner the vector version was *slower* in this run. The scalar code is already branch-free (with fast-math GCC compiles the comparisons to `minsd`/`maxsd`), so the vector version only gains the width, and a single run on a shared machine can easily be disturbed by a few milliseconds. When one result contradicts all the others, repeat it before drawing conclusions.
+- **exp·sin**: the largest gain, 5–8×. The scalar loop calls the scalar library functions once per element; the vector loop calls glibc's vector versions (`_ZGVdN4v_exp`, `_ZGVdN4v_sin` in the assembly: "d" = AVX2, "N4" = 4 lanes), which compute 4 results with one call using branch-free polynomial approximations.
+- **AoS vs SoA**: 2–4×: the SoA version loads 4 contiguous x, y and z values per vector, while the AoS version reads one point at a time with 24-byte strides.
+- **The dot products** differ by 4·10⁻¹⁵ relative: the same rounding-order effect as with thread reductions.
+
+Without `-march=native` and `-ffast-math` (plain `-O2`), the same program shows much smaller gains: saxpy 1.8×, dot 2.0× (both with 2-wide SSE2 vectors), clamp 1.1×, and exp·sin 1.0× (not vectorised at all, since the vector math functions are only used under fast-math). Compiler flags decide how much of the hardware you use.
 :::

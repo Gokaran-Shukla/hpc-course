@@ -7,8 +7,8 @@
 <meta name="description" content="Learn parallel programming with OpenMP and MPI, from your first parallel loop to hybrid codes that scale on supercomputers: shared and distributed memory, performance, parallel algorithms and real scientific applications">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23b4412f'/><text x='50' y='68' text-anchor='middle' fill='white' font-family='monospace' font-weight='bold' font-size='40'>HPC</text></svg>">
 <script>try{var t=localStorage.getItem('hpc-theme');if(t)document.documentElement.dataset.theme=t;else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark';}catch(e){}</script>
-<link rel="stylesheet" href="../assets/style.css?v=6ca7c4ca19">
-<link rel="stylesheet" href="../assets/pygments.css?v=6ca7c4ca19">
+<link rel="stylesheet" href="../assets/style.css?v=071abda0a1">
+<link rel="stylesheet" href="../assets/pygments.css?v=071abda0a1">
 
 </head>
 <body data-page="module" data-root="../">
@@ -697,17 +697,49 @@ int main(void) {
 <li><strong>L75</strong> Uses <code>sink</code>, so the dot products can't be removed; returns 0.</li>
 </ul>
 <p>Output on the course's runner:</p>
-<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">@@OUT10@@
-</span></code></pre><textarea class="raw" hidden>@@OUT10@@</textarea></div>
-<p>@@INTERP10@@</p></div></details>
+<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">kernel                     scalar (ns/el)   simd (ns/el)  speedup
+</span><span class="ln">saxpy y = a*x + y                   0.638          0.177     3.6x
+</span><span class="ln">dot product (reduction)             0.852          0.207     4.1x
+</span><span class="ln">clamp (branches)                    0.308          0.421     0.7x
+</span><span class="ln">exp(-x) * sin(z)                   17.818          2.273     7.8x
+</span><span class="ln">|p|: AoS scalar vs SoA simd          2.540          0.638     4.0x
+</span><span class="ln">
+</span><span class="ln">dot products agree to 3.9e-15 (relative): different summation order
+</span></code></pre><textarea class="raw" hidden>kernel                     scalar (ns/el)   simd (ns/el)  speedup
+saxpy y = a*x + y                   0.638          0.177     3.6x
+dot product (reduction)             0.852          0.207     4.1x
+clamp (branches)                    0.308          0.421     0.7x
+exp(-x) * sin(z)                   17.818          2.273     7.8x
+|p|: AoS scalar vs SoA simd          2.540          0.638     4.0x
+
+dot products agree to 3.9e-15 (relative): different summation order</textarea></div>
+<p>This program runs on one thread, so the shared runner's CPU limit matters less here; still, compare with a dedicated machine (Intel Xeon, AVX-512, GCC choosing 256-bit vectors, i.e. 4 doubles):</p>
+<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">saxpy y = a*x + y                   0.364          0.148     2.5x
+</span><span class="ln">dot product (reduction)             0.575          0.163     3.5x
+</span><span class="ln">clamp (branches)                    0.447          0.178     2.5x
+</span><span class="ln">exp(-x) * sin(z)                    9.325          1.924     4.8x
+</span><span class="ln">|p|: AoS scalar vs SoA simd          1.769          0.879     2.0x
+</span></code></pre><textarea class="raw" hidden>saxpy y = a*x + y                   0.364          0.148     2.5x
+dot product (reduction)             0.575          0.163     3.5x
+clamp (branches)                    0.447          0.178     2.5x
+exp(-x) * sin(z)                    9.325          1.924     4.8x
+|p|: AoS scalar vs SoA simd          1.769          0.879     2.0x</textarea></div>
+<ul>
+<li><strong>saxpy and dot</strong>: 2.5–4× from 4-wide vectors. The dot product gains more than saxpy because its scalar version is limited by the latency of one long chain of additions, which the per-lane partial sums break (challenge question 1).</li>
+<li><strong>clamp</strong>: on the dedicated machine 2.5×. On the runner the vector version was <em>slower</em> in this run. The scalar code is already branch-free (with fast-math GCC compiles the comparisons to <code>minsd</code>/<code>maxsd</code>), so the vector version only gains the width, and a single run on a shared machine can easily be disturbed by a few milliseconds. When one result contradicts all the others, repeat it before drawing conclusions.</li>
+<li><strong>exp·sin</strong>: the largest gain, 5–8×. The scalar loop calls the scalar library functions once per element; the vector loop calls glibc's vector versions (<code>_ZGVdN4v_exp</code>, <code>_ZGVdN4v_sin</code> in the assembly: "d" = AVX2, "N4" = 4 lanes), which compute 4 results with one call using branch-free polynomial approximations.</li>
+<li><strong>AoS vs SoA</strong>: 2–4×: the SoA version loads 4 contiguous x, y and z values per vector, while the AoS version reads one point at a time with 24-byte strides.</li>
+<li><strong>The dot products</strong> differ by 4·10⁻¹⁵ relative: the same rounding-order effect as with thread reductions.</li>
+</ul>
+<p>Without <code>-march=native</code> and <code>-ffast-math</code> (plain <code>-O2</code>), the same program shows much smaller gains: saxpy 1.8×, dot 2.0× (both with 2-wide SSE2 vectors), clamp 1.1×, and exp·sin 1.0× (not vectorised at all, since the vector math functions are only used under fast-math). Compiler flags decide how much of the hardware you use.</p></div></details>
   <div class="module-done"><button class="btn" id="mark-done" data-mod="10-omp-simd">Mark module as completed ✓</button></div>
   <nav class="prevnext"><a class="prev" href="09-omp-memory-numa.html">← 09. OpenMP V: Memory, Caches, NUMA and Thread Affinity</a><a class="next" href="../progress.html">See your progress →</a></nav>
 </article></main>
 </div>
 <div id="toast" class="toast" hidden></div>
-<script src="../assets/search-index.js?v=6ca7c4ca19" defer></script>
-<script src="../assets/memviz.js?v=6ca7c4ca19" defer></script>
-<script src="../assets/widgets.js?v=6ca7c4ca19" defer></script>
-<script src="../assets/app.js?v=6ca7c4ca19" defer></script>
+<script src="../assets/search-index.js?v=071abda0a1" defer></script>
+<script src="../assets/memviz.js?v=071abda0a1" defer></script>
+<script src="../assets/widgets.js?v=071abda0a1" defer></script>
+<script src="../assets/app.js?v=071abda0a1" defer></script>
 </body>
 </html>
