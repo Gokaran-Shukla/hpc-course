@@ -622,8 +622,31 @@ int main(void) {
 Output on the course's runner:
 
 ```text
-@@OUT11@@
+2 threads available
+
+2000 calls, n = 1000, from serial code:   A 4.04 ms   B 4.57 ms   (results 2000000)
+1 call, n = 2000000, from serial code:     A 2.69 ms   B 2.39 ms   (results 2000000 2000000)
+inside a parallel region of 2 threads: A 5.24 ms (2 dot products, nested teams)
+                                        B 2.74 ms (2 dot products, one per thread)
+                                        C 2.30 ms (1 dot product shared by the team)
+results: A 4000000  B 4000000  C 2000000
 ```
 
-@@INTERP11@@
+**The results show the semantics**, and they are the important part: called from every thread of a 2-thread region, A and B both compute **one dot product per thread** (total 4 000 000 = 2 × 2 000 000), while the collective C computes **one** dot product with the whole team (2 000 000). Neither is "right"; they are different contracts, and a library must document which one it offers.
+
+**The times** on a dedicated 2-core machine:
+
+```text
+2000 calls, n = 1000, from serial code:   A 4.00 ms   B 1.90 ms   (results 2000000)
+1 call, n = 2000000, from serial code:     A 1.51 ms   B 1.50 ms   (results 2000000 2000000)
+inside a parallel region of 2 threads: A 2.41 ms (2 dot products, nested teams)
+                                        B 2.25 ms (2 dot products, one per thread)
+                                        C 1.05 ms (1 dot product shared by the team)
+```
+
+- **Small vectors from serial code**: A pays for a parallel region on every call: 2 µs per call against 0.95 µs for B, which runs the 1000-element loop serially below its threshold. On a 64-core node the region overhead is several microseconds, and the difference grows accordingly. (On the shared runner this effect was hidden by noise.)
+- **A big vector from serial code**: both designs use the full team; no difference.
+- **Inside a parallel region**: A creates nested teams. With 2 threads that's only 4 threads on 2 cores and costs about 7% here; with 64 threads it would be 4096 threads on 64 cores, and the slowdown would be dramatic. B does the same work without nesting. C does half the work (one dot product instead of two) with the whole team, so it takes about half the time.
+
+**Design advice**: library routines should default to B's behaviour (never nest, parallelise only when it pays), and offer a collective variant like C when the application wants a team to cooperate on one call.
 :::

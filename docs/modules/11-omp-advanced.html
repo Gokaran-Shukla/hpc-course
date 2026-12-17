@@ -7,8 +7,8 @@
 <meta name="description" content="Learn parallel programming with OpenMP and MPI, from your first parallel loop to hybrid codes that scale on supercomputers: shared and distributed memory, performance, parallel algorithms and real scientific applications">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23b4412f'/><text x='50' y='68' text-anchor='middle' fill='white' font-family='monospace' font-weight='bold' font-size='40'>HPC</text></svg>">
 <script>try{var t=localStorage.getItem('hpc-theme');if(t)document.documentElement.dataset.theme=t;else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark';}catch(e){}</script>
-<link rel="stylesheet" href="../assets/style.css?v=9a1d4e690f">
-<link rel="stylesheet" href="../assets/pygments.css?v=9a1d4e690f">
+<link rel="stylesheet" href="../assets/style.css?v=070f46756e">
+<link rel="stylesheet" href="../assets/pygments.css?v=070f46756e">
 
 </head>
 <body data-page="module" data-root="../">
@@ -886,17 +886,48 @@ int main(void) {
 <li><strong>L57–L78</strong> Test 3: inside a parallel region. With A, each thread opens a nested team (L61); with B each thread computes a full dot product serially (L65); with C the team computes one dot product together (L70); the results show T, T and 1 dot products.</li>
 </ul>
 <p>Output on the course's runner:</p>
-<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">@@OUT11@@
-</span></code></pre><textarea class="raw" hidden>@@OUT11@@</textarea></div>
-<p>@@INTERP11@@</p></div></details>
+<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">2 threads available
+</span><span class="ln">
+</span><span class="ln">2000 calls, n = 1000, from serial code:   A 4.04 ms   B 4.57 ms   (results 2000000)
+</span><span class="ln">1 call, n = 2000000, from serial code:     A 2.69 ms   B 2.39 ms   (results 2000000 2000000)
+</span><span class="ln">inside a parallel region of 2 threads: A 5.24 ms (2 dot products, nested teams)
+</span><span class="ln">                                        B 2.74 ms (2 dot products, one per thread)
+</span><span class="ln">                                        C 2.30 ms (1 dot product shared by the team)
+</span><span class="ln">results: A 4000000  B 4000000  C 2000000
+</span></code></pre><textarea class="raw" hidden>2 threads available
+
+2000 calls, n = 1000, from serial code:   A 4.04 ms   B 4.57 ms   (results 2000000)
+1 call, n = 2000000, from serial code:     A 2.69 ms   B 2.39 ms   (results 2000000 2000000)
+inside a parallel region of 2 threads: A 5.24 ms (2 dot products, nested teams)
+                                        B 2.74 ms (2 dot products, one per thread)
+                                        C 2.30 ms (1 dot product shared by the team)
+results: A 4000000  B 4000000  C 2000000</textarea></div>
+<p><strong>The results show the semantics</strong>, and they are the important part: called from every thread of a 2-thread region, A and B both compute <strong>one dot product per thread</strong> (total 4 000 000 = 2 × 2 000 000), while the collective C computes <strong>one</strong> dot product with the whole team (2 000 000). Neither is "right"; they are different contracts, and a library must document which one it offers.</p>
+<p><strong>The times</strong> on a dedicated 2-core machine:</p>
+<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">2000 calls, n = 1000, from serial code:   A 4.00 ms   B 1.90 ms   (results 2000000)
+</span><span class="ln">1 call, n = 2000000, from serial code:     A 1.51 ms   B 1.50 ms   (results 2000000 2000000)
+</span><span class="ln">inside a parallel region of 2 threads: A 2.41 ms (2 dot products, nested teams)
+</span><span class="ln">                                        B 2.25 ms (2 dot products, one per thread)
+</span><span class="ln">                                        C 1.05 ms (1 dot product shared by the team)
+</span></code></pre><textarea class="raw" hidden>2000 calls, n = 1000, from serial code:   A 4.00 ms   B 1.90 ms   (results 2000000)
+1 call, n = 2000000, from serial code:     A 1.51 ms   B 1.50 ms   (results 2000000 2000000)
+inside a parallel region of 2 threads: A 2.41 ms (2 dot products, nested teams)
+                                        B 2.25 ms (2 dot products, one per thread)
+                                        C 1.05 ms (1 dot product shared by the team)</textarea></div>
+<ul>
+<li><strong>Small vectors from serial code</strong>: A pays for a parallel region on every call: 2 µs per call against 0.95 µs for B, which runs the 1000-element loop serially below its threshold. On a 64-core node the region overhead is several microseconds, and the difference grows accordingly. (On the shared runner this effect was hidden by noise.)</li>
+<li><strong>A big vector from serial code</strong>: both designs use the full team; no difference.</li>
+<li><strong>Inside a parallel region</strong>: A creates nested teams. With 2 threads that's only 4 threads on 2 cores and costs about 7% here; with 64 threads it would be 4096 threads on 64 cores, and the slowdown would be dramatic. B does the same work without nesting. C does half the work (one dot product instead of two) with the whole team, so it takes about half the time.</li>
+</ul>
+<p><strong>Design advice</strong>: library routines should default to B's behaviour (never nest, parallelise only when it pays), and offer a collective variant like C when the application wants a team to cooperate on one call.</p></div></details>
   <div class="module-done"><button class="btn" id="mark-done" data-mod="11-omp-advanced">Mark module as completed ✓</button></div>
   <nav class="prevnext"><a class="prev" href="10-omp-simd.html">← 10. OpenMP VI: SIMD Vectorisation</a><a class="next" href="../progress.html">See your progress →</a></nav>
 </article></main>
 </div>
 <div id="toast" class="toast" hidden></div>
-<script src="../assets/search-index.js?v=9a1d4e690f" defer></script>
-<script src="../assets/memviz.js?v=9a1d4e690f" defer></script>
-<script src="../assets/widgets.js?v=9a1d4e690f" defer></script>
-<script src="../assets/app.js?v=9a1d4e690f" defer></script>
+<script src="../assets/search-index.js?v=070f46756e" defer></script>
+<script src="../assets/memviz.js?v=070f46756e" defer></script>
+<script src="../assets/widgets.js?v=070f46756e" defer></script>
+<script src="../assets/app.js?v=070f46756e" defer></script>
 </body>
 </html>
