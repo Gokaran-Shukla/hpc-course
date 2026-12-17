@@ -1127,11 +1127,13 @@ BF int MPI_Neighbor_alltoallw(const void *sbuf, const int *scounts, const MPI_Ai
     bdt *t = bmpi_dt(old);                                                                          \
     if (!t) BRAISE(MPI_COMM_WORLD, MPI_ERR_TYPE, "invalid base datatype handle %d", old)
 BF int MPI_Type_contiguous(int count, MPI_Datatype old, MPI_Datatype *out) {
+    *out = MPI_DATATYPE_NULL;
     BTYPE_CHECK(t, old);
     long len = count, disp = 0;
     return bmpi_dt_new(bmpi_dt_build(t, 1, &len, &disp), MPI_COMBINER_CONTIGUOUS, out);
 }
 BF int MPI_Type_vector(int count, int blen, int stride, MPI_Datatype old, MPI_Datatype *out) {
+    *out = MPI_DATATYPE_NULL;
     BTYPE_CHECK(t, old);
     long *len = (long *)malloc(sizeof(long) * (count + 1)), *disp = (long *)malloc(sizeof(long) * (count + 1));
     for (int i = 0; i < count; i++) { len[i] = blen; disp[i] = (long)i * stride * BEXT(t); }
@@ -1140,6 +1142,7 @@ BF int MPI_Type_vector(int count, int blen, int stride, MPI_Datatype old, MPI_Da
     return e;
 }
 BF int MPI_Type_create_hvector(int count, int blen, MPI_Aint stride, MPI_Datatype old, MPI_Datatype *out) {
+    *out = MPI_DATATYPE_NULL;
     BTYPE_CHECK(t, old);
     long *len = (long *)malloc(sizeof(long) * (count + 1)), *disp = (long *)malloc(sizeof(long) * (count + 1));
     for (int i = 0; i < count; i++) { len[i] = blen; disp[i] = (long)i * stride; }
@@ -1148,6 +1151,7 @@ BF int MPI_Type_create_hvector(int count, int blen, MPI_Aint stride, MPI_Datatyp
     return e;
 }
 BF int MPI_Type_indexed(int count, const int *blens, const int *displs, MPI_Datatype old, MPI_Datatype *out) {
+    *out = MPI_DATATYPE_NULL;
     BTYPE_CHECK(t, old);
     long *len = (long *)malloc(sizeof(long) * (count + 1)), *disp = (long *)malloc(sizeof(long) * (count + 1));
     for (int i = 0; i < count; i++) { len[i] = blens[i]; disp[i] = (long)displs[i] * BEXT(t); }
@@ -1156,6 +1160,7 @@ BF int MPI_Type_indexed(int count, const int *blens, const int *displs, MPI_Data
     return e;
 }
 BF int MPI_Type_create_hindexed(int count, const int *blens, const MPI_Aint *displs, MPI_Datatype old, MPI_Datatype *out) {
+    *out = MPI_DATATYPE_NULL;
     BTYPE_CHECK(t, old);
     long *len = (long *)malloc(sizeof(long) * (count + 1)), *disp = (long *)malloc(sizeof(long) * (count + 1));
     for (int i = 0; i < count; i++) { len[i] = blens[i]; disp[i] = displs[i]; }
@@ -1164,6 +1169,7 @@ BF int MPI_Type_create_hindexed(int count, const int *blens, const MPI_Aint *dis
     return e;
 }
 BF int MPI_Type_create_indexed_block(int count, int blen, const int *displs, MPI_Datatype old, MPI_Datatype *out) {
+    *out = MPI_DATATYPE_NULL;
     BTYPE_CHECK(t, old);
     long *len = (long *)malloc(sizeof(long) * (count + 1)), *disp = (long *)malloc(sizeof(long) * (count + 1));
     for (int i = 0; i < count; i++) { len[i] = blen; disp[i] = (long)displs[i] * BEXT(t); }
@@ -1172,6 +1178,7 @@ BF int MPI_Type_create_indexed_block(int count, int blen, const int *displs, MPI
     return e;
 }
 BF int MPI_Type_create_hindexed_block(int count, int blen, const MPI_Aint *displs, MPI_Datatype old, MPI_Datatype *out) {
+    *out = MPI_DATATYPE_NULL;
     BTYPE_CHECK(t, old);
     long *len = (long *)malloc(sizeof(long) * (count + 1)), *disp = (long *)malloc(sizeof(long) * (count + 1));
     for (int i = 0; i < count; i++) { len[i] = blen; disp[i] = displs[i]; }
@@ -1180,6 +1187,7 @@ BF int MPI_Type_create_hindexed_block(int count, int blen, const MPI_Aint *displ
     return e;
 }
 BF int MPI_Type_create_struct(int count, const int *blens, const MPI_Aint *displs, const MPI_Datatype *types, MPI_Datatype *out) {
+    *out = MPI_DATATYPE_NULL;
     bdt *t = (bdt *)calloc(1, sizeof(bdt));
     int first = 1;
     long cap = 1;
@@ -1207,6 +1215,7 @@ BF int MPI_Type_create_struct(int count, const int *blens, const MPI_Aint *displ
     return bmpi_dt_new(t, MPI_COMBINER_STRUCT, out);
 }
 BF int MPI_Type_create_resized(MPI_Datatype old, MPI_Aint lb, MPI_Aint extent, MPI_Datatype *out) {
+    *out = MPI_DATATYPE_NULL;
     BTYPE_CHECK(o, old);
     bdt *t = (bdt *)malloc(sizeof(bdt));
     *t = *o;
@@ -1217,6 +1226,7 @@ BF int MPI_Type_create_resized(MPI_Datatype old, MPI_Aint lb, MPI_Aint extent, M
     return bmpi_dt_new(t, MPI_COMBINER_RESIZED, out);
 }
 BF int MPI_Type_dup(MPI_Datatype old, MPI_Datatype *out) {
+    *out = MPI_DATATYPE_NULL;
     BTYPE_CHECK(o, old);
     bdt *t = (bdt *)malloc(sizeof(bdt));
     *t = *o;
@@ -1227,6 +1237,7 @@ BF int MPI_Type_dup(MPI_Datatype old, MPI_Datatype *out) {
 }
 BF int MPI_Type_create_subarray(int ndims, const int *sizes, const int *subsizes, const int *starts, int order,
                                 MPI_Datatype old, MPI_Datatype *out) {
+    *out = MPI_DATATYPE_NULL;
     BTYPE_CHECK(o, old);
     for (int i = 0; i < ndims; i++)
         if (subsizes[i] < 1 || starts[i] < 0 || starts[i] + subsizes[i] > sizes[i])
@@ -1269,14 +1280,14 @@ BF int MPI_Type_free(MPI_Datatype *dt) {
     *dt = MPI_DATATYPE_NULL;
     return MPI_SUCCESS;
 }
-BF int MPI_Type_size(MPI_Datatype dt, int *size) { BTYPE_CHECK(t, dt); *size = (int)t->size; return 0; }
-BF int MPI_Type_size_x(MPI_Datatype dt, MPI_Count *size) { BTYPE_CHECK(t, dt); *size = (MPI_Count)t->size; return 0; }
+BF int MPI_Type_size(MPI_Datatype dt, int *size) { *size = 0; BTYPE_CHECK(t, dt); *size = (int)t->size; return 0; }
+BF int MPI_Type_size_x(MPI_Datatype dt, MPI_Count *size) { *size = 0; BTYPE_CHECK(t, dt); *size = (MPI_Count)t->size; return 0; }
 BF int MPI_Type_size_c(MPI_Datatype dt, MPI_Count *size) { return MPI_Type_size_x(dt, size); }
-BF int MPI_Type_get_extent(MPI_Datatype dt, MPI_Aint *lb, MPI_Aint *ext) { BTYPE_CHECK(t, dt); *lb = t->lb; *ext = BEXT(t); return 0; }
-BF int MPI_Type_get_extent_x(MPI_Datatype dt, MPI_Count *lb, MPI_Count *ext) { BTYPE_CHECK(t, dt); *lb = t->lb; *ext = BEXT(t); return 0; }
+BF int MPI_Type_get_extent(MPI_Datatype dt, MPI_Aint *lb, MPI_Aint *ext) { *lb = 0; *ext = 0; BTYPE_CHECK(t, dt); *lb = t->lb; *ext = BEXT(t); return 0; }
+BF int MPI_Type_get_extent_x(MPI_Datatype dt, MPI_Count *lb, MPI_Count *ext) { *lb = 0; *ext = 0; BTYPE_CHECK(t, dt); *lb = t->lb; *ext = BEXT(t); return 0; }
 BF int MPI_Type_get_extent_c(MPI_Datatype dt, MPI_Count *lb, MPI_Count *ext) { return MPI_Type_get_extent_x(dt, lb, ext); }
-BF int MPI_Type_get_true_extent(MPI_Datatype dt, MPI_Aint *lb, MPI_Aint *ext) { BTYPE_CHECK(t, dt); *lb = t->tlb; *ext = t->tub - t->tlb; return 0; }
-BF int MPI_Type_get_true_extent_x(MPI_Datatype dt, MPI_Count *lb, MPI_Count *ext) { BTYPE_CHECK(t, dt); *lb = t->tlb; *ext = t->tub - t->tlb; return 0; }
+BF int MPI_Type_get_true_extent(MPI_Datatype dt, MPI_Aint *lb, MPI_Aint *ext) { *lb = 0; *ext = 0; BTYPE_CHECK(t, dt); *lb = t->tlb; *ext = t->tub - t->tlb; return 0; }
+BF int MPI_Type_get_true_extent_x(MPI_Datatype dt, MPI_Count *lb, MPI_Count *ext) { *lb = 0; *ext = 0; BTYPE_CHECK(t, dt); *lb = t->tlb; *ext = t->tub - t->tlb; return 0; }
 BF int MPI_Type_set_name(MPI_Datatype dt, const char *name) { BTYPE_CHECK(t, dt); snprintf(t->name, sizeof t->name, "%s", name); return 0; }
 BF int MPI_Type_get_name(MPI_Datatype dt, char *name, int *len) {
     BTYPE_CHECK(t, dt);
