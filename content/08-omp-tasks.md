@@ -687,8 +687,30 @@ int main(void) {
 Output on the course's runner:
 
 ```text
-@@OUT08@@
+2097152 integers, up to 2 threads
+version                 threads      tasks  time (ms)
+serial (no tasks)             1          0      245.2
+tasks, cutoff 64              2      65534      371.6
+tasks, cutoff 1000            2       8190      191.8
+tasks, cutoff 10000           2        510      238.3
+tasks, cutoff 100000          2         62      116.5
+all results verified sorted
 ```
 
-@@INTERP08@@
+**The task counts are exact**: with a cutoff of c, the recursion splits until ranges are at most c elements, so it creates about 2n/c tasks: 65 534 for c = 64, 8 190 for c = 1 000, 510 for 10 000, 62 for 100 000 (one less than a power of two times 2, because the splitting tree is complete). All five runs sort correctly.
+
+**The times on the shared runner are noisy** (the serial run alone varies between 200 and 250 ms from run to run there), but one effect is unmistakable: with a cutoff of 64, the 65 534 tasks make the sort **slower than serial** (372 vs 245 ms). Each task costs on the order of a microsecond to create, queue and run, and a 64-element merge sort takes about the same: half the time goes to task management. On a dedicated 2-core machine:
+
+```text
+version                 threads      tasks  time (ms)
+serial (no tasks)             1          0      196.6
+tasks, cutoff 64              2      65534      120.1
+tasks, cutoff 1000            2       8190      103.2
+tasks, cutoff 10000           2        510      115.4
+tasks, cutoff 100000          2         62      106.1
+```
+
+The best cutoffs reach a speedup of about 1.9 on 2 cores. The tiny cutoff still helps there (1.6×) but is clearly worse. With 62 tasks for 2 threads there are still about 30 tasks per thread, enough for balance; on a 64-core node, a cutoff of 100 000 would leave only one task per core and poor balance, so the best cutoff shrinks as the core count grows: aim for **10–100 tasks per thread**, each of at least tens of microseconds.
+
+Notice also what limits the speedup even with a perfect cutoff: the **top-level merge** of 2 Mi elements runs on one thread after both halves finish (a serial O(n) step), the next level runs two merges in parallel, and so on. The merge tree's span is O(n), so on many cores merge sort needs a parallel merge (see the extensions) to keep scaling.
 :::
