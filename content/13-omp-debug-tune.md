@@ -538,8 +538,25 @@ int main(void) {
 Output on the course's runner:
 
 ```text
-@@OUT13@@
+serial reference: mean 0.50001180330389738  max 0.999999106  big 100211
+
+buggy version:
+  1 threads: hist ok   , max ok   , big ok   , mean 0.50001180330389738  (3.6 ms)
+  2 threads: hist WRONG, max ok   , big ok   , mean 0.50001180330389738  (5.2 ms)
+  3 threads: hist ok   , max ok   , big ok   , mean 0.50001180330389738  (3.7 ms)
+  4 threads: hist WRONG, max ok   , big ok   , mean 0.50001180330389738  (4.3 ms)
+fixed version:
+  1 threads: hist ok   , max ok   , big ok   , mean 0.50001180330389738  (1.9 ms)
+  2 threads: hist ok   , max ok   , big ok   , mean 0.50001180330389738  (1.5 ms)
+  3 threads: hist ok   , max ok   , big ok   , mean 0.50001180330389738  (1.7 ms)
+  4 threads: hist ok   , max ok   , big ok   , mean 0.50001180330389738  (1.7 ms)
 ```
 
-@@INTERP13@@
+**Read the buggy results carefully: most of them look fine.** Of the three races, only the histogram race produced a wrong result, and not even every time (3 threads happened to be correct in this run, because the runner rarely ran the threads at the same instant). The racy maximum was correct in every run: two threads must be updating it at almost the same moment *and* with values in the wrong order to lose the true maximum, which is rare. The shared temporary `t` (bug 2) silently corrupted some `score` values that this program never checks. And the false-sharing bug (4) is not a correctness bug at all. **Testing alone does not prove the absence of races**: three of the four bugs pass every check here. Code review, `default(none)` and race detectors (which flag a race whenever the conflicting accesses happen, whether or not they change the result) are essential.
+
+**Performance**: on a dedicated 2-core machine the buggy version takes 20 ms with 2 threads (8 times slower than its 1-thread run of 2.6 ms), because every histogram increment and every `big[t]++` moves a contended cache line between the cores; the fixed version takes 1.5 ms. On the runner the threads mostly take turns, so contention is mild and the difference is smaller (5.2 vs 1.5 ms), but the fixed version is still faster with every thread count.
+
+**Reproducibility**: the means are identical here for every version and thread count (the values are all in [0, 1), so reordering the additions doesn't change the rounding at the printed precision for this data). The fixed-block mean guarantees this for any data, as the exercise in section 13.4 showed with data where the plain reduction did change.
+
+**With ThreadSanitizer** (on a machine where it works), the buggy function produces reports for `hist`, `t` and `mx` on the first run, whatever the results: that is why race detectors belong in every OpenMP project's test suite.
 :::

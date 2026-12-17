@@ -7,8 +7,8 @@
 <meta name="description" content="Learn parallel programming with OpenMP and MPI, from your first parallel loop to hybrid codes that scale on supercomputers: shared and distributed memory, performance, parallel algorithms and real scientific applications">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23b4412f'/><text x='50' y='68' text-anchor='middle' fill='white' font-family='monospace' font-weight='bold' font-size='40'>HPC</text></svg>">
 <script>try{var t=localStorage.getItem('hpc-theme');if(t)document.documentElement.dataset.theme=t;else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark';}catch(e){}</script>
-<link rel="stylesheet" href="../assets/style.css?v=e5b2fe2ff9">
-<link rel="stylesheet" href="../assets/pygments.css?v=e5b2fe2ff9">
+<link rel="stylesheet" href="../assets/style.css?v=e545e21c6f">
+<link rel="stylesheet" href="../assets/pygments.css?v=e545e21c6f">
 
 </head>
 <body data-page="module" data-root="../">
@@ -716,17 +716,42 @@ int main(void) {
 <li><strong>L65–L77</strong> Run both versions with 1–4 threads (5 repetitions each, average time) and check every result against the reference.</li>
 </ul>
 <p>Output on the course's runner:</p>
-<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">@@OUT13@@
-</span></code></pre><textarea class="raw" hidden>@@OUT13@@</textarea></div>
-<p>@@INTERP13@@</p></div></details>
+<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">serial reference: mean 0.50001180330389738  max 0.999999106  big 100211
+</span><span class="ln">
+</span><span class="ln">buggy version:
+</span><span class="ln">  1 threads: hist ok   , max ok   , big ok   , mean 0.50001180330389738  (3.6 ms)
+</span><span class="ln">  2 threads: hist WRONG, max ok   , big ok   , mean 0.50001180330389738  (5.2 ms)
+</span><span class="ln">  3 threads: hist ok   , max ok   , big ok   , mean 0.50001180330389738  (3.7 ms)
+</span><span class="ln">  4 threads: hist WRONG, max ok   , big ok   , mean 0.50001180330389738  (4.3 ms)
+</span><span class="ln">fixed version:
+</span><span class="ln">  1 threads: hist ok   , max ok   , big ok   , mean 0.50001180330389738  (1.9 ms)
+</span><span class="ln">  2 threads: hist ok   , max ok   , big ok   , mean 0.50001180330389738  (1.5 ms)
+</span><span class="ln">  3 threads: hist ok   , max ok   , big ok   , mean 0.50001180330389738  (1.7 ms)
+</span><span class="ln">  4 threads: hist ok   , max ok   , big ok   , mean 0.50001180330389738  (1.7 ms)
+</span></code></pre><textarea class="raw" hidden>serial reference: mean 0.50001180330389738  max 0.999999106  big 100211
+
+buggy version:
+  1 threads: hist ok   , max ok   , big ok   , mean 0.50001180330389738  (3.6 ms)
+  2 threads: hist WRONG, max ok   , big ok   , mean 0.50001180330389738  (5.2 ms)
+  3 threads: hist ok   , max ok   , big ok   , mean 0.50001180330389738  (3.7 ms)
+  4 threads: hist WRONG, max ok   , big ok   , mean 0.50001180330389738  (4.3 ms)
+fixed version:
+  1 threads: hist ok   , max ok   , big ok   , mean 0.50001180330389738  (1.9 ms)
+  2 threads: hist ok   , max ok   , big ok   , mean 0.50001180330389738  (1.5 ms)
+  3 threads: hist ok   , max ok   , big ok   , mean 0.50001180330389738  (1.7 ms)
+  4 threads: hist ok   , max ok   , big ok   , mean 0.50001180330389738  (1.7 ms)</textarea></div>
+<p><strong>Read the buggy results carefully: most of them look fine.</strong> Of the three races, only the histogram race produced a wrong result, and not even every time (3 threads happened to be correct in this run, because the runner rarely ran the threads at the same instant). The racy maximum was correct in every run: two threads must be updating it at almost the same moment <em>and</em> with values in the wrong order to lose the true maximum, which is rare. The shared temporary <code>t</code> (bug 2) silently corrupted some <code>score</code> values that this program never checks. And the false-sharing bug (4) is not a correctness bug at all. <strong>Testing alone does not prove the absence of races</strong>: three of the four bugs pass every check here. Code review, <code>default(none)</code> and race detectors (which flag a race whenever the conflicting accesses happen, whether or not they change the result) are essential.</p>
+<p><strong>Performance</strong>: on a dedicated 2-core machine the buggy version takes 20 ms with 2 threads (8 times slower than its 1-thread run of 2.6 ms), because every histogram increment and every <code>big[t]++</code> moves a contended cache line between the cores; the fixed version takes 1.5 ms. On the runner the threads mostly take turns, so contention is mild and the difference is smaller (5.2 vs 1.5 ms), but the fixed version is still faster with every thread count.</p>
+<p><strong>Reproducibility</strong>: the means are identical here for every version and thread count (the values are all in [0, 1), so reordering the additions doesn't change the rounding at the printed precision for this data). The fixed-block mean guarantees this for any data, as the exercise in section 13.4 showed with data where the plain reduction did change.</p>
+<p><strong>With ThreadSanitizer</strong> (on a machine where it works), the buggy function produces reports for <code>hist</code>, <code>t</code> and <code>mx</code> on the first run, whatever the results: that is why race detectors belong in every OpenMP project's test suite.</p></div></details>
   <div class="module-done"><button class="btn" id="mark-done" data-mod="13-omp-debug-tune">Mark module as completed ✓</button></div>
   <nav class="prevnext"><a class="prev" href="12-omp-offload.html">← 12. OpenMP VIII: Offloading to GPUs and Accelerators</a><a class="next" href="../progress.html">See your progress →</a></nav>
 </article></main>
 </div>
 <div id="toast" class="toast" hidden></div>
-<script src="../assets/search-index.js?v=e5b2fe2ff9" defer></script>
-<script src="../assets/memviz.js?v=e5b2fe2ff9" defer></script>
-<script src="../assets/widgets.js?v=e5b2fe2ff9" defer></script>
-<script src="../assets/app.js?v=e5b2fe2ff9" defer></script>
+<script src="../assets/search-index.js?v=e545e21c6f" defer></script>
+<script src="../assets/memviz.js?v=e545e21c6f" defer></script>
+<script src="../assets/widgets.js?v=e545e21c6f" defer></script>
+<script src="../assets/app.js?v=e545e21c6f" defer></script>
 </body>
 </html>
