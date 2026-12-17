@@ -29,20 +29,21 @@ The course runs to about **356 hours** and is deliberately **unequal**. Parallel
 
 1. **Predict, then run.** Before pressing ▶ Run, write down what you expect: the output, the deadlock, the speedup. Wrong predictions are where learning happens, and predictions about parallel performance are wrong more often than anything else.
 2. **Think in costs.** For every parallel loop or message, estimate:
-   - the work per thread or process;
-   - the bytes it must move: from memory, between caches, or over the network (α + n/β);
-   - how often everyone must synchronise.
+    - the work per thread or process;
+    - the bytes it must move: from memory, between caches, or over the network (α + n/β);
+    - how often everyone must synchronise.
 
-   Then compare with the measurement (Modules 2 and 24). That habit separates people who guess from people who know.
+    Then compare with the measurement (Modules 2 and 24). That habit separates people who guess from people who know.
+
 3. **Break things on purpose.** Remove a `private` clause, a barrier or a `MPI_Wait`. Swap the order of a send and a receive. Run with 3 processes instead of 4. See what happens, and what the deadlock detector and the correctness tools report.
 4. **Use the widgets** (loop schedules, false sharing, collectives step by step, domain decomposition, α–β message costs, Amdahl and Gustafson, the roofline) until you can predict what they'll show.
 5. **Solve every auto-graded exercise.** Press ▶ Run tests until all pass, then read the line-by-line walkthrough even if you passed: each starter contains a classic bug, and the explanation says why it is a bug. MPI exercises run as real processes; test them in your head with other process counts too.
 6. **Quizzes are not optional.** Retry until you are correct *and* can explain why each wrong option is wrong.
 7. **Build each module project yourself first.** Open the solution only to compare. Then run it, change one thing, and measure again. The outputs in the solutions come from the playground's shared runner, alongside numbers measured on a dedicated machine. Trust the correctness of the runner's outputs, not its timings.
 8. **Work on a real machine too.**
-   - Install a compiler with OpenMP (GCC or Clang) and an MPI library (Open MPI or MPICH) on your own computer.
-   - If you can, get an account on a cluster.
-   - Repeat the projects with more cores and more processes. The scaling plots in Modules 23–25 and 32 only become meaningful there.
+    - Install a compiler with OpenMP (GCC or Clang) and an MPI library (Open MPI or MPICH) on your own computer.
+    - If you can, get an account on a cluster.
+    - Repeat the projects with more cores and more processes. The scaling plots in Modules 23–25 and 32 only become meaningful there.
 9. **Spaced repetition.** Once a week, do 20 questions in the [Practice Arena](arena.html), drawn from your review deck.
 
 **Prerequisites:** C at the level of functions, pointers, arrays, structs and dynamic memory. The companion [C course](https://gokaran-shukla.github.io/c-course/) covers it. You also need enough mathematics to follow vectors, matrices and simple differential equations. Module 12 (GPU offload) is easier after the [CUDA course](https://gokaran-shukla.github.io/cuda-course/), though it doesn't require it. Parts IV–VI assume Parts II and III.

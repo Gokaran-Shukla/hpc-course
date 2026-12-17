@@ -501,6 +501,7 @@ Fix: initialise the array **in parallel, with the same distribution of iteration
 
 :::answer Answer
 With the model *T(n) = α + n/β*:
+
 - Many small messages: 10⁶ × (1.5 µs + 8 B / 25 GB/s) = 10⁶ × (1.5 µs + 0.00032 µs) ≈ **1.5 s**, almost all of it latency.
 - One message of 8 MB: 1.5 µs + 8·10⁶ / 25·10⁹ s = 1.5 µs + 320 µs ≈ **0.32 ms**.
 

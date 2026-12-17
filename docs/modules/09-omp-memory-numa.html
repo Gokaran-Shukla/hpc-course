@@ -7,8 +7,8 @@
 <meta name="description" content="Learn parallel programming with OpenMP and MPI, from your first parallel loop to hybrid codes that scale on supercomputers: shared and distributed memory, performance, parallel algorithms and real scientific applications">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23b4412f'/><text x='50' y='68' text-anchor='middle' fill='white' font-family='monospace' font-weight='bold' font-size='40'>HPC</text></svg>">
 <script>try{var t=localStorage.getItem('hpc-theme');if(t)document.documentElement.dataset.theme=t;else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark';}catch(e){}</script>
-<link rel="stylesheet" href="../assets/style.css?v=f2505c2936">
-<link rel="stylesheet" href="../assets/pygments.css?v=f2505c2936">
+<link rel="stylesheet" href="../assets/style.css?v=145d8365d9">
+<link rel="stylesheet" href="../assets/pygments.css?v=145d8365d9">
 
 </head>
 <body data-page="module" data-root="../">
@@ -315,7 +315,7 @@ int main(void) {
     }
     CHECK_INT(slots[0].v + slots[1].v + slots[2].v + slots[3].v, 4000);
     return CM_DONE();
-}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with gcc and run on Compiler Explorer (MPI tests run as several processes) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 2 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT((long)sizeof(Slot), 64);</code></li><li><code>CHECK_INT(slots[0].v + slots[1].v + slots[2].v + slots[3].v, 4000);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · OpenMP · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;omp.h&gt;</span>
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with gcc and run on Compiler Explorer (MPI tests run as several processes) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 3 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT((long)sizeof(Slot), 64);</code></li><li><code>for (int t = 0; t &lt; 8; t++) CHECK_INT((long)((uintptr_t)&amp;slots[t] % 64), 0);</code></li><li><code>CHECK_INT(slots[0].v + slots[1].v + slots[2].v + slots[3].v, 4000);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · OpenMP · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;omp.h&gt;</span>
 </span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
 </span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">((</span><span class="kt">long</span><span class="p">)</span><span class="k">sizeof</span><span class="p">(</span><span class="n">Slot</span><span class="p">),</span><span class="w"> </span><span class="mi">64</span><span class="p">);</span>
 </span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">t</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">t</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">8</span><span class="p">;</span><span class="w"> </span><span class="n">t</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="n">CHECK_INT</span><span class="p">((</span><span class="kt">long</span><span class="p">)((</span><span class="kt">uintptr_t</span><span class="p">)</span><span class="o">&amp;</span><span class="n">slots</span><span class="p">[</span><span class="n">t</span><span class="p">]</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="mi">64</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
@@ -744,9 +744,9 @@ int main(void) {
 </article></main>
 </div>
 <div id="toast" class="toast" hidden></div>
-<script src="../assets/search-index.js?v=f2505c2936" defer></script>
-<script src="../assets/memviz.js?v=f2505c2936" defer></script>
-<script src="../assets/widgets.js?v=f2505c2936" defer></script>
-<script src="../assets/app.js?v=f2505c2936" defer></script>
+<script src="../assets/search-index.js?v=145d8365d9" defer></script>
+<script src="../assets/memviz.js?v=145d8365d9" defer></script>
+<script src="../assets/widgets.js?v=145d8365d9" defer></script>
+<script src="../assets/app.js?v=145d8365d9" defer></script>
 </body>
 </html>

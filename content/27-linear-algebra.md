@@ -536,19 +536,20 @@ int main(int argc, char **argv) {
 - **L23–L32** Two checksums over the whole matrix, each process contributing its block (with its global origin `r0`, `c0`). The weighted sum detects blocks in the wrong place, which a plain sum can't.
 - **L39–L40** The flop count 2N³, and per-process counters for the words received.
 - **L43–L58** The 1-D algorithm. It assumes P divides N (true for powers of two up to 512). Each process builds its N/P rows of A and B, and then:
-  - **L51**: gathers B from everyone. Every process ends up with all N² entries and receives (P − 1)·(N/P)·N of them, which **L55** records.
-  - **L52**: one local multiplication of its rows of A by the whole of B.
+    - **L51**: gathers B from everyone. Every process ends up with all N² entries and receives (P − 1)·(N/P)·N of them, which **L55** records.
+    - **L52**: one local multiplication of its rows of A by the whole of B.
 - **L62–L69** The process grid. `MPI_Dims_create` chooses pr × pc as square as possible (2 × 2 for 4 processes, 2 × 1 for 2), and `MPI_Cart_create` builds the grid. `MPI_Cart_sub` creates two communicators:
-  - **row_comm**: keeps dimension 1, so it contains this process's process row, and the rank in it is the column coordinate.
-  - **col_comm**: keeps dimension 0, so it contains this process's process column.
+    - **row_comm**: keeps dimension 1, so it contains this process's process row, and the rank in it is the column coordinate.
+    - **col_comm**: keeps dimension 0, so it contains this process's process column.
   
-  Each process owns the m × n block of A, B and C whose global origin is (`r0`, `c0`).
+    Each process owns the m × n block of A, B and C whose global origin is (`r0`, `c0`).
+
 - **L77–L88** The SUMMA loop over panels of B = 32 columns of A, which are also B rows of B:
-  - **L78**: the panel's columns of A belong to process column `k / n`, and its rows of B to process row `k / m`.
-  - **L79–L81**: in each process row, the process in the owning column packs its m × 32 piece of the A panel (32 values from each of its m rows) and broadcasts it along the row. The root is given as the rank in `row_comm`, which is the column coordinate.
-  - **L82–L84**: the same down each process column for the B panel. Its 32 rows are contiguous, so a single `memcpy` suffices.
-  - **L85–L86**: count the words received by non-root processes.
-  - **L87**: every process adds the product of the two panels to its block of C. After all N/32 panels, C = Σ over panels = A·B.
+    - **L78**: the panel's columns of A belong to process column `k / n`, and its rows of B to process row `k / m`.
+    - **L79–L81**: in each process row, the process in the owning column packs its m × 32 piece of the A panel (32 values from each of its m rows) and broadcasts it along the row. The root is given as the rank in `row_comm`, which is the column coordinate.
+    - **L82–L84**: the same down each process column for the B panel. Its 32 rows are contiguous, so a single `memcpy` suffices.
+    - **L85–L86**: count the words received by non-root processes.
+    - **L87**: every process adds the product of the two panels to its block of C. After all N/32 panels, C = Σ over panels = A·B.
 - **L91–L94** Checksums of the SUMMA result, then the communicators are freed.
 - **L97–L99** The largest number of words any process received.
 - **L101–L106** The expected sum of C, computed independently in O(N²): Σᵢⱼ Cᵢⱼ = Σₖ (Σᵢ Aᵢₖ)(Σⱼ Bₖⱼ).
@@ -581,11 +582,12 @@ words received per process (model, N = 512): 1-D N^2 (P-1)/P, SUMMA 2 N^2 (sqrt 
 - **Communication volume.** The measured counts match the model exactly: 196608 words for the 1-D algorithm and 131072 for SUMMA on 4 processes. At this scale, SUMMA's advantage is only a factor of 1.5. The model shows how the gap opens with P. The 1-D volume tends to N² = 262144 words per process. SUMMA's volume falls like 2N²/√P, so the ratio is 16.5 at 1024 processes and 32.5 at 4096.
 - **Times on the course runner.** SUMMA was the slower of the two here: 0.133 s against 0.076 s. On the runner, 4 processes share 2 throttled cores. SUMMA performs 32 broadcasts (two per panel), and each one synchronises its row or column of processes. On an oversubscribed machine, every synchronisation can mean waiting for a descheduled process to get CPU time again. The 1-D algorithm synchronises only once.
 - **Measured on a dedicated machine.** I ran Open MPI on 2 dedicated cores:
-  - 1 process: 0.069 s and 0.070 s (about 3.9 GFLOP/s), so the panel-by-panel computation costs nothing extra.
-  - 2 processes: 0.030 s for 1-D and 0.036 s for SUMMA. With 2 processes, the grid is 2 × 1 and both algorithms move the same 131072 words.
+    - 1 process: 0.069 s and 0.070 s (about 3.9 GFLOP/s), so the panel-by-panel computation costs nothing extra.
+    - 2 processes: 0.030 s for 1-D and 0.036 s for SUMMA. With 2 processes, the grid is 2 × 1 and both algorithms move the same 131072 words.
   
-  The superlinear speedup of the 1-D version (0.069 → 0.030 s) comes from the cache: each process's half of A and C fits better.
+    The superlinear speedup of the 1-D version (0.069 → 0.030 s) comes from the cache: each process's half of A and C fits better.
+
 - **What this means.** On a handful of processes, both algorithms work, and the simpler one may even be faster. SUMMA's advantage is asymptotic: it is the only one of the two whose communication shrinks with P. That shrinking is what decides the result at hundreds or thousands of processes, as in challenge 1, and it is what you'd find in ScaLAPACK's and SLATE's distributed gemm. Two caveats about the local kernel:
-  - Its 3.5–4 GFLOP/s per core is about a tenth of what a tuned `dgemm` reaches. With BLAS, the computation becomes 10 times faster, while the communication stays the same. Communication then matters 10 times more, which strengthens the case for SUMMA.
-  - The next improvement would be to overlap: start the broadcast of panel k + 1 with `MPI_Ibcast` while computing with panel k.
+    - Its 3.5–4 GFLOP/s per core is about a tenth of what a tuned `dgemm` reaches. With BLAS, the computation becomes 10 times faster, while the communication stays the same. Communication then matters 10 times more, which strengthens the case for SUMMA.
+    - The next improvement would be to overlap: start the broadcast of panel k + 1 with `MPI_Ibcast` while computing with panel k.
 :::

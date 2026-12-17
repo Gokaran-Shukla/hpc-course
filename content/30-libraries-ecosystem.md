@@ -23,11 +23,13 @@ The [xSDK](https://xsdk.info) and [E4S](https://e4s.io) projects maintain collec
 ## 30.2 Numerical libraries
 
 **Dense linear algebra** (Module 27)
+
 - BLAS: OpenBLAS, BLIS, Intel MKL, AMD AOCL; cuBLAS and rocBLAS on GPUs.
 - LAPACK, ScaLAPACK.
 - ELPA and SLATE for distributed eigenproblems and factorisations; MAGMA for hybrid CPU+GPU.
 
 **Sparse solvers and solver frameworks**
+
 - **PETSc** (Argonne): distributed vectors and matrices; Krylov solvers (KSP) and preconditioners (PC), including algebraic multigrid; nonlinear solvers (SNES); time integrators (TS); optimisation (TAO). It runs from laptops to exascale, with GPU back ends (CUDA, HIP, Kokkos). Its command-line options (`-ksp_type cg -pc_type gamg -ksp_monitor`) let you switch solvers without recompiling. **SLEPc** adds eigensolvers on top.
 - **Trilinos** (Sandia): a federation of C++ packages, including Tpetra (distributed objects), Belos (Krylov), MueLu (multigrid), Ifpack2 (preconditioners), Amesos2 (direct solvers) and Zoltan2 (partitioning). It is built on Kokkos for performance portability.
 - **hypre** (LLNL): scalable preconditioners, above all BoomerAMG (algebraic multigrid) and structured-grid multigrid. It is often used through PETSc.
@@ -35,10 +37,12 @@ The [xSDK](https://xsdk.info) and [E4S](https://e4s.io) projects maintain collec
 - **SUNDIALS** (LLNL): ODE and DAE integrators (CVODE, IDA, ARKODE) and nonlinear solvers (KINSOL), with parallel vectors.
 
 **Discretisation frameworks**
+
 - Finite elements: deal.II, MFEM, FEniCS/DOLFINx, Firedrake, libMesh, DUNE, MOOSE.
 - Adaptive mesh refinement (AMR): AMReX, p4est/p8est (forests of octrees), Chombo, SAMRAI.
 
 **Other building blocks**
+
 - FFTs: FFTW (including FFTW-MPI), heFFTe, P3DFFT, cuFFT.
 - Partitioners: METIS/ParMETIS, Scotch/PT-Scotch, KaHIP, Zoltan.
 - Random numbers: Random123, cuRAND.
@@ -58,6 +62,7 @@ MPI-IO (Module 21) is the foundation. Most codes, however, use a higher-level li
 ## 30.4 Programming models beyond MPI + OpenMP
 
 **Performance portability**: write a loop once and run it on CPUs and on NVIDIA, AMD or Intel GPUs.
+
 - **Kokkos** (C++; execution and memory spaces, views with layouts chosen per architecture; used by Trilinos and LAMMPS).
 - **RAJA** (C++, LLNL).
 - **SYCL**/oneAPI (Khronos standard C++).
@@ -66,6 +71,7 @@ MPI-IO (Module 21) is the foundation. Most codes, however, use a higher-level li
 - C++17 parallel algorithms with `std::execution::par_unseq`, which nvc++ runs on GPUs.
 
 **PGAS** (partitioned global address space) models give every process direct access to remote memory, like MPI RMA (Module 20) but with language support:
+
 - OpenSHMEM.
 - UPC++.
 - Coarray Fortran (part of Fortran 2008: `a(:)[img]`).
@@ -75,6 +81,7 @@ MPI-IO (Module 21) is the foundation. Most codes, however, use a higher-level li
 **Asynchronous many-task runtimes** (Module 25): Charm++, HPX, Legion/Regent, StarPU, PaRSEC. They over-decompose the work into tasks with dependences and migrate them for load balance.
 
 **GPU communication**:
+
 - **GPU-aware MPI**: pass device pointers directly to MPI calls.
 - **NCCL/RCCL**: collectives tuned for GPUs, the backbone of distributed deep learning.
 - **NVSHMEM/rocSHMEM**: one-sided GPU-initiated communication.
@@ -96,15 +103,17 @@ A common pattern combines the two worlds: Python drives the simulation, and the 
 - **Spack** builds HPC software from source with all its dependencies, in any combination of compilers and options: `spack install petsc +hypre ^openmpi`. It is also the basis of E4S. **EasyBuild** fills the same role at many European centres.
 - **CMake** is the de facto build system. `find_package(MPI REQUIRED)` and `target_link_libraries(app PRIVATE MPI::MPI_C OpenMP::OpenMP_C)` handle flags portably; most libraries ship CMake package configs or pkg-config files.
 - **Containers** (Apptainer/Singularity, Podman, Charliecloud) package an application with its user-space dependencies. For MPI across nodes, the MPI inside the container must work with the host's network and launcher. The usual approaches:
-  - an ABI-compatible MPI bound from the host (MPICH ABI: Cray MPICH, Intel MPI and MVAPICH are interchangeable at run time);
-  - the same Open MPI version inside and out.
+    - an ABI-compatible MPI bound from the host (MPICH ABI: Cray MPICH, Intel MPI and MVAPICH are interchangeable at run time);
+    - the same Open MPI version inside and out.
   
-  MPI 5.0 defines a standard ABI, which will make the swap work across implementations.
+    MPI 5.0 defines a standard ABI, which will make the swap work across implementations.
+
 - **Reproducibility**: record the versions of all software (Spack environments and lockfiles, containers), the compiler flags, and the run configuration with every result.
 
 ## 30.7 Calling libraries correctly: storage order and leading dimensions
 
 BLAS and LAPACK follow Fortran conventions:
+
 - matrices are **column-major** (element (i, j) at `A[i + j*lda]`);
 - arguments are passed by reference;
 - every matrix comes with a **leading dimension** `lda` ≥ the number of rows: the distance in memory between consecutive columns.
@@ -409,6 +418,7 @@ Receives are matched to incoming messages in the order they were posted. Rank 1'
 
 :::answer Answer
 One reasonable stack:
+
 - **Language and portability**: C++17 with Kokkos (or SYCL) for the node-level kernels, so the same source runs on CPUs and on NVIDIA, AMD and Intel GPUs.
 - **Distribution**: MPI with a 3-D Cartesian decomposition (Module 19) and halo exchanges using GPU-aware MPI.
 - **Pressure Poisson solve**: PETSc or hypre. Use structured-grid multigrid (hypre's PFMG/SMG, or PETSc's DMDA with geometric multigrid or GAMG) as the preconditioner for CG, because the pressure solve dominates the run time and multigrid gives mesh-independent iteration counts (Module 26). Both libraries have GPU back ends.
@@ -424,6 +434,7 @@ The guiding principle: write the physics yourself, and take everything generic �
 Collectives must be called by **all** processes of the communicator. The library performs an `MPI_Allreduce` on `MPI_COMM_WORLD`, but only half of the processes are inside `mylib_solve`. The other half never call it, so the first half wait forever. (Worse, if the other half happen to call some unrelated collective on `MPI_COMM_WORLD`, the two might even match each other and silently mix up data.)
 
 The fix is the library rules of Section 30.8:
+
 - Accept the communicator as an argument (or take it from the solver object).
 - Duplicate it once at creation.
 - Perform every collective on the duplicate.
@@ -435,6 +446,7 @@ A test that runs the library on a subcommunicator (`MPI_Comm_split` into two hal
 ## Plan your project: a well-behaved parallel library
 
 Write a tiny distributed-vector library, `dvec`, with:
+
 - a create function (collective; computes a block distribution; reports errors such as more processes than elements);
 - a destroy function;
 - a fill function (by global index);
@@ -452,6 +464,7 @@ Then write an application that uses it on `MPI_COMM_WORLD` while doing some poin
 - Choose the test data so the right answer is exact: x_i = i + 1 makes x·shift(x) = (n − 1)n(n + 1)/3 + n, an integer computed exactly in double precision.
 
 **Milestones**
+
 1. Create, fill and dot, checking the dot product of x with itself.
 2. The shift.
 3. The error case.
@@ -459,6 +472,7 @@ Then write an application that uses it on `MPI_COMM_WORLD` while doing some poin
 5. Run with 1, 2 and 4 processes. With 1 process, nothing can go wrong. Why?
 
 **Extensions**
+
 - Cache the duplicate as an attribute of the user's communicator (`MPI_Comm_create_keyval` with a delete callback), so that many vectors share it.
 - Add `dvec_axpy` and `dvec_norm`, and write a CG solver on top for a tridiagonal matrix (Module 26).
 - Make the shift nonblocking (`dvec_shift_begin`/`dvec_shift_end`, like PETSc's `VecScatterBegin`/`End`).
@@ -582,21 +596,21 @@ int main(int argc, char **argv) {
 - **L8–L13** The library's object. It holds its own communicator and everything derived from it: no global state, so any number of vectors on any communicators can coexist.
 - **L15** Library error codes, independent of MPI's.
 - **L18–L37** Creation. It is **collective** over `comm`: every process must call it, because `MPI_Comm_dup` is collective.
-  - **L19–L22**: validate the arguments first. Every process computes the same condition, so all of them return the error together, and none is left waiting in a collective. The output pointer is set to NULL, so the caller can't use a half-built object.
-  - **L24–L26**: the private duplicate, with errors returned instead of aborting.
-  - **L27–L28**: the demonstration-only alternative: reuse the caller's communicator.
-  - **L29–L34**: block distribution of n elements (Module 14) and zeroed storage.
+    - **L19–L22**: validate the arguments first. Every process computes the same condition, so all of them return the error together, and none is left waiting in a collective. The output pointer is set to NULL, so the caller can't use a half-built object.
+    - **L24–L26**: the private duplicate, with errors returned instead of aborting.
+    - **L27–L28**: the demonstration-only alternative: reuse the caller's communicator.
+    - **L29–L34**: block distribution of n elements (Module 14) and zeroed storage.
 - **L38–L42** Destruction, also collective: free the duplicate (never the caller's communicator!) and the memory, and NULL the caller's pointer.
 - **L43–L45** Fill by global index. The contents don't depend on the number of processes.
 - **L46–L51** The dot product: a local sum, then one `MPI_Allreduce` on the vector's communicator.
 - **L53–L61** The cyclic shift. Each process sends its last element to the right neighbour and receives the left neighbour's last element as its own first, with one `MPI_Sendrecv` with tag 0. Then the local elements move up by one. The MPI return code is checked and turned into a library error.
 - **L73–L77** An impossible vector (fewer elements than processes) is reported as error 1 on every process, and the program continues. Without the check, some process would own zero elements, and `dvec_shift` would read `a[-1]`.
 - **L79–L105** The experiment, with and without isolation:
-  - **L83**: x = 1, 2, …, n.
-  - **L87–L92**: the application's own traffic on `MPI_COMM_WORLD`. Rank 1 posts a wildcard-source receive with tag 0 *before* calling the library. Rank 0 sends the value 12345 *after* the library call returns.
-  - **L95**: the dot product x·shift(x), with its exact value Σᵢ₌₂ⁿ i(i − 1) + n·1 = (n − 1)n(n + 1)/3 + n. With n = 1000 that is 333 334 000, exactly representable in double precision.
-  - **L96–L97**: the application's message is correct only if rank 1 received 12345. The result is combined over all processes with a logical AND.
-  - **L98–L104**: report, and destroy the vectors collectively.
+    - **L83**: x = 1, 2, …, n.
+    - **L87–L92**: the application's own traffic on `MPI_COMM_WORLD`. Rank 1 posts a wildcard-source receive with tag 0 *before* calling the library. Rank 0 sends the value 12345 *after* the library call returns.
+    - **L95**: the dot product x·shift(x), with its exact value Σᵢ₌₂ⁿ i(i − 1) + n·1 = (n − 1)n(n + 1)/3 + n. With n = 1000 that is 333 334 000, exactly representable in double precision.
+    - **L96–L97**: the application's message is correct only if rank 1 received 12345. The result is combined over all processes with a logical AND.
+    - **L98–L104**: report, and destroy the vectors collectively.
 
 **Output on the course runner**
 
@@ -617,11 +631,12 @@ shared (no dup) communicator:
 - **Error handling.** The impossible vector (3 elements for 4 processes) is rejected on every process with the library's error code, and the program carries on. Every process evaluates the same condition, so no process is left waiting in a collective that the others skipped.
 - **With a private communicator**, the library and the application share the same processes, the same tag 0 and a wildcard receive, and nothing goes wrong. The library's messages travel on the duplicate's context, and the application's wildcard receive on `MPI_COMM_WORLD` can't see them.
 - **Without it**, both go wrong at once, and silently:
-  - The application's pending wildcard receive on rank 1 was posted first, so it takes the library's message from rank 0. That message is element 250, the last one rank 0 owns.
-  - The library's receive then gets the application's 12345.
-  - The dot product is off by 251 · (12345 − 250) = 3 035 845.
+    - The application's pending wildcard receive on rank 1 was posted first, so it takes the library's message from rank 0. That message is element 250, the last one rank 0 owns.
+    - The library's receive then gets the application's 12345.
+    - The dot product is off by 251 · (12345 − 250) = 3 035 845.
   
-  Nothing crashes, and no error is reported. In a real code, a corrupted value like this would propagate into the physics. With different timing or message sizes, the same mistake can become a deadlock or work correctly on most runs, which makes it very hard to debug.
+    Nothing crashes, and no error is reported. In a real code, a corrupted value like this would propagate into the physics. With different timing or message sizes, the same mistake can become a deadlock or work correctly on most runs, which makes it very hard to debug.
+
 - **Process counts.** The result is the same under the course's MPI and under Open MPI, and with 2 processes. With 1 process the program only checks error handling and the library result: there is no rank 1 to send an application message to, so nothing can be stolen.
 - **The general rule.** Any code that may be called by someone else's code — a library, a solver module, a coupling layer — communicates only on a communicator it created itself. MPI's matching rules guarantee isolation only between different communicators: tags and wildcards don't provide it.
 :::

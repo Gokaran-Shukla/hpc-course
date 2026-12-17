@@ -441,6 +441,7 @@ It's also not a low-degree polynomial in each direction. For example, x(1 − x)
 **Total.** About 5.07 ms per iteration; the reductions are 1.3 % of it. Still fine: the problem is large enough.
 
 **The real limits** come later or elsewhere:
+
 - At 10⁷ processes (100 unknowns each), the local work would be about 50 µs, comparable to the reductions.
 - Noise and imbalance are amplified by the global synchronisation (Module 24): the slowest of 10⁵ processes sets the pace at every reduction.
 - Iteration counts grow if the preconditioner weakens with P.
@@ -457,6 +458,7 @@ Solve −∇²u = f on the unit square with u = 0 on the boundary, on an N × N 
 3. **Conjugate gradients**
 
 Report for each:
+
 - the iterations
 - the time
 - the final relative residual
@@ -667,12 +669,13 @@ CG                    158      0.017        9.3e-07    2.202e-05
 - **Times on the course runner.** The runner shares 2 cores among 4 processes. There, a Jacobi sweep took 80 µs (0.929 s / 11540) for 1024 points per process, about 1 ns of computation per point. Nearly all the time is communication and waiting. CG was the fastest here, at 0.017 s; SOR took 0.019 s.
 - **Measured on a dedicated machine.** I ran Open MPI on 2 dedicated cores.
 
-  | Method | 1 process | 2 processes |
-  |---|---|---|
-  | Jacobi | 0.069 s | 0.086 s |
-  | SOR | about 2 ms | about 2 ms |
-  | CG | about 2 ms | about 2 ms |
+    | Method | 1 process | 2 processes |
+    |---|---|---|
+    | Jacobi | 0.069 s | 0.086 s |
+    | SOR | about 2 ms | about 2 ms |
+    | CG | about 2 ms | about 2 ms |
 
-  A 64 × 64 grid is far too small to parallelise. A Jacobi sweep of 4096 points takes about 6 µs on one core. Two processes halve that to 3 µs, but add two `MPI_Sendrecv` calls of about 1 µs each, plus an allreduce every 10 sweeps. That is the strong-scaling limit of Module 24, reached at just 2 processes. With 1000 × 1000 points per process, the same code scales well, because a sweep takes milliseconds and the halo is still only one row.
+    A 64 × 64 grid is far too small to parallelise. A Jacobi sweep of 4096 points takes about 6 µs on one core. Two processes halve that to 3 µs, but add two `MPI_Sendrecv` calls of about 1 µs each, plus an allreduce every 10 sweeps. That is the strong-scaling limit of Module 24, reached at just 2 processes. With 1000 × 1000 points per process, the same code scales well, because a sweep takes milliseconds and the halo is still only one row.
+
 - **The lesson.** For 64 × 64 points, choosing a better algorithm gave a factor of 55 (Jacobi → CG). Adding processes gave nothing. For real problems both matter, but the algorithm comes first: an O(N²) method on 1000 processes loses to an O(N) one on 10. Multigrid, which needs O(1) iterations, would win by another large factor.
 :::

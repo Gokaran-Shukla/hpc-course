@@ -7,8 +7,8 @@
 <meta name="description" content="Learn parallel programming with OpenMP and MPI, from your first parallel loop to hybrid codes that scale on supercomputers: shared and distributed memory, performance, parallel algorithms and real scientific applications">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23b4412f'/><text x='50' y='68' text-anchor='middle' fill='white' font-family='monospace' font-weight='bold' font-size='40'>HPC</text></svg>">
 <script>try{var t=localStorage.getItem('hpc-theme');if(t)document.documentElement.dataset.theme=t;else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark';}catch(e){}</script>
-<link rel="stylesheet" href="../assets/style.css?v=f2505c2936">
-<link rel="stylesheet" href="../assets/pygments.css?v=f2505c2936">
+<link rel="stylesheet" href="../assets/style.css?v=145d8365d9">
+<link rel="stylesheet" href="../assets/pygments.css?v=145d8365d9">
 
 </head>
 <body data-page="module" data-root="../">
@@ -97,7 +97,7 @@
     bc_map(13, 2, 3, &amp;o, &amp;l); CHECK_INT(o, 0); CHECK_INT(l, 5);     /* block 6: process 0&#x27;s third block */
     bc_map(5, 1, 4, &amp;o, &amp;l);  CHECK_INT(o, 1); CHECK_INT(l, 1);     /* nb = 1: plain cyclic */
     return CM_DONE();
-}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with gcc and run on Compiler Explorer (MPI tests run as several processes) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 0 checks your code must pass</summary><div class="answer-body"><ul></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with gcc and run on Compiler Explorer (MPI tests run as several processes) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 5 checks your code must pass</summary><div class="answer-body"><ul><li><code>bc_map(0, 2, 3, &amp;o, &amp;l);  CHECK_INT(o, 0); CHECK_INT(l, 0);</code></li><li><code>bc_map(3, 2, 3, &amp;o, &amp;l);  CHECK_INT(o, 1); CHECK_INT(l, 1);     /* block 1 */</code></li><li><code>bc_map(7, 2, 3, &amp;o, &amp;l);  CHECK_INT(o, 0); CHECK_INT(l, 3);     /* block 3: process 0&#x27;s second block */</code></li><li><code>bc_map(13, 2, 3, &amp;o, &amp;l); CHECK_INT(o, 0); CHECK_INT(l, 5);     /* block 6: process 0&#x27;s third block */</code></li><li><code>bc_map(5, 1, 4, &amp;o, &amp;l);  CHECK_INT(o, 1); CHECK_INT(l, 1);     /* nb = 1: plain cyclic */</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
 </span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">o</span><span class="p">,</span><span class="w"> </span><span class="n">l</span><span class="p">;</span>
 </span><span class="ln"><span class="w">    </span><span class="n">bc_map</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">o</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">l</span><span class="p">);</span><span class="w">  </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">o</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span><span class="w"> </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">l</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
 </span><span class="ln"><span class="w">    </span><span class="n">bc_map</span><span class="p">(</span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">o</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">l</span><span class="p">);</span><span class="w">  </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">o</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span><span class="w"> </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">l</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span><span class="w">     </span><span class="cm">/* block 1 */</span>
@@ -304,7 +304,7 @@ int main(int argc, char **argv) {
     for (int i = 0; i &lt; nloc; i++) CHECK_DBL(y[i], 36.0 * (rank * nloc + i) + 168, 1e-12);
     MPI_Finalize();
     return CM_DONE();
-}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with gcc and run on Compiler Explorer (MPI tests run as several processes) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 0 checks your code must pass</summary><div class="answer-body"><ul></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="c1">// mpirun -np 4</span>
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with gcc and run on Compiler Explorer (MPI tests run as several processes) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 1 checks your code must pass</summary><div class="answer-body"><ul><li><code>for (int i = 0; i &lt; nloc; i++) CHECK_DBL(y[i], 36.0 * (rank * nloc + i) + 168, 1e-12);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="c1">// mpirun -np 4</span>
 </span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">argc</span><span class="p">,</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">**</span><span class="n">argv</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
 </span><span class="ln"><span class="w">    </span><span class="n">MPI_Init</span><span class="p">(</span><span class="o">&amp;</span><span class="n">argc</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">argv</span><span class="p">);</span>
 </span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">rank</span><span class="p">,</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">8</span><span class="p">,</span><span class="w"> </span><span class="n">nloc</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">2</span><span class="p">;</span>
@@ -660,25 +660,35 @@ int main(int argc, char **argv) {
 <li><strong>L14–L21</strong> The local kernel C += A·B for row-major blocks with arbitrary row strides (<code>lda</code>, <code>ldb</code>, <code>ldc</code>, as in BLAS). It uses the i-k-j order: <code>a</code> is loaded once, and the inner loop runs contiguously over a row of B and a row of C, so it vectorises. A tuned <code>dgemm</code> would be several times faster (Section 27.1).</li>
 <li><strong>L23–L32</strong> Two checksums over the whole matrix, each process contributing its block (with its global origin <code>r0</code>, <code>c0</code>). The weighted sum detects blocks in the wrong place, which a plain sum can't.</li>
 <li><strong>L39–L40</strong> The flop count 2N³, and per-process counters for the words received.</li>
-<li><strong>L43–L58</strong> The 1-D algorithm. It assumes P divides N (true for powers of two up to 512). Each process builds its N/P rows of A and B, and then:</li>
+<li><strong>L43–L58</strong> The 1-D algorithm. It assumes P divides N (true for powers of two up to 512). Each process builds its N/P rows of A and B, and then:<ul>
 <li><strong>L51</strong>: gathers B from everyone. Every process ends up with all N² entries and receives (P − 1)·(N/P)·N of them, which <strong>L55</strong> records.</li>
 <li><strong>L52</strong>: one local multiplication of its rows of A by the whole of B.</li>
-<li><strong>L62–L69</strong> The process grid. <code>MPI_Dims_create</code> chooses pr × pc as square as possible (2 × 2 for 4 processes, 2 × 1 for 2), and <code>MPI_Cart_create</code> builds the grid. <code>MPI_Cart_sub</code> creates two communicators:</li>
+</ul>
+</li>
+<li>
+<p><strong>L62–L69</strong> The process grid. <code>MPI_Dims_create</code> chooses pr × pc as square as possible (2 × 2 for 4 processes, 2 × 1 for 2), and <code>MPI_Cart_create</code> builds the grid. <code>MPI_Cart_sub</code> creates two communicators:</p>
+<ul>
 <li><strong>row_comm</strong>: keeps dimension 1, so it contains this process's process row, and the rank in it is the column coordinate.</li>
 <li><strong>col_comm</strong>: keeps dimension 0, so it contains this process's process column.</li>
 </ul>
-<p>Each process owns the m × n block of A, B and C whose global origin is (<code>r0</code>, <code>c0</code>).
-- <strong>L77–L88</strong> The SUMMA loop over panels of B = 32 columns of A, which are also B rows of B:
-  - <strong>L78</strong>: the panel's columns of A belong to process column <code>k / n</code>, and its rows of B to process row <code>k / m</code>.
-  - <strong>L79–L81</strong>: in each process row, the process in the owning column packs its m × 32 piece of the A panel (32 values from each of its m rows) and broadcasts it along the row. The root is given as the rank in <code>row_comm</code>, which is the column coordinate.
-  - <strong>L82–L84</strong>: the same down each process column for the B panel. Its 32 rows are contiguous, so a single <code>memcpy</code> suffices.
-  - <strong>L85–L86</strong>: count the words received by non-root processes.
-  - <strong>L87</strong>: every process adds the product of the two panels to its block of C. After all N/32 panels, C = Σ over panels = A·B.
-- <strong>L91–L94</strong> Checksums of the SUMMA result, then the communicators are freed.
-- <strong>L97–L99</strong> The largest number of words any process received.
-- <strong>L101–L106</strong> The expected sum of C, computed independently in O(N²): Σᵢⱼ Cᵢⱼ = Σₖ (Σᵢ Aᵢₖ)(Σⱼ Bₖⱼ).
-- <strong>L107–L112</strong> The results, and an exact comparison of all checksums. Because every value is exact, <code>==</code> is the right test here.
-- <strong>L113–L119</strong> The model of the words received per process, for P = 4, 16, …, 4096. 1-D: N²(P − 1)/P. SUMMA: 2N²(√P − 1)/P. The ratio grows like √P/2.</p>
+<p>Each process owns the m × n block of A, B and C whose global origin is (<code>r0</code>, <code>c0</code>).</p>
+</li>
+<li>
+<p><strong>L77–L88</strong> The SUMMA loop over panels of B = 32 columns of A, which are also B rows of B:</p>
+<ul>
+<li><strong>L78</strong>: the panel's columns of A belong to process column <code>k / n</code>, and its rows of B to process row <code>k / m</code>.</li>
+<li><strong>L79–L81</strong>: in each process row, the process in the owning column packs its m × 32 piece of the A panel (32 values from each of its m rows) and broadcasts it along the row. The root is given as the rank in <code>row_comm</code>, which is the column coordinate.</li>
+<li><strong>L82–L84</strong>: the same down each process column for the B panel. Its 32 rows are contiguous, so a single <code>memcpy</code> suffices.</li>
+<li><strong>L85–L86</strong>: count the words received by non-root processes.</li>
+<li><strong>L87</strong>: every process adds the product of the two panels to its block of C. After all N/32 panels, C = Σ over panels = A·B.</li>
+</ul>
+</li>
+<li><strong>L91–L94</strong> Checksums of the SUMMA result, then the communicators are freed.</li>
+<li><strong>L97–L99</strong> The largest number of words any process received.</li>
+<li><strong>L101–L106</strong> The expected sum of C, computed independently in O(N²): Σᵢⱼ Cᵢⱼ = Σₖ (Σᵢ Aᵢₖ)(Σⱼ Bₖⱼ).</li>
+<li><strong>L107–L112</strong> The results, and an exact comparison of all checksums. Because every value is exact, <code>==</code> is the right test here.</li>
+<li><strong>L113–L119</strong> The model of the words received per process, for P = 4, 16, …, 4096. 1-D: N²(P − 1)/P. SUMMA: 2N²(√P − 1)/P. The ratio grows like √P/2.</li>
+</ul>
 <p><strong>Output on the course runner</strong></p>
 <div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">process grid 2 x 2, panel width 32
 </span><span class="ln">C = A B with N = 512 on 4 processes (268.4 MFLOP)
@@ -715,22 +725,30 @@ words received per process (model, N = 512): 1-D N^2 (P-1)/P, SUMMA 2 N^2 (sqrt 
 <li><strong>Correctness.</strong> Both algorithms give exactly the same matrix. The plain sums equal the independently computed −0.6, and the weighted checksums agree bit for bit. Because all the values are exactly representable, this is a strict test that a tolerance-based comparison could not offer: a single misplaced panel or a wrong broadcast root would change the weighted sum.</li>
 <li><strong>Communication volume.</strong> The measured counts match the model exactly: 196608 words for the 1-D algorithm and 131072 for SUMMA on 4 processes. At this scale, SUMMA's advantage is only a factor of 1.5. The model shows how the gap opens with P. The 1-D volume tends to N² = 262144 words per process. SUMMA's volume falls like 2N²/√P, so the ratio is 16.5 at 1024 processes and 32.5 at 4096.</li>
 <li><strong>Times on the course runner.</strong> SUMMA was the slower of the two here: 0.133 s against 0.076 s. On the runner, 4 processes share 2 throttled cores. SUMMA performs 32 broadcasts (two per panel), and each one synchronises its row or column of processes. On an oversubscribed machine, every synchronisation can mean waiting for a descheduled process to get CPU time again. The 1-D algorithm synchronises only once.</li>
-<li><strong>Measured on a dedicated machine.</strong> I ran Open MPI on 2 dedicated cores:</li>
+<li>
+<p><strong>Measured on a dedicated machine.</strong> I ran Open MPI on 2 dedicated cores:</p>
+<ul>
 <li>1 process: 0.069 s and 0.070 s (about 3.9 GFLOP/s), so the panel-by-panel computation costs nothing extra.</li>
 <li>2 processes: 0.030 s for 1-D and 0.036 s for SUMMA. With 2 processes, the grid is 2 × 1 and both algorithms move the same 131072 words.</li>
 </ul>
-<p>The superlinear speedup of the 1-D version (0.069 → 0.030 s) comes from the cache: each process's half of A and C fits better.
-- <strong>What this means.</strong> On a handful of processes, both algorithms work, and the simpler one may even be faster. SUMMA's advantage is asymptotic: it is the only one of the two whose communication shrinks with P. That shrinking is what decides the result at hundreds or thousands of processes, as in challenge 1, and it is what you'd find in ScaLAPACK's and SLATE's distributed gemm. Two caveats about the local kernel:
-  - Its 3.5–4 GFLOP/s per core is about a tenth of what a tuned <code>dgemm</code> reaches. With BLAS, the computation becomes 10 times faster, while the communication stays the same. Communication then matters 10 times more, which strengthens the case for SUMMA.
-  - The next improvement would be to overlap: start the broadcast of panel k + 1 with <code>MPI_Ibcast</code> while computing with panel k.</p></div></details>
+<p>The superlinear speedup of the 1-D version (0.069 → 0.030 s) comes from the cache: each process's half of A and C fits better.</p>
+</li>
+<li>
+<p><strong>What this means.</strong> On a handful of processes, both algorithms work, and the simpler one may even be faster. SUMMA's advantage is asymptotic: it is the only one of the two whose communication shrinks with P. That shrinking is what decides the result at hundreds or thousands of processes, as in challenge 1, and it is what you'd find in ScaLAPACK's and SLATE's distributed gemm. Two caveats about the local kernel:</p>
+<ul>
+<li>Its 3.5–4 GFLOP/s per core is about a tenth of what a tuned <code>dgemm</code> reaches. With BLAS, the computation becomes 10 times faster, while the communication stays the same. Communication then matters 10 times more, which strengthens the case for SUMMA.</li>
+<li>The next improvement would be to overlap: start the broadcast of panel k + 1 with <code>MPI_Ibcast</code> while computing with panel k.</li>
+</ul>
+</li>
+</ul></div></details>
   <div class="module-done"><button class="btn" id="mark-done" data-mod="27-linear-algebra">Mark module as completed ✓</button></div>
   <nav class="prevnext"><a class="prev" href="26-stencils-pde.html">← 26. Stencils and PDE Solvers</a><a class="next" href="28-sort-graph-fft-mc.html">28. Sorting, Graphs, FFTs and Monte Carlo →</a></nav>
 </article></main>
 </div>
 <div id="toast" class="toast" hidden></div>
-<script src="../assets/search-index.js?v=f2505c2936" defer></script>
-<script src="../assets/memviz.js?v=f2505c2936" defer></script>
-<script src="../assets/widgets.js?v=f2505c2936" defer></script>
-<script src="../assets/app.js?v=f2505c2936" defer></script>
+<script src="../assets/search-index.js?v=145d8365d9" defer></script>
+<script src="../assets/memviz.js?v=145d8365d9" defer></script>
+<script src="../assets/widgets.js?v=145d8365d9" defer></script>
+<script src="../assets/app.js?v=145d8365d9" defer></script>
 </body>
 </html>

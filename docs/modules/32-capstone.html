@@ -7,8 +7,8 @@
 <meta name="description" content="Learn parallel programming with OpenMP and MPI, from your first parallel loop to hybrid codes that scale on supercomputers: shared and distributed memory, performance, parallel algorithms and real scientific applications">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23b4412f'/><text x='50' y='68' text-anchor='middle' fill='white' font-family='monospace' font-weight='bold' font-size='40'>HPC</text></svg>">
 <script>try{var t=localStorage.getItem('hpc-theme');if(t)document.documentElement.dataset.theme=t;else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark';}catch(e){}</script>
-<link rel="stylesheet" href="../assets/style.css?v=f2505c2936">
-<link rel="stylesheet" href="../assets/pygments.css?v=f2505c2936">
+<link rel="stylesheet" href="../assets/style.css?v=145d8365d9">
+<link rel="stylesheet" href="../assets/pygments.css?v=145d8365d9">
 
 </head>
 <body data-page="module" data-root="../">
@@ -110,7 +110,7 @@
     block(10, 3, 2, &amp;len, &amp;start); CHECK_INT(len, 3); CHECK_INT(start, 7);
     block(2, 4, 3, &amp;len, &amp;start);  CHECK_INT(len, 0);   /* more blocks than points: empty blocks */
     return CM_DONE();
-}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with gcc and run on Compiler Explorer (MPI tests run as several processes) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 2 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(start, next);                      /* contiguous, no gaps or overlaps */</code></li><li><code>CHECK_INT(total, 10);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with gcc and run on Compiler Explorer (MPI tests run as several processes) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 5 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(start, next);                      /* contiguous, no gaps or overlaps */</code></li><li><code>CHECK_INT(total, 10);</code></li><li><code>block(10, 3, 0, &amp;len, &amp;start); CHECK_INT(len, 4);</code></li><li><code>block(10, 3, 2, &amp;len, &amp;start); CHECK_INT(len, 3); CHECK_INT(start, 7);</code></li><li><code>block(2, 4, 3, &amp;len, &amp;start);  CHECK_INT(len, 0);   /* more blocks than points: empty blocks */</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
 </span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">len</span><span class="p">,</span><span class="w"> </span><span class="n">start</span><span class="p">,</span><span class="w"> </span><span class="n">total</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">next</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
 </span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">c</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">c</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">3</span><span class="p">;</span><span class="w"> </span><span class="n">c</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w">                    </span><span class="cm">/* 10 points in 3 blocks: 4, 3, 3 */</span>
 </span><span class="ln"><span class="w">        </span><span class="n">block</span><span class="p">(</span><span class="mi">10</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="n">c</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">len</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">start</span><span class="p">);</span>
@@ -176,7 +176,7 @@ int main(int argc, char **argv) {
     MPI_Type_free(&amp;col);
     MPI_Finalize();
     return CM_DONE();
-}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with gcc and run on Compiler Explorer (MPI tests run as several processes) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 0 checks your code must pass</summary><div class="answer-body"><ul></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="c1">// mpirun -np 2</span>
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with gcc and run on Compiler Explorer (MPI tests run as several processes) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 1 checks your code must pass</summary><div class="answer-body"><ul><li><code>for (int i = 0; i &lt; 4; i++) CHECK_DBL(c[i], 10 * i + 2, 0);       /* 2, 12, 22, 32 */</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="c1">// mpirun -np 2</span>
 </span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">argc</span><span class="p">,</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">**</span><span class="n">argv</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
 </span><span class="ln"><span class="w">    </span><span class="n">MPI_Init</span><span class="p">(</span><span class="o">&amp;</span><span class="n">argc</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">argv</span><span class="p">);</span>
 </span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">rank</span><span class="p">;</span>
@@ -341,30 +341,40 @@ double observed_order(double e1, double e2, double h1, double h2) {
 <li>An observed order close to the theoretical one (2 here) is strong evidence that the code is correct. An order of 1, or one that varies erratically, points to a bug: a boundary condition of lower order, an inconsistent time step, or missing halo updates. Use at least three resolutions in practice, and make sure the errors aren't dominated by the solver tolerance or by rounding.</li>
 </ul></div></details></div>
 <h2 id="32-3-design-of-the-capstone"><a class="anchor" href="#32-3-design-of-the-capstone">#</a>32.3 Design of the capstone</h2>
-<p><strong>Data layout.</strong>
-- Each process stores its (nr + 2) × (nc + 2) block, row-major, including one layer of halo cells all around.
-- At the physical boundary, the halos are never written: their neighbour is <code>MPI_PROC_NULL</code>. They keep the value 0, which implements the Dirichlet condition for free.
-- Two arrays, <code>u</code> and <code>un</code>, are swapped by pointer after every step. No copying.</p>
+<p><strong>Data layout.</strong></p>
+<ul>
+<li>Each process stores its (nr + 2) × (nc + 2) block, row-major, including one layer of halo cells all around.</li>
+<li>At the physical boundary, the halos are never written: their neighbour is <code>MPI_PROC_NULL</code>. They keep the value 0, which implements the Dirichlet condition for free.</li>
+<li>Two arrays, <code>u</code> and <code>un</code>, are swapped by pointer after every step. No copying.</li>
+</ul>
 <p><strong>Communication.</strong> One halo exchange per step: four <code>MPI_Irecv</code> calls into the halo rows and columns, and four <code>MPI_Isend</code> calls of the edge rows and columns. Rows are contiguous; columns use the vector datatype. The tags pair each send with the matching receive on the neighbour: what I send <em>up</em> arrives at my upper neighbour as coming from <em>below</em>.</p>
-<p><strong>Overlap.</strong>
-- While the messages are in flight, update the cells that don't need halo values: rows 2 … nr − 1 and columns 2 … nc − 1.
-- Then wait for all eight requests, and update the one-cell-wide ring along the block's edges.
-- For a block of m × m points, the interior is (m − 2)² of the m² cells. Almost all the computation can hide the communication.
-- Overlap only happens if MPI actually progresses the messages in the background, which is not guaranteed (Module 16). The timing breakdown shows whether it does.</p>
-<p><strong>Threads.</strong>
-- Each update is an OpenMP <code>parallel for</code> over rows, with a static schedule. An <code>if</code> clause keeps the tiny boundary updates serial.
-- Unless <code>OMP_NUM_THREADS</code> is set, the program divides the node's cores among the ranks that share the node, so processes × threads never exceeds the cores.
-- Only the main thread calls MPI, between parallel regions, so <code>MPI_THREAD_FUNNELED</code> is enough. It is requested explicitly with <code>MPI_Init_thread</code>.
-- First-touch placement (Module 9) would initialise <code>u</code> in a parallel loop with the same schedule.</p>
+<p><strong>Overlap.</strong></p>
+<ul>
+<li>While the messages are in flight, update the cells that don't need halo values: rows 2 … nr − 1 and columns 2 … nc − 1.</li>
+<li>Then wait for all eight requests, and update the one-cell-wide ring along the block's edges.</li>
+<li>For a block of m × m points, the interior is (m − 2)² of the m² cells. Almost all the computation can hide the communication.</li>
+<li>Overlap only happens if MPI actually progresses the messages in the background, which is not guaranteed (Module 16). The timing breakdown shows whether it does.</li>
+</ul>
+<p><strong>Threads.</strong></p>
+<ul>
+<li>Each update is an OpenMP <code>parallel for</code> over rows, with a static schedule. An <code>if</code> clause keeps the tiny boundary updates serial.</li>
+<li>Unless <code>OMP_NUM_THREADS</code> is set, the program divides the node's cores among the ranks that share the node, so processes × threads never exceeds the cores.</li>
+<li>Only the main thread calls MPI, between parallel regions, so <code>MPI_THREAD_FUNNELED</code> is enough. It is requested explicitly with <code>MPI_Init_thread</code>.</li>
+<li>First-touch placement (Module 9) would initialise <code>u</code> in a parallel loop with the same schedule.</li>
+</ul>
 <p><strong>Time step.</strong> Δt is 90 % of the stability limit h²/(4α), adjusted so that a whole number of steps ends exactly at T_END. The exact solution is then compared at precisely the right time.</p>
-<p><strong>Measurements.</strong> The program records:
-- the total time;
-- the time spent computing (the interior update, plus the boundary updates after the wait);
-- the time spent waiting in <code>MPI_Waitall</code>.</p>
+<p><strong>Measurements.</strong> The program records:</p>
+<ul>
+<li>the total time;</li>
+<li>the time spent computing (the interior update, plus the boundary updates after the wait);</li>
+<li>the time spent waiting in <code>MPI_Waitall</code>.</li>
+</ul>
 <p>The maximum and the mean over processes give the load balance, mean/max of the compute time (POP's load balance, Module 24). The wait time measures the communication that overlap didn't hide, plus the waiting caused by imbalance.</p>
-<p><strong>Verification.</strong>
-- The maximum error against the exact solution, which must be the same for every process count.
-- A collective MPI-IO checkpoint: every process writes its block, without halos, into its place in one global file, using a subarray view for the file and another subarray type for memory, which skips the halos. The file is then read back and compared bit for bit.</p>
+<p><strong>Verification.</strong></p>
+<ul>
+<li>The maximum error against the exact solution, which must be the same for every process count.</li>
+<li>A collective MPI-IO checkpoint: every process writes its block, without halos, into its place in one global file, using a subarray view for the file and another subarray type for memory, which skips the halos. The file is then read back and compared bit for bit.</li>
+</ul>
 <h2 id="review-quiz"><a class="anchor" href="#review-quiz">#</a>Review quiz</h2>
 <div class="quiz" data-qid="32-capstone-q1" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>Why does the capstone's halo exchange need no special code for processes on the physical boundary?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="32-capstone-q1"><span class="opt-text">Boundary processes don't exchange halos at all</span></label><label class="opt" data-correct="1"><input type="radio" name="32-capstone-q1"><span class="opt-text">Their missing neighbours are MPI_PROC_NULL, so the corresponding sends and receives do nothing and the halo keeps its boundary value (0)</span></label><label class="opt" data-correct="0"><input type="radio" name="32-capstone-q1"><span class="opt-text">MPI automatically applies Dirichlet conditions</span></label><label class="opt" data-correct="0"><input type="radio" name="32-capstone-q1"><span class="opt-text">The boundary rows are handled by rank 0</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>MPI_Cart_shift returns MPI_PROC_NULL beyond non-periodic edges.</p></div></div>
 <div class="quiz" data-qid="32-capstone-q2" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>Which cells can be updated before the halo exchange has completed?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="32-capstone-q2"><span class="opt-text">None</span></label><label class="opt" data-correct="1"><input type="radio" name="32-capstone-q2"><span class="opt-text">Those whose 5-point stencil doesn't touch the halo: rows 2 … nr − 1 and columns 2 … nc − 1 of the local block</span></label><label class="opt" data-correct="0"><input type="radio" name="32-capstone-q2"><span class="opt-text">Only the boundary ring</span></label><label class="opt" data-correct="0"><input type="radio" name="32-capstone-q2"><span class="opt-text">All of them, if the halos are initialised to zero</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>The ring of cells adjacent to the halo must wait.</p></div></div>
@@ -432,42 +442,50 @@ double observed_order(double e1, double e2, double h1, double h2) {
 </ol>
 <details class="answer"><summary>Answer</summary><div class="answer-body"><p>Each step now solves a sparse SPD system, using CG with a good preconditioner (Module 26), or a library (PETSc or hypre, Module 30).</p>
 <p><strong>What stays the same.</strong> The matrix-vector product is the same 5-point stencil, matrix-free, and it reuses the capstone's halo exchange. The decomposition, the datatypes, the overlap and the I/O also stay.</p>
-<p><strong>What's new.</strong>
-- Every CG iteration has two global reductions. These are latency-bound at scale, and they make results depend on P unless they are exact (Module 31).
-- Each time step needs many CG iterations, so the cost per step rises, but the number of steps falls by orders of magnitude.
-- The convergence tolerance must be chosen below the discretisation error.
-- A preconditioner is needed for scalable iteration counts, ideally multigrid. Simple Jacobi gives O(N) iterations per step.</p>
+<p><strong>What's new.</strong></p>
+<ul>
+<li>Every CG iteration has two global reductions. These are latency-bound at scale, and they make results depend on P unless they are exact (Module 31).</li>
+<li>Each time step needs many CG iterations, so the cost per step rises, but the number of steps falls by orders of magnitude.</li>
+<li>The convergence tolerance must be chosen below the discretisation error.</li>
+<li>A preconditioner is needed for scalable iteration counts, ideally multigrid. Simple Jacobi gives O(N) iterations per step.</li>
+</ul>
 <p><strong>Verification.</strong> Backward Euler is first order in time, so with Δt ∝ h the observed order would be 1. Crank–Nicolson restores second order.</p>
 <p><strong>When it pays.</strong> For a short simulation like this one, explicit stepping is cheaper. For long times, or for fine grids, where Δt ∝ h² becomes prohibitive, the implicit method wins.</p></div></details>
 <h2 id="plan-your-project-the-capstone"><a class="anchor" href="#plan-your-project-the-capstone">#</a>Plan your project: the capstone</h2>
 <p>Build a hybrid MPI + OpenMP solver for the 2-D heat equation that runs on any number of processes and threads, verifies itself, measures itself, and writes a checkpoint.</p>
-<p><strong>Requirements</strong>
-1. N × N interior grid (N = 128 to start), α = 1, final time 0.02, initial condition sin(πx)·sin(πy), u = 0 on the boundary.
-2. A 2-D Cartesian process grid from <code>MPI_Dims_create</code>, with blocks of remainder-aware size, so that any process count works, including 3.
-3. Halo exchange with nonblocking point-to-point calls; columns described by a vector datatype created once.
-4. Overlap: update the interior while the halo messages are in flight, then the boundary ring.
-5. OpenMP in the update loops; <code>MPI_Init_thread</code> with <code>MPI_THREAD_FUNNELED</code>.
-6. Δt at 90 % of the stability limit, adjusted to reach the final time exactly.
-7. Output: the maximum error against the exact solution, the throughput, and the compute and wait times (maximum and mean over processes) with the load balance.
-8. A collective MPI-IO checkpoint of the final field (without halos), read back and compared.</p>
-<p><strong>Milestones</strong>
-1. Single process, no MPI calls beyond init/finalize. Get the update and the error right, and confirm second-order convergence with N = 64, 128, 256.
-2. 1-D decomposition (rows only) with blocking <code>MPI_Sendrecv</code> halos. The error must be identical for 1, 2, 3 and 4 processes.
-3. 2-D decomposition with the column datatype and the Cartesian topology. Same check.
-4. Nonblocking halos with overlap, and timing.
-5. OpenMP threads. Check that the results are still identical, then time different splits between processes and threads.
-6. The checkpoint.
-7. A scaling study on a real machine, as in Module 24: strong scaling at N = 4096, weak scaling at a fixed block per process, and a hybrid comparison of P × T combinations on one node.</p>
+<p><strong>Requirements</strong></p>
+<ol>
+<li>N × N interior grid (N = 128 to start), α = 1, final time 0.02, initial condition sin(πx)·sin(πy), u = 0 on the boundary.</li>
+<li>A 2-D Cartesian process grid from <code>MPI_Dims_create</code>, with blocks of remainder-aware size, so that any process count works, including 3.</li>
+<li>Halo exchange with nonblocking point-to-point calls; columns described by a vector datatype created once.</li>
+<li>Overlap: update the interior while the halo messages are in flight, then the boundary ring.</li>
+<li>OpenMP in the update loops; <code>MPI_Init_thread</code> with <code>MPI_THREAD_FUNNELED</code>.</li>
+<li>Δt at 90 % of the stability limit, adjusted to reach the final time exactly.</li>
+<li>Output: the maximum error against the exact solution, the throughput, and the compute and wait times (maximum and mean over processes) with the load balance.</li>
+<li>A collective MPI-IO checkpoint of the final field (without halos), read back and compared.</li>
+</ol>
+<p><strong>Milestones</strong></p>
+<ol>
+<li>Single process, no MPI calls beyond init/finalize. Get the update and the error right, and confirm second-order convergence with N = 64, 128, 256.</li>
+<li>1-D decomposition (rows only) with blocking <code>MPI_Sendrecv</code> halos. The error must be identical for 1, 2, 3 and 4 processes.</li>
+<li>2-D decomposition with the column datatype and the Cartesian topology. Same check.</li>
+<li>Nonblocking halos with overlap, and timing.</li>
+<li>OpenMP threads. Check that the results are still identical, then time different splits between processes and threads.</li>
+<li>The checkpoint.</li>
+<li>A scaling study on a real machine, as in Module 24: strong scaling at N = 4096, weak scaling at a fixed block per process, and a hybrid comparison of P × T combinations on one node.</li>
+</ol>
 <p><strong>Testing.</strong> Automate milestone 2's check: a script that runs 1, 2, 3, 4 and 6 processes, and compares the printed error. Any difference is a bug.</p>
-<p><strong>Extensions</strong> (each worth a mini-project)
-- <strong>3-D</strong>: a 7-point stencil, a 3-D Cartesian grid, and face datatypes with <code>MPI_Type_create_subarray</code>.
-- <strong>Implicit time stepping</strong> with CG (challenge 3), then multigrid.
-- <strong>Neighbourhood collectives</strong> (<code>MPI_Neighbor_alltoallw</code>) instead of eight point-to-point calls.
-- <strong>Deep halos</strong> (k steps per exchange), and measure the trade-off.
-- <strong>GPU offload</strong> of the update with OpenMP <code>target</code> (Module 12), one GPU per rank.
-- <strong>Restart</strong> from the checkpoint at the Young/Daly interval, with a test that a restarted run gives bitwise the same result as an uninterrupted one.
-- <strong>HDF5 output</strong> (Module 30) and visualisation in ParaView.
-- <strong>A Slurm script</strong> for a hybrid run with binding, and a verification of the binding (Module 31).</p>
+<p><strong>Extensions</strong> (each worth a mini-project)</p>
+<ul>
+<li><strong>3-D</strong>: a 7-point stencil, a 3-D Cartesian grid, and face datatypes with <code>MPI_Type_create_subarray</code>.</li>
+<li><strong>Implicit time stepping</strong> with CG (challenge 3), then multigrid.</li>
+<li><strong>Neighbourhood collectives</strong> (<code>MPI_Neighbor_alltoallw</code>) instead of eight point-to-point calls.</li>
+<li><strong>Deep halos</strong> (k steps per exchange), and measure the trade-off.</li>
+<li><strong>GPU offload</strong> of the update with OpenMP <code>target</code> (Module 12), one GPU per rank.</li>
+<li><strong>Restart</strong> from the checkpoint at the Young/Daly interval, with a test that a restarted run gives bitwise the same result as an uninterrupted one.</li>
+<li><strong>HDF5 output</strong> (Module 30) and visualisation in ParaView.</li>
+<li><strong>A Slurm script</strong> for a hybrid run with binding, and a verification of the binding (Module 31).</li>
+</ul>
 <details class="answer"><summary>Full solution with line-by-line explanation</summary><div class="answer-body"><div class="code runnable" data-lang="c" data-mode="perf"><div class="code-head"><span class="code-label">C · MPI + OpenMP · 4 processes</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="c1">// mpirun -np 4</span>
 </span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
 </span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdlib.h&gt;</span>
@@ -813,50 +831,64 @@ int main(int argc, char **argv) {
 <p><strong>Line by line</strong></p>
 <ul>
 <li><strong>L9–L11</strong> Problem parameters.</li>
-<li><strong>L14–L20</strong> Everything a process needs to know about its place in the distributed grid:</li>
+<li>
+<p><strong>L14–L20</strong> Everything a process needs to know about its place in the distributed grid:</p>
+<ul>
 <li>the Cartesian communicator, its rank and coordinates in the process grid;</li>
 <li>the four neighbours;</li>
 <li>the size of its block and the block's global origin;</li>
 <li>the column datatype;</li>
 <li>the grid spacing.</li>
 </ul>
-<p>Keeping this in one struct, instead of global variables, makes the code reusable, for example as a library (Module 30).
-- <strong>L22</strong> Local indexing: (nr + 2) × (nc + 2) values per process, row-major, with row and column 0 and nr + 1 / nc + 1 as halos.
-- <strong>L24–L27</strong> The remainder-aware block decomposition of the first exercise.
-- <strong>L29–L45</strong> Setup:
-  - <strong>L33</strong>: <code>MPI_Dims_create</code> chooses a process grid as square as possible, which minimises the halo surface (Module 25).
-  - <strong>L34</strong>: the Cartesian communicator, non-periodic, with reordering allowed, so MPI may renumber ranks to match the hardware.
-  - <strong>L37–L38</strong>: the neighbours, with <code>MPI_PROC_NULL</code> at the edges (third exercise).
-  - <strong>L39–L41</strong>: block sizes and global origins in each dimension. Global interior indices start at 1, so cell (i, j) of the block sits at x = (r0 + i − 1)·h.
-  - <strong>L42–L43</strong>: the column type: nr doubles, nc + 2 apart (second exercise). It is created once.
-- <strong>L48–L58</strong> The nonblocking halo exchange: four receives directly into the halo rows and columns, and four sends of the outermost owned rows and columns. Tag 0 means "travelling downwards" and tag 1 "upwards" (similarly 2 and 3 for columns), so each receive matches the right send even between the same pair of processes. At the physical boundary, the partner is <code>MPI_PROC_NULL</code>, and the call completes immediately without touching the buffer.
-- <strong>L61–L67</strong> The FTCS update of a rectangle of cells, threaded over rows with a static schedule. <code>u</code> is only read and <code>un</code> only written, so the iterations are independent. The <code>if</code> clause runs small rectangles, such as the one-cell-wide boundary rows and columns, without starting a team of threads: below a few thousand cells, the fork/join costs more than the work (Module 5).
-- <strong>L69–L71</strong> The exact solution.
-- <strong>L74–L95</strong> The checkpoint round trip (Module 21):
-  - <strong>L78</strong>: a file type that places this block at its global position in the N × N file.
-  - <strong>L79</strong>: a memory type that selects the interior of the local array and skips the halos.
-  - <strong>L82–L84</strong>: open the file collectively, set the view, and write with one collective call. MPI can then aggregate the many small pieces into large file accesses.
-  - <strong>L85–L87</strong>: read everything back into a fresh array, with explicit offset 0 in the view.
-  - <strong>L88–L91</strong>: compare bit for bit, and combine the verdicts with a logical AND across processes.
-- <strong>L98–L99</strong> Initialise MPI with the thread level the program needs (Module 22). The provided level could be checked as in Module 30.
-- <strong>L102–L110</strong> Unless the user set <code>OMP_NUM_THREADS</code>, share the node's cores among the ranks on that node. <code>MPI_Comm_split_type</code> with <code>MPI_COMM_TYPE_SHARED</code> groups the ranks that share memory (Module 20), and its size is the number of ranks per node. This prevents the oversubscription disaster of Module 23: 4 ranks × 2 threads on 2 cores, with spinning OpenMP threads, can be more than 10 times slower. On a cluster, the job script sets the layout explicitly instead (Module 31).
-- <strong>L111–L114</strong> Allocate both arrays with zeroed halos, and set the initial condition from global coordinates.
-- <strong>L116–L119</strong> The time step: 90 % of the stability limit, rounded so that an integer number of steps lands exactly on T_END. k = αΔt/h² is then just below 0.25.
-- <strong>L124–L142</strong> The time loop:
-  - <strong>L128–L129</strong>: start the halo exchange, then update the interior rows 2 … nr − 1 and columns 2 … nc − 1, which need no halo values, while the messages travel.
-  - <strong>L131</strong>: wait for all eight requests.
-  - <strong>L133–L138</strong>: update the boundary ring: first and last row, then first and last column without the corners already done. These cells read halo values.
-  - <strong>L139</strong>: swap the arrays.
-  - <strong>L140–L141</strong>: accumulate the compute time (before and after the wait) and the wait time separately.
-- <strong>L146–L150</strong> The maximum error against the exact solution at T_END, reduced with <code>MPI_MAX</code>.
-- <strong>L153–L156</strong> Maximum and sum of the three times over processes (for the mean), then the checkpoint.
-- <strong>L158–L165</strong> Report:
-  - the error and the exact peak value, for scale;
-  - the throughput in million cell updates per second;
-  - the compute and wait times (maximum and mean);
-  - the load balance;
-  - the checkpoint verdict.
-- <strong>L166–L170</strong> Free the datatype, the communicator and the arrays. A well-behaved program cleans up what it created.</p>
+<p>Keeping this in one struct, instead of global variables, makes the code reusable, for example as a library (Module 30).</p>
+</li>
+<li>
+<p><strong>L22</strong> Local indexing: (nr + 2) × (nc + 2) values per process, row-major, with row and column 0 and nr + 1 / nc + 1 as halos.</p>
+</li>
+<li><strong>L24–L27</strong> The remainder-aware block decomposition of the first exercise.</li>
+<li><strong>L29–L45</strong> Setup:<ul>
+<li><strong>L33</strong>: <code>MPI_Dims_create</code> chooses a process grid as square as possible, which minimises the halo surface (Module 25).</li>
+<li><strong>L34</strong>: the Cartesian communicator, non-periodic, with reordering allowed, so MPI may renumber ranks to match the hardware.</li>
+<li><strong>L37–L38</strong>: the neighbours, with <code>MPI_PROC_NULL</code> at the edges (third exercise).</li>
+<li><strong>L39–L41</strong>: block sizes and global origins in each dimension. Global interior indices start at 1, so cell (i, j) of the block sits at x = (r0 + i − 1)·h.</li>
+<li><strong>L42–L43</strong>: the column type: nr doubles, nc + 2 apart (second exercise). It is created once.</li>
+</ul>
+</li>
+<li><strong>L48–L58</strong> The nonblocking halo exchange: four receives directly into the halo rows and columns, and four sends of the outermost owned rows and columns. Tag 0 means "travelling downwards" and tag 1 "upwards" (similarly 2 and 3 for columns), so each receive matches the right send even between the same pair of processes. At the physical boundary, the partner is <code>MPI_PROC_NULL</code>, and the call completes immediately without touching the buffer.</li>
+<li><strong>L61–L67</strong> The FTCS update of a rectangle of cells, threaded over rows with a static schedule. <code>u</code> is only read and <code>un</code> only written, so the iterations are independent. The <code>if</code> clause runs small rectangles, such as the one-cell-wide boundary rows and columns, without starting a team of threads: below a few thousand cells, the fork/join costs more than the work (Module 5).</li>
+<li><strong>L69–L71</strong> The exact solution.</li>
+<li><strong>L74–L95</strong> The checkpoint round trip (Module 21):<ul>
+<li><strong>L78</strong>: a file type that places this block at its global position in the N × N file.</li>
+<li><strong>L79</strong>: a memory type that selects the interior of the local array and skips the halos.</li>
+<li><strong>L82–L84</strong>: open the file collectively, set the view, and write with one collective call. MPI can then aggregate the many small pieces into large file accesses.</li>
+<li><strong>L85–L87</strong>: read everything back into a fresh array, with explicit offset 0 in the view.</li>
+<li><strong>L88–L91</strong>: compare bit for bit, and combine the verdicts with a logical AND across processes.</li>
+</ul>
+</li>
+<li><strong>L98–L99</strong> Initialise MPI with the thread level the program needs (Module 22). The provided level could be checked as in Module 30.</li>
+<li><strong>L102–L110</strong> Unless the user set <code>OMP_NUM_THREADS</code>, share the node's cores among the ranks on that node. <code>MPI_Comm_split_type</code> with <code>MPI_COMM_TYPE_SHARED</code> groups the ranks that share memory (Module 20), and its size is the number of ranks per node. This prevents the oversubscription disaster of Module 23: 4 ranks × 2 threads on 2 cores, with spinning OpenMP threads, can be more than 10 times slower. On a cluster, the job script sets the layout explicitly instead (Module 31).</li>
+<li><strong>L111–L114</strong> Allocate both arrays with zeroed halos, and set the initial condition from global coordinates.</li>
+<li><strong>L116–L119</strong> The time step: 90 % of the stability limit, rounded so that an integer number of steps lands exactly on T_END. k = αΔt/h² is then just below 0.25.</li>
+<li><strong>L124–L142</strong> The time loop:<ul>
+<li><strong>L128–L129</strong>: start the halo exchange, then update the interior rows 2 … nr − 1 and columns 2 … nc − 1, which need no halo values, while the messages travel.</li>
+<li><strong>L131</strong>: wait for all eight requests.</li>
+<li><strong>L133–L138</strong>: update the boundary ring: first and last row, then first and last column without the corners already done. These cells read halo values.</li>
+<li><strong>L139</strong>: swap the arrays.</li>
+<li><strong>L140–L141</strong>: accumulate the compute time (before and after the wait) and the wait time separately.</li>
+</ul>
+</li>
+<li><strong>L146–L150</strong> The maximum error against the exact solution at T_END, reduced with <code>MPI_MAX</code>.</li>
+<li><strong>L153–L156</strong> Maximum and sum of the three times over processes (for the mean), then the checkpoint.</li>
+<li><strong>L158–L165</strong> Report:<ul>
+<li>the error and the exact peak value, for scale;</li>
+<li>the throughput in million cell updates per second;</li>
+<li>the compute and wait times (maximum and mean);</li>
+<li>the load balance;</li>
+<li>the checkpoint verdict.</li>
+</ul>
+</li>
+<li><strong>L166–L170</strong> Free the datatype, the communicator and the arrays. A well-behaved program cleans up what it created.</li>
+</ul>
 <p><strong>Output on the course runner</strong></p>
 <div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">heat equation on 128 x 128 points, 2 x 2 processes x 1 threads, 1480 steps (k = 0.225)
 </span><span class="ln">max error vs exact solution at t = 0.020: 2.233e-05 (peak value 0.6738)
@@ -871,8 +903,8 @@ load balance (mean/max compute) 0.97; checkpoint write + read back: identical</t
 <li><strong>Correctness.</strong> The maximum error, 2.233·10⁻⁵, is identical with 1, 2, 3 and 4 processes (1 × 1, 2 × 1, 3 × 1 and 2 × 2 grids, the 3 × 1 one with unequal blocks), with 2 threads per process, and with both MPI implementations. With N = 256 it falls to 5.630·10⁻⁶: an observed order of 2.0, which is the fourth exercise applied to the real code. The checkpoint reads back bit for bit. The decomposition, the halos, the datatypes, the overlap and the I/O are all verified.</li>
 <li><strong>Scale.</strong> The error is 3.3·10⁻⁵ relative to the peak of the solution, 0.674. That is the accuracy of a 128 × 128 grid with this scheme, and the convergence study says how to improve it.</li>
 <li><strong>Times on the course runner.</strong> The run took 0.124 s. Of that, 0.023 s was computation (the largest on any process; the mean was 0.022 s, so the load balance is 0.97). The other 0.10 s was spent waiting for halos. Each block is only 64 × 64 cells, about 4 µs of work per step on a dedicated core. The runner shares 2 throttled cores among 4 processes, so each of the 1480 halo exchanges usually means waiting for a neighbour that isn't running at that moment. The wait time measures that, not the network.</li>
-<li><strong>Measured on a dedicated machine.</strong> I ran Open MPI on 2 dedicated cores, one thread per process unless stated.</li>
-</ul>
+<li>
+<p><strong>Measured on a dedicated machine.</strong> I ran Open MPI on 2 dedicated cores, one thread per process unless stated.</p>
 <table>
 <thead>
 <tr>
@@ -921,9 +953,13 @@ load balance (mean/max compute) 0.97; checkpoint write + read back: identical</t
 </tr>
 </tbody>
 </table>
-<p>At N = 128, 2 processes bring no speedup: the problem is too small. Oversubscribing with 4 processes doubles the time. At N = 512, both 2 threads and 2 processes speed the run up by 1.6. The two cores share one memory system, and the stencil is memory-bound (Module 26), so pure MPI and pure OpenMP perform alike. That is typical on one node; across nodes, the hybrid layout reduces the number of messages and the halo memory (Module 23).
-- <strong>A lesson from building it.</strong> The first version of this program parallelised every update with OpenMP, including the one-cell-wide boundary strips, and used 2 threads per process regardless of the core count. Under the course's test harness (4 processes × 2 threads on 2 cores), it ran so slowly that the run timed out. Two fixes solved it: the <code>if</code> clause, so that tiny updates run serially, and the default thread count that divides the cores among the ranks of a node. Both are now in the code. One parallel region per time step would reduce the fork/join overhead further (see the quiz).
-- <strong>Where to go next.</strong> Follow the project plan's milestone 7. On a real cluster, measure strong and weak scaling, compare P × T layouts, and use the compute/wait breakdown to see where efficiency is lost. Then pick an extension. Each one is a step towards a production solver.</p></div></details>
+<p>At N = 128, 2 processes bring no speedup: the problem is too small. Oversubscribing with 4 processes doubles the time. At N = 512, both 2 threads and 2 processes speed the run up by 1.6. The two cores share one memory system, and the stencil is memory-bound (Module 26), so pure MPI and pure OpenMP perform alike. That is typical on one node; across nodes, the hybrid layout reduces the number of messages and the halo memory (Module 23).</p>
+</li>
+<li>
+<p><strong>A lesson from building it.</strong> The first version of this program parallelised every update with OpenMP, including the one-cell-wide boundary strips, and used 2 threads per process regardless of the core count. Under the course's test harness (4 processes × 2 threads on 2 cores), it ran so slowly that the run timed out. Two fixes solved it: the <code>if</code> clause, so that tiny updates run serially, and the default thread count that divides the cores among the ranks of a node. Both are now in the code. One parallel region per time step would reduce the fork/join overhead further (see the quiz).</p>
+</li>
+<li><strong>Where to go next.</strong> Follow the project plan's milestone 7. On a real cluster, measure strong and weak scaling, compare P × T layouts, and use the compute/wait breakdown to see where efficiency is lost. Then pick an extension. Each one is a step towards a production solver.</li>
+</ul></div></details>
 <h2 id="where-to-go-from-here"><a class="anchor" href="#where-to-go-from-here">#</a>Where to go from here</h2>
 <p>You now have the foundations that the rest of HPC builds on. Some directions to go deeper:</p>
 <ul>
@@ -941,9 +977,9 @@ load balance (mean/max compute) 0.97; checkpoint write + read back: identical</t
 </article></main>
 </div>
 <div id="toast" class="toast" hidden></div>
-<script src="../assets/search-index.js?v=f2505c2936" defer></script>
-<script src="../assets/memviz.js?v=f2505c2936" defer></script>
-<script src="../assets/widgets.js?v=f2505c2936" defer></script>
-<script src="../assets/app.js?v=f2505c2936" defer></script>
+<script src="../assets/search-index.js?v=145d8365d9" defer></script>
+<script src="../assets/memviz.js?v=145d8365d9" defer></script>
+<script src="../assets/widgets.js?v=145d8365d9" defer></script>
+<script src="../assets/app.js?v=145d8365d9" defer></script>
 </body>
 </html>

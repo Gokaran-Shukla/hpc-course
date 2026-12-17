@@ -44,8 +44,8 @@ The key points:
 - **`srun` versus `mpirun`.** Inside a Slurm allocation, `srun` launches the MPI processes with the scheduler's knowledge of the allocation: binding, accounting and clean-up. Most sites recommend it. `mpirun` from Open MPI or MPICH also works when the MPI was built with Slurm support.
 - **Layout.** The number of ranks per node times the cores per rank should equal the cores per node. On NUMA nodes, use at least one rank per NUMA domain (or per socket), or one rank per GPU (Module 23).
 - **Binding** keeps processes and threads where you put them, which preserves cache and NUMA locality.
-  - Check it: print `sched_getcpu()` per rank and thread, or use `srun --cpu-bind=verbose`, `OMP_DISPLAY_AFFINITY=true`, or tools like `xthi`.
-  - An unbound or wrongly bound hybrid job can easily be 2–10 times slower, as Module 23 showed with oversubscription.
+    - Check it: print `sched_getcpu()` per rank and thread, or use `srun --cpu-bind=verbose`, `OMP_DISPLAY_AFFINITY=true`, or tools like `xthi`.
+    - An unbound or wrongly bound hybrid job can easily be 2–10 times slower, as Module 23 showed with oversubscription.
 - **GPU jobs.** Request them with `--gpus-per-node` or `--gpus-per-task`, and give each rank its own GPU (`CUDA_VISIBLE_DEVICES` or the site's wrapper).
 - **Time limits and backfill.** The scheduler fills gaps in the schedule with jobs whose time limit fits into them. An honest, tight limit often starts sooner than a generous one. Use `sacct -j <id> --format=JobID,Elapsed,MaxRSS,State` to see what past jobs actually needed.
 - **Job arrays** (`--array=0-99`, with `$SLURM_ARRAY_TASK_ID` choosing the input) run parameter sweeps as one submission. **Dependencies** (`--dependency=afterok:<id>`) chain jobs: preprocessing → simulation → analysis, or a restart chain for runs longer than the time limit.
@@ -267,6 +267,7 @@ Efficiency also determines how much science fits into an allocation. Running at 
 **Allocation proposals** ask for evidence: strong- and weak-scaling plots on the target machine, a justification of the job sizes and their number, I/O volumes, and a plan for checkpointing and data management.
 
 **Reporting performance honestly** (following Hoefler and Belli's "Scientific benchmarking of parallel computing systems"):
+
 - state the hardware, software versions, flags and configuration;
 - report variability (repetitions, medians, confidence intervals), not single best runs;
 - use a meaningful baseline, such as the best serial implementation rather than the parallel code on one process;
@@ -392,6 +393,7 @@ Which belong in a reproducible record of a simulation result?
 
 :::answer Answer
 Assuming independent, exponentially distributed failures:
+
 - **Job MTBF.** The node MTBF is 20 × 8766 h = 175 320 h, so the job's MTBF is M = 175 320 / 5000 = 35 h.
 - **Probability of no failure in 48 h.** exp(−48/35) = exp(−1.37) ≈ 0.25. Without checkpoints, the job has only a 25 % chance of finishing.
 - **Young's interval.** τ = √(2 · 0.05 h · 35 h) = √3.5 ≈ 1.87 h, so about 26 checkpoints over the run, costing 1.3 h.
@@ -406,6 +408,7 @@ Total expected overhead: about 2.6 h plus restarts, or 5–6 %, instead of a 75 
 Not necessarily. The relative difference is 2·10⁻⁴. Changing P changes the summation order in every reduction, and in some solvers also the preconditioner: block Jacobi or additive Schwarz preconditioners depend on the decomposition (Module 26). With an iterative solver converged to a tolerance of 10⁻⁴, differences of that size are expected. For turbulent (chaotic) flows, instantaneous values diverge completely between runs, and only time-averaged quantities with error bars are comparable.
 
 To decide:
+
 1. Tighten the solver tolerance. The difference should shrink with it if it comes from the solver, and stay at rounding level if it comes from summation order.
 2. Run the same P twice. With deterministic settings the results should be bitwise identical; if they aren't, there's nondeterminism, such as atomics or dynamic schedules.
 3. Check conservation and the convergence history.
@@ -416,6 +419,7 @@ To decide:
 
 :::answer Answer
 It depends on what changed, and why:
+
 - `-ffast-math` allows reassociation (it can break Kahan summation and change reduction orders), assumes no NaNs or infinities (so `isnan` checks may be optimised away), flushes denormals to zero, and may use less accurate math functions.
 - Find the part of the speedup you need. Often it is vectorised reductions, which `-fassociative-math` or `#pragma omp simd reduction` enable alone. The other parts of fast-math can stay off.
 - Then validate: run the regression suite with tolerances derived from the physics. Check conserved quantities and whether the 6th-digit change exceeds the model's real uncertainty. For a weather model, it doesn't. For a code that subtracts large, nearly equal numbers, it may signal real trouble.
@@ -437,13 +441,14 @@ Print both sums with all 17 significant digits for each process count, and the s
 
 - Generate value i from i alone, with a counter-based generator (Module 28), so the data are identical for every process count.
 - Fixed point with 2⁻⁶⁰ units:
-  - the largest values (about 10⁸ ≈ 2²⁷) become about 2⁸⁷, and the sum of 10⁶ of them stays below 2¹⁰⁷, far from overflowing a signed 128-bit integer;
-  - the smallest (about 10⁻⁸) keep about 33 significant bits;
-  - `ldexp(x, 60)` scales by a power of two exactly, and the conversion to an integer truncates deterministically.
+    - the largest values (about 10⁸ ≈ 2²⁷) become about 2⁸⁷, and the sum of 10⁶ of them stays below 2¹⁰⁷, far from overflowing a signed 128-bit integer;
+    - the smallest (about 10⁻⁸) keep about 33 significant bits;
+    - `ldexp(x, 60)` scales by a power of two exactly, and the conversion to an integer truncates deterministically.
 - The 128-bit type isn't an MPI type. Describe it as two `MPI_INT64_T` (`MPI_Type_contiguous`), and create a commutative operation that adds the values as `__int128` (`MPI_Op_create`). The operation is exact, so the reduction's order and tree don't matter.
 - The plain sums are deterministic for a given process count and MPI implementation, but may differ between implementations, because their reduction trees differ.
 
 **Milestones**
+
 1. Data generation and the plain sum on 1 process, forwards and backwards.
 2. The plain sum on 1, 2 and 4 processes with sub-communicators.
 3. The fixed-point conversion and the local exact sum.
@@ -451,6 +456,7 @@ Print both sums with all 17 significant digits for each process count, and the s
 5. Verify that the exact sums are bitwise identical in every configuration, and with both MPI implementations if available.
 
 **Extensions**
+
 - Add Kahan summation (this module's exercise) as a third method, and show that it is much closer to the exact sum but still P-dependent.
 - Implement a superaccumulator that covers the whole double range with several 64-bit bins.
 - Measure the cost of exact summation against the plain sum.
@@ -543,8 +549,8 @@ int main(int argc, char **argv) {
 - **L36–L40** The MPI side of the 128-bit type: a contiguous type of two 64-bit integers, which has the right size and alignment for the `__int128` buffers. The operation is created as commutative (the second argument is 1), which allows MPI to use any reduction order. That freedom is harmless, because the operation is exact.
 - **L46–L48** For k = 1, 2, 4, …, the first k processes form a sub-communicator. The others get `MPI_COMM_NULL` (from `MPI_UNDEFINED`) and skip this round.
 - **L50–L57** Each member of the sub-communicator sums its block of the global index range in two ways:
-  - **L55**: the plain sum. Each addition rounds, so the result depends on the order and grouping.
-  - **L56**: the fixed-point sum. `ldexp(x, 60)` multiplies by 2⁶⁰ exactly, being only a change of exponent. The cast to `__int128` truncates towards zero, the same way every time for a given x. Integer addition is exact: the magnitudes stay far below 2¹²⁷.
+    - **L55**: the plain sum. Each addition rounds, so the result depends on the order and grouping.
+    - **L56**: the fixed-point sum. `ldexp(x, 60)` multiplies by 2⁶⁰ exactly, being only a change of exponent. The cast to `__int128` truncates towards zero, the same way every time for a given x. Integer addition is exact: the magnitudes stay far below 2¹²⁷.
 - **L58–L59** The two reductions over the sub-communicator: the built-in `MPI_SUM` for the doubles, and the custom type and operation for the integers.
 - **L60** The only rounding of the exact method: one conversion of the 128-bit total to double, which rounds to nearest, and an exact rescaling by 2⁻⁶⁰.
 - **L61–L62** Report both sums with 17 significant digits, which is enough to distinguish any two doubles, and their difference. Then free the sub-communicator.
