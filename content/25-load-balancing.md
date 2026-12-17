@@ -506,8 +506,22 @@ int main(int argc, char **argv) {
 **Output on the course runner**
 
 ```text
-@@OUT25@@
+static   final boundaries: 0 1024 2048 3072 4096
+dynamic  final boundaries: 0 2796 3357 3496 4096
+
+version   avg max/mean  parallel work  vs ideal cells sent   time s
+static           2.615        1462780      262%          0    1.061
+dynamic          1.293         723133      129%       9309    1.406
+checksums 6711076.275686 and 6711076.275686: relative difference 1.4e-14
 ```
 
-@@INTERP25@@
+**Reading the results.**
+
+- **The work-based numbers are the result, and they are deterministic.** They are the same on every machine and with any MPI library. With the static partition, the process holding the hot spot has on average 2.6 times the mean work. The run's "parallel work", which is what its time is proportional to on dedicated cores, is 262 % of the ideal. Periodic weighted repartitioning cuts the average imbalance to 1.29, and the parallel work falls to 129 % of the ideal: half as much. That is a predicted speedup of 2.0 from load balancing alone.
+- **Why not 100 %?** Within each 10-step period the hot spot moves 150 cells while the partition stays fixed. The hot spot is also only about 400 cells wide, so its cells are a large share of a part, and every bit of drift shows. Rebalancing every 5 steps brings the dynamic version to 114 % (try it), with about the same total migration, since the cells move in smaller batches. Every 40 steps gives 199 %, with half the migration.
+- **The final boundaries tell the story.** At the end the hot spot is near cell 3500. Processes 1 and 2 own only 561 and 139 cells around it, while process 0 owns 2796 cheap cells: equal work, very unequal counts.
+- **Migration volume.** 9309 cells were sent in 19 repartitionings, about 490 per repartitioning, or 12 % of the domain. Here a cell is one double, so that is about 4 KiB. In a real code a cell carries many variables, and its neighbours' connectivity, so migration costs much more. That cost is exactly what the cost–benefit test in this module's exercise weighs.
+- **The checksums agree to 1.4·10⁻¹⁴.** The two runs differ only in the order of the final sum, which proves that migration lost or duplicated no cell.
+- **Times on the course runner.** There, the dynamic version was *slower*: 1.41 s against 1.06 s. The runner executes the 4 processes on 2 shared, throttled cores. When processes outnumber cores, the operating system time-slices them, so the busiest process no longer determines the step time. The total work does, and repartitioning doesn't reduce that. What remains is the overhead: the migration and the extra synchronisation of an oversubscribed run. Load balancing pays off only when each process has a core of its own.
+- **Measured on a dedicated machine.** I ran Open MPI on 2 dedicated cores with 2 processes. The model predicts a speedup of 1774217/1288140 = 1.38: 159 % → 115 % of the ideal. Measured: 0.384 s → 0.238 s, a speedup of 1.6. That is somewhat better than predicted, because the work per cell isn't exactly proportional to the weight: the integer truncation in `work()` and the cache behaviour of smaller parts both play a part. With 4 processes on 4 dedicated cores, expect close to the predicted factor of 2.
 :::
