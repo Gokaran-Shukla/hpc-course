@@ -3983,6 +3983,16 @@ static long long bmpi_view_io(bfile *f, long long s, char *buf, long long n, int
     bdt *ft = bmpi_dt(f->ftype);
     long long done = 0, tile_bytes = (long long)ft->size, ext = BEXT(ft);
     if (!tile_bytes) return 0;
+    if (ft->nblk == 1 && ft->blk[0].disp == 0 && tile_bytes == ext) {   /* contiguous view: one call */
+        while (done < n) {
+            ssize_t r = wr ? pwrite(f->fd, buf + done, n - done, f->disp + s + done)
+                           : pread(f->fd, buf + done, n - done, f->disp + s + done);
+            if (r < 0) return -1;
+            if (r == 0) break;                   /* end of file */
+            done += r;
+        }
+        return done;
+    }
     while (done < n) {
         long long tile = s / tile_bytes, within = s % tile_bytes;
         for (int k = 0; k < ft->nblk && done < n; k++) {
