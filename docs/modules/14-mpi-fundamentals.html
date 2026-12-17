@@ -1,0 +1,916 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MPI I: Fundamentals and the SPMD Model · HPC Mastery</title>
+<meta name="description" content="Learn parallel programming with OpenMP and MPI, from your first parallel loop to hybrid codes that scale on supercomputers: shared and distributed memory, performance, parallel algorithms and real scientific applications">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23b4412f'/><text x='50' y='68' text-anchor='middle' fill='white' font-family='monospace' font-weight='bold' font-size='40'>HPC</text></svg>">
+<script>try{var t=localStorage.getItem('hpc-theme');if(t)document.documentElement.dataset.theme=t;else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark';}catch(e){}</script>
+<link rel="stylesheet" href="../assets/style.css?v=21ee397f27">
+<link rel="stylesheet" href="../assets/pygments.css?v=21ee397f27">
+
+</head>
+<body data-page="module" data-root="../">
+<div class="progress-bar" id="readbar"></div>
+<header class="topbar">
+  <button class="icon-btn" id="menu-btn" aria-label="Open navigation">☰</button>
+  <a class="brand" href="../index.html"><span class="logo">HPC</span> <span>HPC Mastery</span></a>
+  <div class="search-wrap">
+    <input id="search" type="search" placeholder="Search the course…  ( / )" autocomplete="off" aria-label="Search">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <nav class="top-links">
+    <a href="../playground.html">Playground</a>
+    <a href="../arena.html">Practice Arena</a>
+    <a href="../progress.html">Progress</a>
+  </nav>
+  <button class="icon-btn" id="theme-btn" aria-label="Toggle dark mode">◐</button>
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar"><div class="side-head">Course modules</div><ol class="modlist"><li class="side-part">Part I · Foundations of Parallel Computing</li><li class=""><a href="../modules/01-why-parallel.html" data-mod="01-why-parallel"><span class="mnum">1</span><span class="mtitle">Why Parallel Computing: From One Core to a Supercomputer</span><span class="mprog" data-mod="01-why-parallel"></span></a></li><li class=""><a href="../modules/02-performance-models.html" data-mod="02-performance-models"><span class="mnum">2</span><span class="mtitle">Measuring and Modelling Parallel Performance</span><span class="mprog" data-mod="02-performance-models"></span></a></li><li class=""><a href="../modules/03-concurrency.html" data-mod="03-concurrency"><span class="mnum">3</span><span class="mtitle">Concurrency Fundamentals: Threads, Races, Memory Models and Dependences</span><span class="mprog" data-mod="03-concurrency"></span></a></li><li class=""><a href="../modules/04-toolchain.html" data-mod="04-toolchain"><span class="mnum">4</span><span class="mtitle">The HPC Toolchain: Compilers, Builds, Clusters and Batch Jobs</span><span class="mprog" data-mod="04-toolchain"></span></a></li><li class="side-part">Part II · Shared-Memory Programming with OpenMP</li><li class=""><a href="../modules/05-omp-parallel.html" data-mod="05-omp-parallel"><span class="mnum">5</span><span class="mtitle">OpenMP I: Parallel Regions and the Data Environment</span><span class="mprog" data-mod="05-omp-parallel"></span></a></li><li class=""><a href="../modules/06-omp-worksharing.html" data-mod="06-omp-worksharing"><span class="mnum">6</span><span class="mtitle">OpenMP II: Work-Sharing Constructs and Loop Scheduling</span><span class="mprog" data-mod="06-omp-worksharing"></span></a></li><li class=""><a href="../modules/07-omp-sync.html" data-mod="07-omp-sync"><span class="mnum">7</span><span class="mtitle">OpenMP III: Synchronisation, Reductions and the Memory Model</span><span class="mprog" data-mod="07-omp-sync"></span></a></li><li class=""><a href="../modules/08-omp-tasks.html" data-mod="08-omp-tasks"><span class="mnum">8</span><span class="mtitle">OpenMP IV: Tasks, Dependences and Taskloops</span><span class="mprog" data-mod="08-omp-tasks"></span></a></li><li class=""><a href="../modules/09-omp-memory-numa.html" data-mod="09-omp-memory-numa"><span class="mnum">9</span><span class="mtitle">OpenMP V: Memory, Caches, NUMA and Thread Affinity</span><span class="mprog" data-mod="09-omp-memory-numa"></span></a></li><li class=""><a href="../modules/10-omp-simd.html" data-mod="10-omp-simd"><span class="mnum">10</span><span class="mtitle">OpenMP VI: SIMD Vectorisation</span><span class="mprog" data-mod="10-omp-simd"></span></a></li><li class=""><a href="../modules/11-omp-advanced.html" data-mod="11-omp-advanced"><span class="mnum">11</span><span class="mtitle">OpenMP VII: Advanced Features, Libraries and Portability</span><span class="mprog" data-mod="11-omp-advanced"></span></a></li><li class=""><a href="../modules/12-omp-offload.html" data-mod="12-omp-offload"><span class="mnum">12</span><span class="mtitle">OpenMP VIII: Offloading to GPUs and Accelerators</span><span class="mprog" data-mod="12-omp-offload"></span></a></li><li class=""><a href="../modules/13-omp-debug-tune.html" data-mod="13-omp-debug-tune"><span class="mnum">13</span><span class="mtitle">OpenMP IX: Debugging, Correctness Tools and Performance Tuning</span><span class="mprog" data-mod="13-omp-debug-tune"></span></a></li><li class="side-part">Part III · Distributed-Memory Programming with MPI</li><li class="active"><a href="../modules/14-mpi-fundamentals.html" data-mod="14-mpi-fundamentals"><span class="mnum">14</span><span class="mtitle">MPI I: Fundamentals and the SPMD Model</span><span class="mprog" data-mod="14-mpi-fundamentals"></span></a></li></ol><div class="side-foot"><a href="../index.html#plan">Study plan</a> · <a href="../cheatsheet.html">Cheat sheet</a></div></aside>
+  <main class="content" id="main">
+<article class="module" data-module="14-mpi-fundamentals">
+  <div class="module-hero">
+    <div class="kicker">Module 14 <span class="pill focus">★★★ Core</span><span class="pill">⏱ 12 h</span><span class="pill">13 quizzes</span><span class="pill">4 exercises</span></div>
+    <h1>MPI I: Fundamentals and the SPMD Model</h1>
+    <p class="lede">The foundation of distributed-memory programming. What MPI is (a library standard, its versions and implementations); processes, distributed memory and the SPMD model; initialising and finalising MPI, communicators, ranks and sizes; compiling and launching MPI programs; the first point-to-point operations (MPI_Send, MPI_Recv), message envelopes, datatypes, tags, wildcards, MPI_Status and MPI_Get_count, the matching and ordering rules; timing with MPI_Wtime; error handling and MPI_Abort; output from many processes; block decomposition of data with local and global indices; combining results with point-to-point messages. Project - a distributed integration and array-statistics program using only sends and receives.</p>
+    <div class="mod-score" data-mod="14-mpi-fundamentals"></div>
+  </div>
+  <details class="toc" open><summary>In this module</summary><ol><li><a href="#14-1-what-mpi-is">14.1 What MPI is</a></li><li><a href="#14-2-the-first-program">14.2 The first program</a></li><li><a href="#14-3-sending-and-receiving">14.3 Sending and receiving</a></li><li><a href="#14-4-blocking-semantics-in-brief">14.4 Blocking semantics in brief</a></li><li><a href="#14-5-timing">14.5 Timing</a></li><li><a href="#14-6-distributing-data-global-and-local-indices">14.6 Distributing data: global and local indices</a></li><li><a href="#14-7-errors-and-mpi_abort">14.7 Errors and MPI_Abort</a></li><li><a href="#14-8-pipelines-receive-then-send">14.8 Pipelines: receive, then send</a></li><li><a href="#14-9-a-few-more-basics">14.9 A few more basics</a></li><li><a href="#review-quiz">Review quiz</a></li><li><a href="#challenge-questions">Challenge questions</a></li><li><a href="#plan-your-project-integration-and-statistics-with-sends-and-receives">Plan your project: integration and statistics with sends and receives</a></li></ol></details>
+  <p>OpenMP's threads share one address space on one node. To use more than one node, and the largest machines have tens of thousands, programs must run as many <strong>processes</strong> with <strong>separate memories</strong> that cooperate by sending <strong>messages</strong>. MPI, the <strong>Message Passing Interface</strong>, is the standard way to do this: practically every large-scale simulation code in science and engineering uses it. This part of the course covers MPI completely, from the first send and receive to one-sided communication, parallel I/O and MPI-4. All MPI programs in the course run in your browser: the course's MPI implementation (bmpi) starts several real processes on the runner and passes real messages between them, and every example has also been verified with Open MPI.</p>
+<h2 id="14-1-what-mpi-is"><a class="anchor" href="#14-1-what-mpi-is">#</a>14.1 What MPI is</h2>
+<p>MPI is a <strong>library specification</strong>: it defines functions (C and Fortran bindings), constants and semantics, not a language or a compiler extension. It is maintained by the <strong>MPI Forum</strong>, a group of vendors, laboratories and universities.</p>
+<table>
+<thead>
+<tr>
+<th>Version</th>
+<th>Year</th>
+<th>Main additions</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>MPI-1.0 / 1.1</td>
+<td>1994 / 1995</td>
+<td>point-to-point, collectives, datatypes, communicators, topologies</td>
+</tr>
+<tr>
+<td>MPI-2.0</td>
+<td>1997</td>
+<td>one-sided communication (RMA), parallel I/O (MPI-IO), dynamic processes, thread support</td>
+</tr>
+<tr>
+<td>MPI-2.2</td>
+<td>2009</td>
+<td>consolidation, distributed graph topologies</td>
+</tr>
+<tr>
+<td>MPI-3.0</td>
+<td>2012</td>
+<td>nonblocking collectives, neighbourhood collectives, new RMA (shared-memory windows), MPI_T tool interface, matched probe</td>
+</tr>
+<tr>
+<td>MPI-3.1</td>
+<td>2015</td>
+<td>nonblocking collective I/O, clarifications</td>
+</tr>
+<tr>
+<td>MPI-4.0</td>
+<td>2021</td>
+<td>persistent collectives, partitioned communication, <strong>sessions</strong>, large-count (<code>_c</code>) functions, better error handling</td>
+</tr>
+<tr>
+<td>MPI-4.1</td>
+<td>2023</td>
+<td>clarifications, memory allocation kinds</td>
+</tr>
+<tr>
+<td>MPI-5.0</td>
+<td>2025</td>
+<td>a standard <strong>ABI</strong> (one <code>mpi.h</code> binary interface across implementations)</td>
+</tr>
+</tbody>
+</table>
+<p>Implementations: <strong>MPICH</strong> and its derivatives (Intel MPI, MVAPICH, HPE Cray MPICH), and <strong>Open MPI</strong>, plus vendor versions tuned for specific networks. Any correct MPI program runs on all of them; performance and support for the newest features differ.</p>
+<p>The <strong>programming model</strong>: you start <em>P</em> processes (often one per core, or one per socket or GPU with threads inside, Module 23). Each process has its own memory; no process can read another's variables. Data moves only when one process <strong>sends</strong> it and another <strong>receives</strong> it (or, in one-sided communication, when one process explicitly accesses a window of another's memory). The processes are numbered 0 … P − 1: their <strong>ranks</strong>.</p>
+<h2 id="14-2-the-first-program"><a class="anchor" href="#14-2-the-first-program">#</a>14.2 The first program</h2>
+<div class="code runnable" data-lang="c" data-mode=""><div class="code-head"><span class="code-label">C · MPI · 4 processes</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="c1">// mpirun -np 4</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;mpi.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">argc</span><span class="p">,</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">**</span><span class="n">argv</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Init</span><span class="p">(</span><span class="o">&amp;</span><span class="n">argc</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">argv</span><span class="p">);</span><span class="w">                       </span><span class="cm">/* start MPI: must come before any other MPI call */</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">rank</span><span class="p">,</span><span class="w"> </span><span class="n">size</span><span class="p">,</span><span class="w"> </span><span class="n">len</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="n">name</span><span class="p">[</span><span class="n">MPI_MAX_PROCESSOR_NAME</span><span class="p">];</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Comm_rank</span><span class="p">(</span><span class="n">MPI_COMM_WORLD</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">rank</span><span class="p">);</span><span class="w">         </span><span class="cm">/* my number: 0 .. size-1 */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Comm_size</span><span class="p">(</span><span class="n">MPI_COMM_WORLD</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">size</span><span class="p">);</span><span class="w">         </span><span class="cm">/* how many processes */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Get_processor_name</span><span class="p">(</span><span class="n">name</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">len</span><span class="p">);</span><span class="w">           </span><span class="cm">/* the node I run on */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"hello from rank %d of %d on %s</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">rank</span><span class="p">,</span><span class="w"> </span><span class="n">size</span><span class="p">,</span><span class="w"> </span><span class="n">name</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Finalize</span><span class="p">();</span><span class="w">                               </span><span class="cm">/* clean up: no MPI calls after this */</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>// mpirun -np 4
+#include &lt;stdio.h&gt;
+#include &lt;mpi.h&gt;
+
+int main(int argc, char **argv) {
+    MPI_Init(&amp;argc, &amp;argv);                       /* start MPI: must come before any other MPI call */
+    int rank, size, len;
+    char name[MPI_MAX_PROCESSOR_NAME];
+    MPI_Comm_rank(MPI_COMM_WORLD, &amp;rank);         /* my number: 0 .. size-1 */
+    MPI_Comm_size(MPI_COMM_WORLD, &amp;size);         /* how many processes */
+    MPI_Get_processor_name(name, &amp;len);           /* the node I run on */
+    printf(&quot;hello from rank %d of %d on %s\n&quot;, rank, size, name);
+    MPI_Finalize();                               /* clean up: no MPI calls after this */
+    return 0;
+}</textarea></div>
+<p>On a cluster: compile with <code>mpicc -O2 hello.c -o hello</code> and run with <code>mpirun -np 4 ./hello</code> (or <code>srun -n 4 ./hello</code> under SLURM). In this course, the comment <code>// mpirun -np 4</code> at the top of a program selects the number of processes (1–16). Every process runs the <strong>whole</strong> program: the lines come from four different processes, in an unpredictable order.</p>
+<p>Essentials:</p>
+<ul>
+<li><code>MPI_Init</code> must be called before other MPI functions (except a few queries) and <code>MPI_Finalize</code> before exiting; every process must call <code>MPI_Finalize</code>. (OpenMP threads will need <code>MPI_Init_thread</code>, Module 23.)</li>
+<li><code>MPI_COMM_WORLD</code> is the <strong>communicator</strong> containing all processes started together. A communicator is a group of processes plus a communication context; messages sent in one communicator can never be received in another. <code>MPI_COMM_SELF</code> contains just the calling process. Module 19 creates new communicators.</li>
+<li>Almost all MPI functions return an error code (<code>MPI_SUCCESS</code> on success); by default, errors abort the program (section 14.7), so the codes are often not checked.</li>
+<li>Output: every process's <code>stdout</code> is forwarded to the terminal where <code>mpirun</code> runs. Lines from different processes interleave unpredictably (and with <code>printf</code> buffering, partial lines may even mix). For orderly output, send data to rank 0 and print there, or pass a token (exercise 2).</li>
+</ul>
+<p><strong>The SPMD model.</strong> Single Program, Multiple Data: one program, run by all processes, each working on its own part of the data and branching on its rank where roles differ (<code>if (rank == 0) { … }</code>). It is how nearly all MPI codes are written.</p>
+<div class="quiz" data-qid="14-mpi-fundamentals-q1" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>A program is started with <code>mpirun -np 8</code>. Each process executes <code>int x = 5; x += rank;</code>. What is the value of <code>x</code> on rank 3 after this line, and how many copies of <code>x</code> exist?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="14-mpi-fundamentals-q1"><span class="opt-text">5 + 0+1+…+7, one copy</span></label><label class="opt" data-correct="1"><input type="radio" name="14-mpi-fundamentals-q1"><span class="opt-text">8, and there are 8 independent copies of <code>x</code></span></label><label class="opt" data-correct="0"><input type="radio" name="14-mpi-fundamentals-q1"><span class="opt-text">8, one copy shared by all processes</span></label><label class="opt" data-correct="0"><input type="radio" name="14-mpi-fundamentals-q1"><span class="opt-text">Undefined: a data race</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Each process has its own memory; there is no sharing and therefore no race.</p></div></div>
+<h2 id="14-3-sending-and-receiving"><a class="anchor" href="#14-3-sending-and-receiving">#</a>14.3 Sending and receiving</h2>
+<div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">MPI_Send</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="o">*</span><span class="n">buf</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">count</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_Datatype</span><span class="w"> </span><span class="n">type</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">dest</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">tag</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_Comm</span><span class="w"> </span><span class="n">comm</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">MPI_Recv</span><span class="p">(</span><span class="kt">void</span><span class="w"> </span><span class="o">*</span><span class="n">buf</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">count</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_Datatype</span><span class="w"> </span><span class="n">type</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">source</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">tag</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_Comm</span><span class="w"> </span><span class="n">comm</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_Status</span><span class="w"> </span><span class="o">*</span><span class="n">status</span><span class="p">);</span>
+</span></code></pre><textarea class="raw" hidden>int MPI_Send(const void *buf, int count, MPI_Datatype type, int dest, int tag, MPI_Comm comm);
+int MPI_Recv(void *buf, int count, MPI_Datatype type, int source, int tag, MPI_Comm comm, MPI_Status *status);</textarea></div>
+<p>A message is <code>count</code> elements of type <code>type</code> starting at <code>buf</code>, plus an <strong>envelope</strong>: source, destination, <strong>tag</strong> (a non-negative integer you choose to distinguish kinds of messages; at least 0 … 32767 is guaranteed, <code>MPI_TAG_UB</code> gives the maximum) and communicator.</p>
+<div class="code runnable" data-lang="c" data-mode=""><div class="code-head"><span class="code-label">C · MPI · 2 processes</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="c1">// mpirun -np 2</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;mpi.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">argc</span><span class="p">,</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">**</span><span class="n">argv</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Init</span><span class="p">(</span><span class="o">&amp;</span><span class="n">argc</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">argv</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">rank</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Comm_rank</span><span class="p">(</span><span class="n">MPI_COMM_WORLD</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">rank</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">rank</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">double</span><span class="w"> </span><span class="n">data</span><span class="p">[</span><span class="mi">3</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="mf">1.5</span><span class="p">,</span><span class="w"> </span><span class="mf">2.5</span><span class="p">,</span><span class="w"> </span><span class="mf">3.5</span><span class="p">};</span>
+</span><span class="ln"><span class="w">        </span><span class="n">MPI_Send</span><span class="p">(</span><span class="n">data</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_DOUBLE</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">42</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_COMM_WORLD</span><span class="p">);</span><span class="w">       </span><span class="cm">/* to rank 1, tag 42 */</span>
+</span><span class="ln"><span class="w">        </span><span class="n">printf</span><span class="p">(</span><span class="s">"rank 0 sent 3 doubles</span><span class="se">\n</span><span class="s">"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">rank</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">double</span><span class="w"> </span><span class="n">got</span><span class="p">[</span><span class="mi">3</span><span class="p">];</span>
+</span><span class="ln"><span class="w">        </span><span class="n">MPI_Status</span><span class="w"> </span><span class="n">st</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="n">MPI_Recv</span><span class="p">(</span><span class="n">got</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_DOUBLE</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">42</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_COMM_WORLD</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">st</span><span class="p">);</span><span class="w">   </span><span class="cm">/* from rank 0, tag 42 */</span>
+</span><span class="ln"><span class="w">        </span><span class="n">printf</span><span class="p">(</span><span class="s">"rank 1 received %g %g %g</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">got</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="n">got</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span><span class="w"> </span><span class="n">got</span><span class="p">[</span><span class="mi">2</span><span class="p">]);</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Finalize</span><span class="p">();</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>// mpirun -np 2
+#include &lt;stdio.h&gt;
+#include &lt;mpi.h&gt;
+
+int main(int argc, char **argv) {
+    MPI_Init(&amp;argc, &amp;argv);
+    int rank;
+    MPI_Comm_rank(MPI_COMM_WORLD, &amp;rank);
+    if (rank == 0) {
+        double data[3] = {1.5, 2.5, 3.5};
+        MPI_Send(data, 3, MPI_DOUBLE, 1, 42, MPI_COMM_WORLD);       /* to rank 1, tag 42 */
+        printf(&quot;rank 0 sent 3 doubles\n&quot;);
+    } else if (rank == 1) {
+        double got[3];
+        MPI_Status st;
+        MPI_Recv(got, 3, MPI_DOUBLE, 0, 42, MPI_COMM_WORLD, &amp;st);   /* from rank 0, tag 42 */
+        printf(&quot;rank 1 received %g %g %g\n&quot;, got[0], got[1], got[2]);
+    }
+    MPI_Finalize();
+    return 0;
+}</textarea></div>
+<p><strong>Datatypes</strong> describe the elements so MPI can convert between machines and lay out the bytes: <code>MPI_CHAR</code>, <code>MPI_SIGNED_CHAR</code>, <code>MPI_UNSIGNED_CHAR</code>, <code>MPI_SHORT</code>, <code>MPI_INT</code>, <code>MPI_LONG</code>, <code>MPI_LONG_LONG</code>, <code>MPI_UNSIGNED</code>, <code>MPI_UNSIGNED_LONG</code>, <code>MPI_FLOAT</code>, <code>MPI_DOUBLE</code>, <code>MPI_LONG_DOUBLE</code>, <code>MPI_C_BOOL</code>, <code>MPI_INT8_T</code> … <code>MPI_UINT64_T</code>, <code>MPI_C_DOUBLE_COMPLEX</code>, <code>MPI_BYTE</code> (raw bytes), and the pair types <code>MPI_DOUBLE_INT</code>, <code>MPI_2INT</code> (for MINLOC/MAXLOC). The type on the send side must match the type on the receive side. Module 18 builds derived types for structures and strided data.</p>
+<p><strong>The receive</strong> names the source and tag it expects, or wildcards:</p>
+<ul>
+<li><code>MPI_ANY_SOURCE</code>: accept a message from any process;</li>
+<li><code>MPI_ANY_TAG</code>: accept any tag;</li>
+<li>the receive buffer can be <strong>larger</strong> than the message (count is a maximum); a message larger than the buffer is an error (<code>MPI_ERR_TRUNCATE</code>).</li>
+</ul>
+<p><strong>The status</strong> tells you what actually arrived: <code>st.MPI_SOURCE</code>, <code>st.MPI_TAG</code>, <code>st.MPI_ERROR</code>, and with <code>MPI_Get_count(&amp;st, type, &amp;n)</code> the number of elements received. Pass <code>MPI_STATUS_IGNORE</code> when you don't need it.</p>
+<p><strong>Matching and ordering rules</strong>:</p>
+<ol>
+<li>A receive matches a message if the communicator is the same and the source and tag match (or are wildcards).</li>
+<li><strong>Non-overtaking</strong>: two messages from the same sender to the same receiver in the same communicator that both match a receive are received in the order they were sent. There is <strong>no</strong> ordering between messages from different senders.</li>
+<li>Progress: if a matching send and receive are both posted, the communication will eventually complete (subject to resource limits, Module 15).</li>
+</ol>
+<div class="code runnable" data-lang="c" data-mode=""><div class="code-head"><span class="code-label">C · MPI · 4 processes</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="c1">// mpirun -np 4</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;mpi.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">argc</span><span class="p">,</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">**</span><span class="n">argv</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Init</span><span class="p">(</span><span class="o">&amp;</span><span class="n">argc</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">argv</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">rank</span><span class="p">,</span><span class="w"> </span><span class="n">size</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Comm_rank</span><span class="p">(</span><span class="n">MPI_COMM_WORLD</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">rank</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Comm_size</span><span class="p">(</span><span class="n">MPI_COMM_WORLD</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">size</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">rank</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">int</span><span class="w"> </span><span class="n">msg</span><span class="p">[</span><span class="mi">8</span><span class="p">];</span>
+</span><span class="ln"><span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">rank</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="n">msg</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">rank</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">100</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">i</span><span class="p">;</span><span class="w">    </span><span class="cm">/* rank r sends r numbers */</span>
+</span><span class="ln"><span class="w">        </span><span class="n">MPI_Send</span><span class="p">(</span><span class="n">msg</span><span class="p">,</span><span class="w"> </span><span class="n">rank</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_INT</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">7</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_COMM_WORLD</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">size</span><span class="p">;</span><span class="w"> </span><span class="n">k</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">            </span><span class="kt">int</span><span class="w"> </span><span class="n">buf</span><span class="p">[</span><span class="mi">8</span><span class="p">],</span><span class="w"> </span><span class="n">n</span><span class="p">;</span>
+</span><span class="ln"><span class="w">            </span><span class="n">MPI_Status</span><span class="w"> </span><span class="n">st</span><span class="p">;</span>
+</span><span class="ln"><span class="w">            </span><span class="n">MPI_Recv</span><span class="p">(</span><span class="n">buf</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_INT</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_ANY_SOURCE</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_ANY_TAG</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_COMM_WORLD</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">st</span><span class="p">);</span>
+</span><span class="ln"><span class="w">            </span><span class="n">MPI_Get_count</span><span class="p">(</span><span class="o">&amp;</span><span class="n">st</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_INT</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">n</span><span class="p">);</span><span class="w">                        </span><span class="cm">/* how many actually came */</span>
+</span><span class="ln"><span class="w">            </span><span class="n">printf</span><span class="p">(</span><span class="s">"got %d ints from rank %d (tag %d), first %d</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="n">st</span><span class="p">.</span><span class="n">MPI_SOURCE</span><span class="p">,</span><span class="w"> </span><span class="n">st</span><span class="p">.</span><span class="n">MPI_TAG</span><span class="p">,</span><span class="w"> </span><span class="n">buf</span><span class="p">[</span><span class="mi">0</span><span class="p">]);</span>
+</span><span class="ln"><span class="w">        </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Finalize</span><span class="p">();</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>// mpirun -np 4
+#include &lt;stdio.h&gt;
+#include &lt;mpi.h&gt;
+
+int main(int argc, char **argv) {
+    MPI_Init(&amp;argc, &amp;argv);
+    int rank, size;
+    MPI_Comm_rank(MPI_COMM_WORLD, &amp;rank);
+    MPI_Comm_size(MPI_COMM_WORLD, &amp;size);
+    if (rank != 0) {
+        int msg[8];
+        for (int i = 0; i &lt; rank; i++) msg[i] = rank * 100 + i;    /* rank r sends r numbers */
+        MPI_Send(msg, rank, MPI_INT, 0, 7, MPI_COMM_WORLD);
+    } else {
+        for (int k = 1; k &lt; size; k++) {
+            int buf[8], n;
+            MPI_Status st;
+            MPI_Recv(buf, 8, MPI_INT, MPI_ANY_SOURCE, MPI_ANY_TAG, MPI_COMM_WORLD, &amp;st);
+            MPI_Get_count(&amp;st, MPI_INT, &amp;n);                        /* how many actually came */
+            printf(&quot;got %d ints from rank %d (tag %d), first %d\n&quot;, n, st.MPI_SOURCE, st.MPI_TAG, buf[0]);
+        }
+    }
+    MPI_Finalize();
+    return 0;
+}</textarea></div>
+<p>Run it a few times: the order of the senders varies, but each line is consistent, because the status tells rank 0 who sent what.</p>
+<div class="quiz" data-qid="14-mpi-fundamentals-q2" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which receives can match a message sent with <code>MPI_Send(buf, 10, MPI_INT, 2, 5, MPI_COMM_WORLD)</code> from rank 0?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="14-mpi-fundamentals-q2"><span class="opt-text"><code>MPI_Recv(b, 10, MPI_INT, 0, 5, MPI_COMM_WORLD, &amp;st)</code> on rank 2</span></label><label class="opt" data-correct="1"><input type="checkbox" name="14-mpi-fundamentals-q2"><span class="opt-text"><code>MPI_Recv(b, 100, MPI_INT, MPI_ANY_SOURCE, MPI_ANY_TAG, MPI_COMM_WORLD, &amp;st)</code> on rank 2</span></label><label class="opt" data-correct="0"><input type="checkbox" name="14-mpi-fundamentals-q2"><span class="opt-text"><code>MPI_Recv(b, 5, MPI_INT, 0, 5, MPI_COMM_WORLD, &amp;st)</code> on rank 2</span></label><label class="opt" data-correct="0"><input type="checkbox" name="14-mpi-fundamentals-q2"><span class="opt-text"><code>MPI_Recv(b, 10, MPI_INT, 0, 5, MPI_COMM_SELF, &amp;st)</code> on rank 2</span></label><label class="opt" data-correct="0"><input type="checkbox" name="14-mpi-fundamentals-q2"><span class="opt-text"><code>MPI_Recv(b, 10, MPI_INT, 0, 6, MPI_COMM_WORLD, &amp;st)</code> on rank 2</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>A larger buffer is fine (the status gives the real count); a smaller one matches but then fails with MPI_ERR_TRUNCATE. Different communicator or tag: no match.</p></div></div>
+<div class="quiz" data-qid="14-mpi-fundamentals-q3" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>Rank 0 sends message A then message B to rank 1, both with tag 3. Rank 2 sends message C to rank 1 with tag 3. Rank 1 posts three receives with <code>MPI_ANY_SOURCE</code>, tag 3. Which orders are possible?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="14-mpi-fundamentals-q3"><span class="opt-text">Only A, B, C</span></label><label class="opt" data-correct="1"><input type="radio" name="14-mpi-fundamentals-q3"><span class="opt-text">A, B, C or A, C, B or C, A, B, but never B before A</span></label><label class="opt" data-correct="0"><input type="radio" name="14-mpi-fundamentals-q3"><span class="opt-text">Any order at all</span></label><label class="opt" data-correct="0"><input type="radio" name="14-mpi-fundamentals-q3"><span class="opt-text">Only C, A, B</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Non-overtaking orders messages from the same sender; different senders are not ordered with respect to each other.</p></div></div>
+<div class="exercise" data-eid="14-mpi-fundamentals-ex1"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">A global sum with point-to-point messages</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p><code>global_sum(mine)</code> is called by every process with its partial value. Every rank except 0 sends its value to rank 0, which adds them all and returns the total (other ranks return 0). The starter's rank 0 forgets something. Fix it.</p></div><textarea class="ex-starter" hidden>#include &lt;mpi.h&gt;
+double global_sum(double mine) {
+    int rank, size;
+    MPI_Comm_rank(MPI_COMM_WORLD, &amp;rank);
+    MPI_Comm_size(MPI_COMM_WORLD, &amp;size);
+    if (rank != 0) {
+        MPI_Send(&amp;mine, 1, MPI_DOUBLE, 0, 0, MPI_COMM_WORLD);
+        return 0;
+    }
+    double total = 0;
+    for (int src = 1; src &lt; size; src++) {
+        double v;
+        MPI_Recv(&amp;v, 1, MPI_DOUBLE, src, 0, MPI_COMM_WORLD, MPI_STATUS_IGNORE);
+        total += v;
+    }
+    return total;
+}</textarea><textarea class="ex-tests" hidden>// mpirun -np 4
+int main(int argc, char **argv) {
+    MPI_Init(&amp;argc, &amp;argv);
+    int rank, size;
+    MPI_Comm_rank(MPI_COMM_WORLD, &amp;rank);
+    MPI_Comm_size(MPI_COMM_WORLD, &amp;size);
+    CM_RANK(rank);
+    double s = global_sum(rank + 1.0);                 /* 1 + 2 + 3 + 4 */
+    if (rank == 0) CHECK_DBL(s, size * (size + 1) / 2.0, 1e-12);
+    s = global_sum(rank == 0 ? 100.0 : 0.0);
+    if (rank == 0) CHECK_DBL(s, 100.0, 1e-12);
+    MPI_Finalize();
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with gcc and run on Compiler Explorer (MPI tests run as several processes) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 0 checks your code must pass</summary><div class="answer-body"><ul></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="c1">// mpirun -np 4</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">argc</span><span class="p">,</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">**</span><span class="n">argv</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Init</span><span class="p">(</span><span class="o">&amp;</span><span class="n">argc</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">argv</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">rank</span><span class="p">,</span><span class="w"> </span><span class="n">size</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Comm_rank</span><span class="p">(</span><span class="n">MPI_COMM_WORLD</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">rank</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Comm_size</span><span class="p">(</span><span class="n">MPI_COMM_WORLD</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">size</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CM_RANK</span><span class="p">(</span><span class="n">rank</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">global_sum</span><span class="p">(</span><span class="n">rank</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mf">1.0</span><span class="p">);</span><span class="w">                 </span><span class="cm">/* 1 + 2 + 3 + 4 */</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">rank</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="n">CHECK_DBL</span><span class="p">(</span><span class="n">s</span><span class="p">,</span><span class="w"> </span><span class="n">size</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="p">(</span><span class="n">size</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mf">2.0</span><span class="p">,</span><span class="w"> </span><span class="mf">1e-12</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">s</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">global_sum</span><span class="p">(</span><span class="n">rank</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="mf">100.0</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="mf">0.0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">rank</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="n">CHECK_DBL</span><span class="p">(</span><span class="n">s</span><span class="p">,</span><span class="w"> </span><span class="mf">100.0</span><span class="p">,</span><span class="w"> </span><span class="mf">1e-12</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Finalize</span><span class="p">();</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>// mpirun -np 4
+int main(int argc, char **argv) {
+    MPI_Init(&amp;argc, &amp;argv);
+    int rank, size;
+    MPI_Comm_rank(MPI_COMM_WORLD, &amp;rank);
+    MPI_Comm_size(MPI_COMM_WORLD, &amp;size);
+    CM_RANK(rank);
+    double s = global_sum(rank + 1.0);                 /* 1 + 2 + 3 + 4 */
+    if (rank == 0) CHECK_DBL(s, size * (size + 1) / 2.0, 1e-12);
+    s = global_sum(rank == 0 ? 100.0 : 0.0);
+    if (rank == 0) CHECK_DBL(s, 100.0, 1e-12);
+    MPI_Finalize();
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · MPI · 4 processes · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;mpi.h&gt;</span>
+</span><span class="ln"><span class="kt">double</span><span class="w"> </span><span class="nf">global_sum</span><span class="p">(</span><span class="kt">double</span><span class="w"> </span><span class="n">mine</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">rank</span><span class="p">,</span><span class="w"> </span><span class="n">size</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Comm_rank</span><span class="p">(</span><span class="n">MPI_COMM_WORLD</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">rank</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Comm_size</span><span class="p">(</span><span class="n">MPI_COMM_WORLD</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">size</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">rank</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="n">MPI_Send</span><span class="p">(</span><span class="o">&amp;</span><span class="n">mine</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_DOUBLE</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_COMM_WORLD</span><span class="p">);</span><span class="w">   </span><span class="cm">/* contribute to the root */</span>
+</span><span class="ln"><span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">total</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">mine</span><span class="p">;</span><span class="w">                                        </span><span class="cm">/* the root's own share first */</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">src</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="n">src</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">size</span><span class="p">;</span><span class="w"> </span><span class="n">src</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">double</span><span class="w"> </span><span class="n">v</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="n">MPI_Recv</span><span class="p">(</span><span class="o">&amp;</span><span class="n">v</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_DOUBLE</span><span class="p">,</span><span class="w"> </span><span class="n">src</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_COMM_WORLD</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_STATUS_IGNORE</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="n">total</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">v</span><span class="p">;</span><span class="w">                                             </span><span class="cm">/* in rank order: deterministic */</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">total</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;mpi.h&gt;
+double global_sum(double mine) {
+    int rank, size;
+    MPI_Comm_rank(MPI_COMM_WORLD, &amp;rank);
+    MPI_Comm_size(MPI_COMM_WORLD, &amp;size);
+    if (rank != 0) {
+        MPI_Send(&amp;mine, 1, MPI_DOUBLE, 0, 0, MPI_COMM_WORLD);   /* contribute to the root */
+        return 0;
+    }
+    double total = mine;                                        /* the root&#x27;s own share first */
+    for (int src = 1; src &lt; size; src++) {
+        double v;
+        MPI_Recv(&amp;v, 1, MPI_DOUBLE, src, 0, MPI_COMM_WORLD, MPI_STATUS_IGNORE);
+        total += v;                                             /* in rank order: deterministic */
+    }
+    return total;
+}</textarea></div><ul>
+<li><strong>L6–L9</strong> Every non-root process sends its single double to rank 0 with tag 0 and is done.</li>
+<li><strong>L10</strong> The root must include <strong>its own</strong> value: the starter started from 0 and lost rank 0's contribution (1 instead of 10 missing from the first test, the whole 100 in the second).</li>
+<li><strong>L11–L15</strong> One receive per other rank, from that specific source, in rank order. Receiving from explicit sources (rather than <code>MPI_ANY_SOURCE</code>) makes the addition order, and therefore the floating-point result, the same on every run. Module 17's <code>MPI_Reduce</code> does all of this in one call, and faster.</li>
+</ul></div></details></div>
+<h2 id="14-4-blocking-semantics-in-brief"><a class="anchor" href="#14-4-blocking-semantics-in-brief">#</a>14.4 Blocking semantics in brief</h2>
+<p><code>MPI_Send</code> and <code>MPI_Recv</code> are <strong>blocking</strong>: <code>MPI_Recv</code> returns when the message has arrived in the buffer; <code>MPI_Send</code> returns when the send buffer may be reused, which may happen <strong>before</strong> the matching receive is posted (the message was copied into a system buffer: typical for small messages, "eager" protocol) or only <strong>after</strong> the receive has started (large messages, "rendezvous" protocol). A program must not depend on either: if two processes both send large messages to each other before receiving, each send waits for a receive that is never posted: a <strong>deadlock</strong>. Module 15 covers this in depth (send modes, safe exchange patterns, <code>MPI_Sendrecv</code>). Try the deadlock example in the playground: the course's MPI detects it and reports it.</p>
+<h2 id="14-5-timing"><a class="anchor" href="#14-5-timing">#</a>14.5 Timing</h2>
+<p><code>MPI_Wtime()</code> returns the wall-clock time in seconds (a <code>double</code>) since an arbitrary point in the past; <code>MPI_Wtick()</code> gives its resolution. Clocks of different processes are not synchronised unless the attribute <code>MPI_WTIME_IS_GLOBAL</code> says so, so time <strong>differences</strong> on each process, and to time a parallel phase, synchronise first and report the slowest process:</p>
+<div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="n">MPI_Barrier</span><span class="p">(</span><span class="n">MPI_COMM_WORLD</span><span class="p">);</span><span class="w">              </span><span class="cm">/* everybody starts together */</span>
+</span><span class="ln"><span class="kt">double</span><span class="w"> </span><span class="n">t0</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">MPI_Wtime</span><span class="p">();</span>
+</span><span class="ln"><span class="n">work</span><span class="p">();</span>
+</span><span class="ln"><span class="kt">double</span><span class="w"> </span><span class="n">mine</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">MPI_Wtime</span><span class="p">()</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">t0</span><span class="p">,</span><span class="w"> </span><span class="n">slowest</span><span class="p">;</span>
+</span><span class="ln"><span class="n">MPI_Reduce</span><span class="p">(</span><span class="o">&amp;</span><span class="n">mine</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">slowest</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_DOUBLE</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_MAX</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_COMM_WORLD</span><span class="p">);</span><span class="w">   </span><span class="cm">/* the phase ends with the slowest */</span>
+</span></code></pre><textarea class="raw" hidden>MPI_Barrier(MPI_COMM_WORLD);              /* everybody starts together */
+double t0 = MPI_Wtime();
+work();
+double mine = MPI_Wtime() - t0, slowest;
+MPI_Reduce(&amp;mine, &amp;slowest, 1, MPI_DOUBLE, MPI_MAX, 0, MPI_COMM_WORLD);   /* the phase ends with the slowest */</textarea></div>
+<h2 id="14-6-distributing-data-global-and-local-indices"><a class="anchor" href="#14-6-distributing-data-global-and-local-indices">#</a>14.6 Distributing data: global and local indices</h2>
+<p>Each process stores only <strong>its part</strong> of a large array. With the <strong>block distribution</strong> of n elements over P processes (as in Module 1): q = ⌊n/P⌋, r = n mod P; ranks below r get q + 1 elements, the others q; rank p owns global indices lo(p) … hi(p) − 1. A process stores them in a local array indexed 0 … nloc − 1, and translates: <strong>global = lo + local</strong>. Two more translations are often needed: which process <strong>owns</strong> a given global index, and the local index of a global index on its owner.</p>
+<div class="exercise" data-eid="14-mpi-fundamentals-ex2"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Who owns global index g?</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>For the block distribution of <code>n</code> elements over <code>p</code> processes (the first <code>n mod p</code> processes get one extra element), write <code>int owner_of(long g, long n, int p)</code> and <code>long local_index(long g, long n, int p)</code> (the position of g in its owner's local array).</p></div><textarea class="ex-starter" hidden>int owner_of(long g, long n, int p) {
+    return (int)(g / (n / p));
+}
+long local_index(long g, long n, int p) {
+    return g % (n / p);
+}</textarea><textarea class="ex-tests" hidden>// mpirun -np 2
+#include &lt;mpi.h&gt;
+int main(int argc, char **argv) {
+    MPI_Init(&amp;argc, &amp;argv);
+    int rank;
+    MPI_Comm_rank(MPI_COMM_WORLD, &amp;rank);
+    CM_RANK(rank);
+    if (rank == 0) {
+        CHECK_INT(owner_of(0, 10, 4), 0);
+        CHECK_INT(owner_of(2, 10, 4), 0);          /* blocks: 3, 3, 2, 2 */
+        CHECK_INT(owner_of(3, 10, 4), 1);
+        CHECK_INT(owner_of(6, 10, 4), 2);
+        CHECK_INT(owner_of(9, 10, 4), 3);
+        CHECK_INT(local_index(9, 10, 4), 1);
+        CHECK_INT(local_index(4, 10, 4), 1);
+        CHECK_INT(owner_of(1000002, 1000003, 4), 3);
+        CHECK_INT(local_index(250000, 1000003, 4), 250000);   /* rank 0 owns 250001 elements */
+    }
+    MPI_Finalize();
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with gcc and run on Compiler Explorer (MPI tests run as several processes) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 9 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(owner_of(0, 10, 4), 0);</code></li><li><code>CHECK_INT(owner_of(2, 10, 4), 0);          /* blocks: 3, 3, 2, 2 */</code></li><li><code>CHECK_INT(owner_of(3, 10, 4), 1);</code></li><li><code>CHECK_INT(owner_of(6, 10, 4), 2);</code></li><li><code>CHECK_INT(owner_of(9, 10, 4), 3);</code></li><li><code>CHECK_INT(local_index(9, 10, 4), 1);</code></li><li><code>CHECK_INT(local_index(4, 10, 4), 1);</code></li><li><code>CHECK_INT(owner_of(1000002, 1000003, 4), 3);</code></li><li><code>CHECK_INT(local_index(250000, 1000003, 4), 250000);   /* rank 0 owns 250001 elements */</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · MPI · 2 processes · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="c1">// mpirun -np 2</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;mpi.h&gt;</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">argc</span><span class="p">,</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">**</span><span class="n">argv</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Init</span><span class="p">(</span><span class="o">&amp;</span><span class="n">argc</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">argv</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">rank</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Comm_rank</span><span class="p">(</span><span class="n">MPI_COMM_WORLD</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">rank</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CM_RANK</span><span class="p">(</span><span class="n">rank</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">rank</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">owner_of</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">owner_of</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span><span class="w">          </span><span class="cm">/* blocks: 3, 3, 2, 2 */</span>
+</span><span class="ln"><span class="w">        </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">owner_of</span><span class="p">(</span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">),</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">owner_of</span><span class="p">(</span><span class="mi">6</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">),</span><span class="w"> </span><span class="mi">2</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">owner_of</span><span class="p">(</span><span class="mi">9</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">),</span><span class="w"> </span><span class="mi">3</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">local_index</span><span class="p">(</span><span class="mi">9</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">),</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">local_index</span><span class="p">(</span><span class="mi">4</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">),</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">owner_of</span><span class="p">(</span><span class="mi">1000002</span><span class="p">,</span><span class="w"> </span><span class="mi">1000003</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">),</span><span class="w"> </span><span class="mi">3</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">local_index</span><span class="p">(</span><span class="mi">250000</span><span class="p">,</span><span class="w"> </span><span class="mi">1000003</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">),</span><span class="w"> </span><span class="mi">250000</span><span class="p">);</span><span class="w">   </span><span class="cm">/* rank 0 owns 250001 elements */</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Finalize</span><span class="p">();</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>// mpirun -np 2
+#include &lt;mpi.h&gt;
+int main(int argc, char **argv) {
+    MPI_Init(&amp;argc, &amp;argv);
+    int rank;
+    MPI_Comm_rank(MPI_COMM_WORLD, &amp;rank);
+    CM_RANK(rank);
+    if (rank == 0) {
+        CHECK_INT(owner_of(0, 10, 4), 0);
+        CHECK_INT(owner_of(2, 10, 4), 0);          /* blocks: 3, 3, 2, 2 */
+        CHECK_INT(owner_of(3, 10, 4), 1);
+        CHECK_INT(owner_of(6, 10, 4), 2);
+        CHECK_INT(owner_of(9, 10, 4), 3);
+        CHECK_INT(local_index(9, 10, 4), 1);
+        CHECK_INT(local_index(4, 10, 4), 1);
+        CHECK_INT(owner_of(1000002, 1000003, 4), 3);
+        CHECK_INT(local_index(250000, 1000003, 4), 250000);   /* rank 0 owns 250001 elements */
+    }
+    MPI_Finalize();
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">owner_of</span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="n">g</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">p</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="n">q</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">p</span><span class="p">,</span><span class="w"> </span><span class="n">r</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="n">p</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">g</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">r</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="p">(</span><span class="n">q</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">))</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="p">)(</span><span class="n">g</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="p">(</span><span class="n">q</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">));</span><span class="w">      </span><span class="cm">/* inside the first r blocks of q+1 */</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="p">)(</span><span class="n">r</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="p">(</span><span class="n">g</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">r</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="p">(</span><span class="n">q</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">))</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">q</span><span class="p">);</span><span class="w">             </span><span class="cm">/* inside the remaining blocks of q */</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln"><span class="kt">long</span><span class="w"> </span><span class="nf">local_index</span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="n">g</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">p</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="n">q</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">p</span><span class="p">,</span><span class="w"> </span><span class="n">r</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="n">p</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">o</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">owner_of</span><span class="p">(</span><span class="n">g</span><span class="p">,</span><span class="w"> </span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="n">p</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="n">lo</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">o</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">q</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="p">(</span><span class="n">o</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">r</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="n">o</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">r</span><span class="p">);</span><span class="w">                   </span><span class="cm">/* first global index of the owner */</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">g</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">lo</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>int owner_of(long g, long n, int p) {
+    long q = n / p, r = n % p;
+    if (g &lt; r * (q + 1)) return (int)(g / (q + 1));      /* inside the first r blocks of q+1 */
+    return (int)(r + (g - r * (q + 1)) / q);             /* inside the remaining blocks of q */
+}
+long local_index(long g, long n, int p) {
+    long q = n / p, r = n % p;
+    int o = owner_of(g, n, p);
+    long lo = o * q + (o &lt; r ? o : r);                   /* first global index of the owner */
+    return g - lo;
+}</textarea></div><ul>
+<li><strong>L2–L3</strong> The first r blocks have q + 1 elements and cover global indices 0 … r(q+1) − 1: divide by the block size. The starter's <code>g / (n / p)</code> ignores the remainder: for n = 10, p = 4 it maps index 9 to process 4, which doesn't exist.</li>
+<li><strong>L4</strong> Past the larger blocks, count blocks of size q and add the r processes already used.</li>
+<li><strong>L8–L10</strong> The owner's first global index is <code>o·q + min(o, r)</code>; the local index is the distance from it.</li>
+</ul></div></details></div>
+<h2 id="14-7-errors-and-mpi_abort"><a class="anchor" href="#14-7-errors-and-mpi_abort">#</a>14.7 Errors and MPI_Abort</h2>
+<p>By default, errors in MPI calls on <code>MPI_COMM_WORLD</code> are <strong>fatal</strong>: the error handler <code>MPI_ERRORS_ARE_FATAL</code> prints a message and aborts all processes. You can switch a communicator to <code>MPI_ERRORS_RETURN</code> (<code>MPI_Comm_set_errhandler</code>) to get error codes back and handle them; MPI-4 adds <code>MPI_ERRORS_ABORT</code> (abort only the processes in that communicator's group). <code>MPI_Error_string(code, buf, &amp;len)</code> turns a code into text. To stop everything deliberately, e.g. when an input file is missing, call <strong><code>MPI_Abort(comm, errorcode)</code></strong>: it terminates all processes of the communicator (in practice, the whole job) and returns <code>errorcode</code> to the environment. Don't just <code>exit()</code> from one process: the others will wait forever for its messages.</p>
+<div class="code runnable" data-lang="c" data-mode="exit"><div class="code-head"><span class="code-label">C · MPI · 3 processes · fails on purpose</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="c1">// mpirun -np 3</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;mpi.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">argc</span><span class="p">,</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">**</span><span class="n">argv</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Init</span><span class="p">(</span><span class="o">&amp;</span><span class="n">argc</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">argv</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">rank</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Comm_rank</span><span class="p">(</span><span class="n">MPI_COMM_WORLD</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">rank</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">FILE</span><span class="w"> </span><span class="o">*</span><span class="n">f</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">fopen</span><span class="p">(</span><span class="s">"input.cfg"</span><span class="p">,</span><span class="w"> </span><span class="s">"r"</span><span class="p">);</span><span class="w">                  </span><span class="cm">/* doesn't exist here */</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">rank</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">f</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="nb">NULL</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="n">fprintf</span><span class="p">(</span><span class="n">stderr</span><span class="p">,</span><span class="w"> </span><span class="s">"rank 0: cannot open input.cfg, aborting</span><span class="se">\n</span><span class="s">"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="n">MPI_Abort</span><span class="p">(</span><span class="n">MPI_COMM_WORLD</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">);</span><span class="w">                   </span><span class="cm">/* stops every process; exit status 2 */</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Barrier</span><span class="p">(</span><span class="n">MPI_COMM_WORLD</span><span class="p">);</span><span class="w">                        </span><span class="cm">/* the others would wait here for rank 0 */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"rank %d: never reached</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">rank</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Finalize</span><span class="p">();</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>// mpirun -np 3
+#include &lt;stdio.h&gt;
+#include &lt;mpi.h&gt;
+
+int main(int argc, char **argv) {
+    MPI_Init(&amp;argc, &amp;argv);
+    int rank;
+    MPI_Comm_rank(MPI_COMM_WORLD, &amp;rank);
+    FILE *f = fopen(&quot;input.cfg&quot;, &quot;r&quot;);                  /* doesn&#x27;t exist here */
+    if (rank == 0 &amp;&amp; f == NULL) {
+        fprintf(stderr, &quot;rank 0: cannot open input.cfg, aborting\n&quot;);
+        MPI_Abort(MPI_COMM_WORLD, 2);                   /* stops every process; exit status 2 */
+    }
+    MPI_Barrier(MPI_COMM_WORLD);                        /* the others would wait here for rank 0 */
+    printf(&quot;rank %d: never reached\n&quot;, rank);
+    MPI_Finalize();
+    return 0;
+}</textarea></div>
+<h2 id="14-8-pipelines-receive-then-send"><a class="anchor" href="#14-8-pipelines-receive-then-send">#</a>14.8 Pipelines: receive, then send</h2>
+<p>Many MPI algorithms pass data along a chain or ring of processes: each process receives from its predecessor, does its part, and sends to its successor. The order "receive first, then send" in each process creates a pipeline; reversing it breaks the logic (or, with large messages, deadlocks).</p>
+<div class="exercise" data-eid="14-mpi-fundamentals-ex3"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Pass a token along the chain</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Rank 0 starts a string containing its rank digit; every other rank receives the string from rank − 1, appends its own digit, and sends it on to rank + 1; the last rank keeps the result (<code>"0123"</code> for 4 processes) and returns it via <code>out</code>. The starter sends before it has received, so each process forwards only its own digit. Fix the order.</p></div><textarea class="ex-starter" hidden>#include &lt;mpi.h&gt;
+#include &lt;string.h&gt;
+void chain(char out[32]) {
+    int rank, size;
+    MPI_Comm_rank(MPI_COMM_WORLD, &amp;rank);
+    MPI_Comm_size(MPI_COMM_WORLD, &amp;size);
+    char buf[32] = &quot;&quot;;
+    int len = (int)strlen(buf);
+    buf[len] = (char)(&#x27;0&#x27; + rank); buf[len + 1] = &#x27;\0&#x27;;
+    if (rank &lt; size - 1) MPI_Send(buf, 32, MPI_CHAR, rank + 1, 0, MPI_COMM_WORLD);
+    if (rank &gt; 0) MPI_Recv(buf, 32, MPI_CHAR, rank - 1, 0, MPI_COMM_WORLD, MPI_STATUS_IGNORE);
+    strcpy(out, buf);
+}</textarea><textarea class="ex-tests" hidden>// mpirun -np 4
+int main(int argc, char **argv) {
+    MPI_Init(&amp;argc, &amp;argv);
+    int rank, size;
+    MPI_Comm_rank(MPI_COMM_WORLD, &amp;rank);
+    MPI_Comm_size(MPI_COMM_WORLD, &amp;size);
+    CM_RANK(rank);
+    char out[32];
+    chain(out);
+    if (rank == size - 1) CHECK(strcmp(out, &quot;0123&quot;) == 0);
+    if (rank == 1) CHECK(strcmp(out, &quot;01&quot;) == 0);
+    MPI_Finalize();
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with gcc and run on Compiler Explorer (MPI tests run as several processes) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 0 checks your code must pass</summary><div class="answer-body"><ul></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="c1">// mpirun -np 4</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">argc</span><span class="p">,</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">**</span><span class="n">argv</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Init</span><span class="p">(</span><span class="o">&amp;</span><span class="n">argc</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">argv</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">rank</span><span class="p">,</span><span class="w"> </span><span class="n">size</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Comm_rank</span><span class="p">(</span><span class="n">MPI_COMM_WORLD</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">rank</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Comm_size</span><span class="p">(</span><span class="n">MPI_COMM_WORLD</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">size</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CM_RANK</span><span class="p">(</span><span class="n">rank</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="n">out</span><span class="p">[</span><span class="mi">32</span><span class="p">];</span>
+</span><span class="ln"><span class="w">    </span><span class="n">chain</span><span class="p">(</span><span class="n">out</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">rank</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">size</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="n">CHECK</span><span class="p">(</span><span class="n">strcmp</span><span class="p">(</span><span class="n">out</span><span class="p">,</span><span class="w"> </span><span class="s">"0123"</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">rank</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="n">CHECK</span><span class="p">(</span><span class="n">strcmp</span><span class="p">(</span><span class="n">out</span><span class="p">,</span><span class="w"> </span><span class="s">"01"</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Finalize</span><span class="p">();</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>// mpirun -np 4
+int main(int argc, char **argv) {
+    MPI_Init(&amp;argc, &amp;argv);
+    int rank, size;
+    MPI_Comm_rank(MPI_COMM_WORLD, &amp;rank);
+    MPI_Comm_size(MPI_COMM_WORLD, &amp;size);
+    CM_RANK(rank);
+    char out[32];
+    chain(out);
+    if (rank == size - 1) CHECK(strcmp(out, &quot;0123&quot;) == 0);
+    if (rank == 1) CHECK(strcmp(out, &quot;01&quot;) == 0);
+    MPI_Finalize();
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · MPI · 4 processes · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;mpi.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;string.h&gt;</span>
+</span><span class="ln"><span class="kt">void</span><span class="w"> </span><span class="nf">chain</span><span class="p">(</span><span class="kt">char</span><span class="w"> </span><span class="n">out</span><span class="p">[</span><span class="mi">32</span><span class="p">])</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">rank</span><span class="p">,</span><span class="w"> </span><span class="n">size</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Comm_rank</span><span class="p">(</span><span class="n">MPI_COMM_WORLD</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">rank</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Comm_size</span><span class="p">(</span><span class="n">MPI_COMM_WORLD</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">size</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="n">buf</span><span class="p">[</span><span class="mi">32</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">""</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">rank</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w">                                        </span><span class="cm">/* first wait for the predecessor's string */</span>
+</span><span class="ln"><span class="w">        </span><span class="n">MPI_Recv</span><span class="p">(</span><span class="n">buf</span><span class="p">,</span><span class="w"> </span><span class="mi">32</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_CHAR</span><span class="p">,</span><span class="w"> </span><span class="n">rank</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_COMM_WORLD</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_STATUS_IGNORE</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">len</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="p">)</span><span class="n">strlen</span><span class="p">(</span><span class="n">buf</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">buf</span><span class="p">[</span><span class="n">len</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="kt">char</span><span class="p">)(</span><span class="sc">'0'</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">rank</span><span class="p">);</span><span class="w"> </span><span class="n">buf</span><span class="p">[</span><span class="n">len</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="sc">'\0'</span><span class="p">;</span><span class="w">  </span><span class="cm">/* then append my digit */</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">rank</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">size</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w">                                 </span><span class="cm">/* and pass the longer string on */</span>
+</span><span class="ln"><span class="w">        </span><span class="n">MPI_Send</span><span class="p">(</span><span class="n">buf</span><span class="p">,</span><span class="w"> </span><span class="mi">32</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_CHAR</span><span class="p">,</span><span class="w"> </span><span class="n">rank</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_COMM_WORLD</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">strcpy</span><span class="p">(</span><span class="n">out</span><span class="p">,</span><span class="w"> </span><span class="n">buf</span><span class="p">);</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;mpi.h&gt;
+#include &lt;string.h&gt;
+void chain(char out[32]) {
+    int rank, size;
+    MPI_Comm_rank(MPI_COMM_WORLD, &amp;rank);
+    MPI_Comm_size(MPI_COMM_WORLD, &amp;size);
+    char buf[32] = &quot;&quot;;
+    if (rank &gt; 0)                                        /* first wait for the predecessor&#x27;s string */
+        MPI_Recv(buf, 32, MPI_CHAR, rank - 1, 0, MPI_COMM_WORLD, MPI_STATUS_IGNORE);
+    int len = (int)strlen(buf);
+    buf[len] = (char)(&#x27;0&#x27; + rank); buf[len + 1] = &#x27;\0&#x27;;  /* then append my digit */
+    if (rank &lt; size - 1)                                 /* and pass the longer string on */
+        MPI_Send(buf, 32, MPI_CHAR, rank + 1, 0, MPI_COMM_WORLD);
+    strcpy(out, buf);
+}</textarea></div><ul>
+<li><strong>L8–L9</strong> Every rank except the first blocks until its predecessor's string arrives. That's what serialises the chain: rank 2 can't append before rank 1 has.</li>
+<li><strong>L10–L11</strong> Append this rank's digit.</li>
+<li><strong>L12–L13</strong> Forward the extended string to the next rank (the last rank keeps it). In the starter, each rank sent a string containing only its own digit before receiving anything; the received string then overwrote it, so the last rank ended with "2" plus nothing of its own. With large messages the starter's order wouldn't even be wrong data but a potential stall, since every send would wait for a receive posted only after it.</li>
+</ul></div></details></div>
+<div class="exercise" data-eid="14-mpi-fundamentals-ex4"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Who sent it?</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Rank 0 receives one message from each other rank, <strong>in whatever order they arrive</strong> (<code>MPI_ANY_SOURCE</code>), and must store each rank's value in <code>vals[that rank]</code>. Here the ranks send in reverse order (the higher ranks first). The starter stores values in arrival order. Use the status.</p></div><textarea class="ex-starter" hidden>#include &lt;mpi.h&gt;
+#include &lt;unistd.h&gt;
+void collect(double *vals) {
+    int rank, size;
+    MPI_Comm_rank(MPI_COMM_WORLD, &amp;rank);
+    MPI_Comm_size(MPI_COMM_WORLD, &amp;size);
+    if (rank != 0) {
+        usleep(20000 * (size - rank));                /* higher ranks send first */
+        double v = rank * 10.0;
+        MPI_Send(&amp;v, 1, MPI_DOUBLE, 0, 0, MPI_COMM_WORLD);
+        return;
+    }
+    for (int k = 1; k &lt; size; k++) {
+        double v;
+        MPI_Recv(&amp;v, 1, MPI_DOUBLE, MPI_ANY_SOURCE, 0, MPI_COMM_WORLD, MPI_STATUS_IGNORE);
+        vals[k] = v;
+    }
+}</textarea><textarea class="ex-tests" hidden>// mpirun -np 4
+int main(int argc, char **argv) {
+    MPI_Init(&amp;argc, &amp;argv);
+    int rank, size;
+    MPI_Comm_rank(MPI_COMM_WORLD, &amp;rank);
+    MPI_Comm_size(MPI_COMM_WORLD, &amp;size);
+    CM_RANK(rank);
+    double vals[16] = {0};
+    collect(vals);
+    if (rank == 0)
+        for (int r = 1; r &lt; size; r++) CHECK_DBL(vals[r], r * 10.0, 0);
+    MPI_Finalize();
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with gcc and run on Compiler Explorer (MPI tests run as several processes) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 0 checks your code must pass</summary><div class="answer-body"><ul></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="c1">// mpirun -np 4</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">argc</span><span class="p">,</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">**</span><span class="n">argv</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Init</span><span class="p">(</span><span class="o">&amp;</span><span class="n">argc</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">argv</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">rank</span><span class="p">,</span><span class="w"> </span><span class="n">size</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Comm_rank</span><span class="p">(</span><span class="n">MPI_COMM_WORLD</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">rank</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Comm_size</span><span class="p">(</span><span class="n">MPI_COMM_WORLD</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">size</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CM_RANK</span><span class="p">(</span><span class="n">rank</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">vals</span><span class="p">[</span><span class="mi">16</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="mi">0</span><span class="p">};</span>
+</span><span class="ln"><span class="w">    </span><span class="n">collect</span><span class="p">(</span><span class="n">vals</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">rank</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span>
+</span><span class="ln"><span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">r</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="n">r</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">size</span><span class="p">;</span><span class="w"> </span><span class="n">r</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="n">CHECK_DBL</span><span class="p">(</span><span class="n">vals</span><span class="p">[</span><span class="n">r</span><span class="p">],</span><span class="w"> </span><span class="n">r</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mf">10.0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Finalize</span><span class="p">();</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>// mpirun -np 4
+int main(int argc, char **argv) {
+    MPI_Init(&amp;argc, &amp;argv);
+    int rank, size;
+    MPI_Comm_rank(MPI_COMM_WORLD, &amp;rank);
+    MPI_Comm_size(MPI_COMM_WORLD, &amp;size);
+    CM_RANK(rank);
+    double vals[16] = {0};
+    collect(vals);
+    if (rank == 0)
+        for (int r = 1; r &lt; size; r++) CHECK_DBL(vals[r], r * 10.0, 0);
+    MPI_Finalize();
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · MPI · 4 processes · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;mpi.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;unistd.h&gt;</span>
+</span><span class="ln"><span class="kt">void</span><span class="w"> </span><span class="nf">collect</span><span class="p">(</span><span class="kt">double</span><span class="w"> </span><span class="o">*</span><span class="n">vals</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">rank</span><span class="p">,</span><span class="w"> </span><span class="n">size</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Comm_rank</span><span class="p">(</span><span class="n">MPI_COMM_WORLD</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">rank</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Comm_size</span><span class="p">(</span><span class="n">MPI_COMM_WORLD</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">size</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">rank</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="n">usleep</span><span class="p">(</span><span class="mi">20000</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="p">(</span><span class="n">size</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">rank</span><span class="p">));</span><span class="w">                </span><span class="cm">/* higher ranks send first */</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">double</span><span class="w"> </span><span class="n">v</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">rank</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mf">10.0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="n">MPI_Send</span><span class="p">(</span><span class="o">&amp;</span><span class="n">v</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_DOUBLE</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_COMM_WORLD</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="k">return</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">size</span><span class="p">;</span><span class="w"> </span><span class="n">k</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">double</span><span class="w"> </span><span class="n">v</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="n">MPI_Status</span><span class="w"> </span><span class="n">st</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="n">MPI_Recv</span><span class="p">(</span><span class="o">&amp;</span><span class="n">v</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_DOUBLE</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_ANY_SOURCE</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_COMM_WORLD</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">st</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="n">vals</span><span class="p">[</span><span class="n">st</span><span class="p">.</span><span class="n">MPI_SOURCE</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">v</span><span class="p">;</span><span class="w">                      </span><span class="cm">/* file the value under its sender */</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;mpi.h&gt;
+#include &lt;unistd.h&gt;
+void collect(double *vals) {
+    int rank, size;
+    MPI_Comm_rank(MPI_COMM_WORLD, &amp;rank);
+    MPI_Comm_size(MPI_COMM_WORLD, &amp;size);
+    if (rank != 0) {
+        usleep(20000 * (size - rank));                /* higher ranks send first */
+        double v = rank * 10.0;
+        MPI_Send(&amp;v, 1, MPI_DOUBLE, 0, 0, MPI_COMM_WORLD);
+        return;
+    }
+    for (int k = 1; k &lt; size; k++) {
+        double v;
+        MPI_Status st;
+        MPI_Recv(&amp;v, 1, MPI_DOUBLE, MPI_ANY_SOURCE, 0, MPI_COMM_WORLD, &amp;st);
+        vals[st.MPI_SOURCE] = v;                      /* file the value under its sender */
+    }
+}</textarea></div><ul>
+<li><strong>L7–L11</strong> The senders: rank r waits 20·(size − r) ms, so rank 3 sends first and rank 1 last.</li>
+<li><strong>L15–L17</strong> With <code>MPI_ANY_SOURCE</code>, the k-th message to arrive can come from any rank. The status records the actual sender in <code>st.MPI_SOURCE</code>; the value must be stored under that rank. The starter stored the first arrival (from rank 3) in <code>vals[1]</code>, and so on: every entry was wrong except the middle one.</li>
+</ul></div></details></div>
+<h2 id="14-9-a-few-more-basics"><a class="anchor" href="#14-9-a-few-more-basics">#</a>14.9 A few more basics</h2>
+<ul>
+<li><code>MPI_Initialized(&amp;flag)</code> and <code>MPI_Finalized(&amp;flag)</code> tell whether MPI has been initialised or finalised (useful in libraries).</li>
+<li><code>MPI_Get_version(&amp;ver, &amp;subver)</code> and <code>MPI_Get_library_version(str, &amp;len)</code> report the standard version supported and the implementation.</li>
+<li><code>MPI_Wtime</code> and <code>MPI_Wtick</code> may be called at any time after <code>MPI_Init</code>.</li>
+<li>Large counts: <code>count</code> is an <code>int</code>, so a single message is limited to 2³¹ − 1 elements; MPI-4 adds <code>_c</code> variants (<code>MPI_Send_c</code> with <code>MPI_Count</code>), or use a derived datatype that groups elements (Module 18).</li>
+<li><strong>Language bindings</strong>: C (this course), Fortran (<code>use mpi_f08</code>), and the C bindings used from C++; mpi4py for Python wraps the C library with the same concepts.</li>
+</ul>
+<h2 id="review-quiz"><a class="anchor" href="#review-quiz">#</a>Review quiz</h2>
+<div class="quiz" data-qid="14-mpi-fundamentals-q4" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which statements about MPI processes are true?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="14-mpi-fundamentals-q4"><span class="opt-text">Each process has its own address space</span></label><label class="opt" data-correct="1"><input type="checkbox" name="14-mpi-fundamentals-q4"><span class="opt-text">Processes can run on different nodes</span></label><label class="opt" data-correct="0"><input type="checkbox" name="14-mpi-fundamentals-q4"><span class="opt-text">Processes share global variables</span></label><label class="opt" data-correct="1"><input type="checkbox" name="14-mpi-fundamentals-q4"><span class="opt-text">All processes in MPI_COMM_WORLD execute the same program in the SPMD model</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Sharing data requires messages (or one-sided windows).</p></div></div>
+<div class="quiz" data-qid="14-mpi-fundamentals-q5" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>What is <code>MPI_COMM_WORLD</code>?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="14-mpi-fundamentals-q5"><span class="opt-text">The list of nodes in the cluster</span></label><label class="opt" data-correct="1"><input type="radio" name="14-mpi-fundamentals-q5"><span class="opt-text">The communicator containing all processes started together by mpirun/srun</span></label><label class="opt" data-correct="0"><input type="radio" name="14-mpi-fundamentals-q5"><span class="opt-text">A function that starts MPI</span></label><label class="opt" data-correct="0"><input type="radio" name="14-mpi-fundamentals-q5"><span class="opt-text">A shared memory region</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>It is created by MPI_Init and is available until MPI_Finalize.</p></div></div>
+<div class="quiz" data-qid="14-mpi-fundamentals-q6" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>Rank 3 calls <code>MPI_Recv(buf, 100, MPI_DOUBLE, MPI_ANY_SOURCE, 7, MPI_COMM_WORLD, &amp;st)</code> and a message of 40 doubles arrives. How does rank 3 find out how many arrived?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="14-mpi-fundamentals-q6"><span class="opt-text">It can't</span></label><label class="opt" data-correct="1"><input type="radio" name="14-mpi-fundamentals-q6"><span class="opt-text"><code>MPI_Get_count(&amp;st, MPI_DOUBLE, &amp;n)</code> gives n = 40</span></label><label class="opt" data-correct="0"><input type="radio" name="14-mpi-fundamentals-q6"><span class="opt-text"><code>st.MPI_TAG</code> holds the count</span></label><label class="opt" data-correct="0"><input type="radio" name="14-mpi-fundamentals-q6"><span class="opt-text">The rest of the buffer is filled with zeros</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>The status records the actual size; the rest of the buffer is untouched.</p></div></div>
+<div class="quiz" data-qid="14-mpi-fundamentals-q7" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which are correct ways to stop all processes when rank 0 detects a fatal input error?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="14-mpi-fundamentals-q7"><span class="opt-text"><code>MPI_Abort(MPI_COMM_WORLD, 1)</code></span></label><label class="opt" data-correct="0"><input type="checkbox" name="14-mpi-fundamentals-q7"><span class="opt-text"><code>exit(1)</code> on rank 0 only</span></label><label class="opt" data-correct="0"><input type="checkbox" name="14-mpi-fundamentals-q7"><span class="opt-text"><code>return 1</code> from main on rank 0 only</span></label><label class="opt" data-correct="1"><input type="checkbox" name="14-mpi-fundamentals-q7"><span class="opt-text">Broadcasting an error flag so that all ranks call <code>MPI_Finalize</code> and exit cleanly</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>If only rank 0 leaves, the others wait forever for its messages (or the launcher eventually kills the job with an error).</p></div></div>
+<div class="quiz" data-qid="14-mpi-fundamentals-q8" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>How should you time a parallel phase that all processes execute?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="14-mpi-fundamentals-q8"><span class="opt-text">Rank 0 measures its own time</span></label><label class="opt" data-correct="1"><input type="radio" name="14-mpi-fundamentals-q8"><span class="opt-text">Barrier, then each process measures the phase with MPI_Wtime, then take the maximum over processes</span></label><label class="opt" data-correct="0"><input type="radio" name="14-mpi-fundamentals-q8"><span class="opt-text">Sum the times of all processes</span></label><label class="opt" data-correct="0"><input type="radio" name="14-mpi-fundamentals-q8"><span class="opt-text">Use <code>clock()</code></span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>The phase ends when the slowest process ends.</p></div></div>
+<div class="quiz" data-qid="14-mpi-fundamentals-q9" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>What does <code>MPI_Send</code> guarantee when it returns?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="14-mpi-fundamentals-q9"><span class="opt-text">The message has been received</span></label><label class="opt" data-correct="1"><input type="radio" name="14-mpi-fundamentals-q9"><span class="opt-text">The send buffer can be reused; the message may or may not have been received yet</span></label><label class="opt" data-correct="0"><input type="radio" name="14-mpi-fundamentals-q9"><span class="opt-text">The receiver has posted a receive</span></label><label class="opt" data-correct="0"><input type="radio" name="14-mpi-fundamentals-q9"><span class="opt-text">Nothing at all</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Depending on size and implementation, the data may be buffered (eager) or delivered (rendezvous).</p></div></div>
+<div class="quiz" data-qid="14-mpi-fundamentals-q10" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which of these must match between a send and the receive that receives it?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="14-mpi-fundamentals-q10"><span class="opt-text">The communicator</span></label><label class="opt" data-correct="1"><input type="checkbox" name="14-mpi-fundamentals-q10"><span class="opt-text">The tag (unless the receive uses MPI_ANY_TAG)</span></label><label class="opt" data-correct="1"><input type="checkbox" name="14-mpi-fundamentals-q10"><span class="opt-text">The datatype of the elements (type signature)</span></label><label class="opt" data-correct="0"><input type="checkbox" name="14-mpi-fundamentals-q10"><span class="opt-text">The count (the receive's count may be larger)</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>The receive count is an upper bound.</p></div></div>
+<div class="quiz" data-qid="14-mpi-fundamentals-q11" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>Two processes print one line each with printf. What determines the order the lines appear in?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="14-mpi-fundamentals-q11"><span class="opt-text">Rank order</span></label><label class="opt" data-correct="1"><input type="radio" name="14-mpi-fundamentals-q11"><span class="opt-text">Nothing reliable: timing and output forwarding decide</span></label><label class="opt" data-correct="0"><input type="radio" name="14-mpi-fundamentals-q11"><span class="opt-text">Alphabetical order of the text</span></label><label class="opt" data-correct="0"><input type="radio" name="14-mpi-fundamentals-q11"><span class="opt-text">The order of MPI_Init calls</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>For ordered output, gather the data at one rank or pass a token.</p></div></div>
+<div class="quiz" data-qid="14-mpi-fundamentals-q12" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>Which MPI version introduced nonblocking collectives and neighbourhood collectives?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="14-mpi-fundamentals-q12"><span class="opt-text">MPI-1</span></label><label class="opt" data-correct="0"><input type="radio" name="14-mpi-fundamentals-q12"><span class="opt-text">MPI-2</span></label><label class="opt" data-correct="1"><input type="radio" name="14-mpi-fundamentals-q12"><span class="opt-text">MPI-3.0</span></label><label class="opt" data-correct="0"><input type="radio" name="14-mpi-fundamentals-q12"><span class="opt-text">MPI-4.0</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>MPI-4.0 added persistent collectives, partitioned communication and sessions.</p></div></div>
+<div class="quiz" data-qid="14-mpi-fundamentals-q13" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>For the block distribution of n = 10 elements over 4 processes (first n mod p get one extra), which statements are true?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="14-mpi-fundamentals-q13"><span class="opt-text">Ranks 0 and 1 own 3 elements each; ranks 2 and 3 own 2</span></label><label class="opt" data-correct="1"><input type="checkbox" name="14-mpi-fundamentals-q13"><span class="opt-text">Global index 6 is owned by rank 2, at local index 0</span></label><label class="opt" data-correct="0"><input type="checkbox" name="14-mpi-fundamentals-q13"><span class="opt-text">Global index 9 is owned by rank 2</span></label><label class="opt" data-correct="1"><input type="checkbox" name="14-mpi-fundamentals-q13"><span class="opt-text">Rank 1 owns global indices 3, 4, 5</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Blocks: {0,1,2}, {3,4,5}, {6,7}, {8,9}.</p></div></div>
+<h2 id="challenge-questions"><a class="anchor" href="#challenge-questions">#</a>Challenge questions</h2>
+<ol>
+<li><strong>A broadcast with point-to-point.</strong> Rank 0 has a value that all P processes need. Sending it to each rank in turn takes P − 1 sequential messages. Design a scheme that takes only ⌈log₂ P⌉ rounds.</li>
+</ol>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><p>Use a binomial tree: in round k (k = 0, 1, …), every process that already has the value, i.e. ranks r &lt; 2ᵏ, sends it to rank r + 2ᵏ (if that rank exists). After round 0, ranks {0, 1} have it; after round 1, {0, 1, 2, 3}; after round k, 2ᵏ⁺¹ ranks. In code: <code>for (int step = 1; step &lt; size; step *= 2) { if (rank &lt; step &amp;&amp; rank + step &lt; size) MPI_Send(…, rank + step, …); else if (rank &gt;= step &amp;&amp; rank &lt; 2*step) MPI_Recv(…, rank - step, …); }</code>. With latency α per message, the broadcast takes ⌈log₂ P⌉·α instead of (P − 1)·α: 10 rounds instead of 1023 messages for 1024 processes. This is (roughly) how <code>MPI_Bcast</code> works for small messages (Module 17).</p></div></details>
+<ol start="2">
+<li><strong>Why not shared memory?</strong> On one node, threads can share memory. Why do many codes still run one MPI process per core even on a single node?</li>
+</ol>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><p>(1) Scalability: the same code then runs on one node or thousands without change. (2) No data races: each process has private memory, so the only interactions are explicit messages. (3) Locality: each process's data is automatically in its own memory (first touch by its own process), which suits NUMA nodes. (4) Many codes were written before multicore nodes existed. The costs are duplicated data (ghost cells, replicated tables), more messages than necessary within a node (although MPI implementations use fast shared-memory transport within a node), and more memory per core; hybrid MPI + OpenMP (Module 23) and MPI shared-memory windows (Module 20) address these.</p></div></details>
+<ol start="3">
+<li><strong>Deterministic or not?</strong> Rank 0 sums values received with <code>MPI_ANY_SOURCE</code>. Why can the result differ from run to run, and how do you make it deterministic without losing the benefit of receiving whichever message arrives first?</li>
+</ol>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><p>With <code>MPI_ANY_SOURCE</code>, the values are added in arrival order, which varies, and floating-point addition depends on the order. To keep the flexibility (process messages as they arrive, e.g. to overlap work) yet get a deterministic result: store each received value in an array indexed by <code>st.MPI_SOURCE</code>, and add the array in rank order after all have arrived; or use <code>MPI_Reduce</code>, which most implementations perform in a fixed order for a fixed number of processes (and some offer a reproducible mode).</p></div></details>
+<h2 id="plan-your-project-integration-and-statistics-with-sends-and-receives"><a class="anchor" href="#plan-your-project-integration-and-statistics-with-sends-and-receives">#</a>Plan your project: integration and statistics with sends and receives</h2>
+<p>Write a program that uses only <code>MPI_Send</code>, <code>MPI_Recv</code>, <code>MPI_Barrier</code> and <code>MPI_Wtime</code> (no collectives yet) to:</p>
+<ol>
+<li><strong>Integrate</strong> 4/(1 + x²) over [0, 1] with the midpoint rule and n = 5·10⁷ intervals, block-distributed over the processes; each process sends its partial result, its interval count and its compute time to rank 0, which prints each rank's line, π, the error and the slowest time.</li>
+<li><strong>Distribute an array</strong> of m = 1 000 003 elements (not a multiple of the process count) with the block distribution; each process fills its part using the <strong>global</strong> index of each element, computes its local minimum, maximum and sum, and sends them to rank 0, which prints the global minimum, maximum and mean.</li>
+</ol>
+<p><strong>Design decisions</strong></p>
+<ul>
+<li>One function computes the block bounds; use it everywhere so all processes agree on the distribution.</li>
+<li>Pack the three values each process sends into one array of doubles, so it is one message, not three.</li>
+<li>Receive at rank 0 from each source in rank order, so the floating-point sums are identical on every run.</li>
+<li>Initialise the local minimum and maximum with ±∞, so a process with no elements (possible when m &lt; P) doesn't break the result.</li>
+<li>Use different tags for the two phases, so a message from phase 2 can never be mistaken for one of phase 1.</li>
+</ul>
+<p><strong>Milestones</strong>: (1) the block function and its test on paper; (2) the integration with the gathering at rank 0; (3) timing; (4) the distributed array; (5) run with different process counts (change the <code>// mpirun -np</code> line) and check that the results don't change.</p>
+<p><strong>Extensions</strong>: replace the gathering loops with <code>MPI_Reduce</code> once you've read Module 17 and compare; use a cyclic distribution for the integration and compare the error; find the global index of the maximum (a MAXLOC by hand).</p>
+<details class="answer"><summary>Full solution with line-by-line explanation</summary><div class="answer-body"><div class="code runnable" data-lang="c" data-mode="perf"><div class="code-head"><span class="code-label">C · MPI · 4 processes</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="c1">// mpirun -np 4</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdlib.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;math.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;mpi.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="cm">/* the block of [0, n) owned by `rank` (the first n % size ranks get one extra element) */</span>
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">block</span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">rank</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">size</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="o">*</span><span class="n">lo</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="o">*</span><span class="n">hi</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="n">q</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">size</span><span class="p">,</span><span class="w"> </span><span class="n">r</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="n">size</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="o">*</span><span class="n">lo</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">rank</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">q</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="p">(</span><span class="n">rank</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">r</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="n">rank</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">r</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="o">*</span><span class="n">hi</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">*</span><span class="n">lo</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">q</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="p">(</span><span class="n">rank</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">r</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">argc</span><span class="p">,</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">**</span><span class="n">argv</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Init</span><span class="p">(</span><span class="o">&amp;</span><span class="n">argc</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">argv</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">rank</span><span class="p">,</span><span class="w"> </span><span class="n">size</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Comm_rank</span><span class="p">(</span><span class="n">MPI_COMM_WORLD</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">rank</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Comm_size</span><span class="p">(</span><span class="n">MPI_COMM_WORLD</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">size</span><span class="p">);</span>
+</span><span class="ln">
+</span><span class="ln"><span class="w">    </span><span class="cm">/* ---- part 1: pi = integral of 4/(1+x^2) over [0,1], midpoint rule, n intervals ---- */</span>
+</span><span class="ln"><span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">50000000</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="n">lo</span><span class="p">,</span><span class="w"> </span><span class="n">hi</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">block</span><span class="p">(</span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="n">rank</span><span class="p">,</span><span class="w"> </span><span class="n">size</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">lo</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">hi</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Barrier</span><span class="p">(</span><span class="n">MPI_COMM_WORLD</span><span class="p">);</span><span class="w">                     </span><span class="cm">/* start the clocks together */</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">t0</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">MPI_Wtime</span><span class="p">(),</span><span class="w"> </span><span class="n">h</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">1.0</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="n">part</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">lo</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">hi</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">double</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">i</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mf">0.5</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">h</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="n">part</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="mf">4.0</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="p">(</span><span class="mf">1.0</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">x</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="n">part</span><span class="w"> </span><span class="o">*=</span><span class="w"> </span><span class="n">h</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">mytime</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">MPI_Wtime</span><span class="p">()</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">t0</span><span class="p">;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="w">    </span><span class="cm">/* every rank sends {its partial sum, its interval count, its time} to rank 0 */</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">info</span><span class="p">[</span><span class="mi">3</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="n">part</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="kt">double</span><span class="p">)(</span><span class="n">hi</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">lo</span><span class="p">),</span><span class="w"> </span><span class="n">mytime</span><span class="p">};</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">rank</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="n">MPI_Send</span><span class="p">(</span><span class="n">info</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_DOUBLE</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_COMM_WORLD</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">double</span><span class="w"> </span><span class="n">pi</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">part</span><span class="p">,</span><span class="w"> </span><span class="n">tmax</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">mytime</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="n">printf</span><span class="p">(</span><span class="s">"rank  0: %9.0f intervals in %.3f s</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">info</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span><span class="w"> </span><span class="n">info</span><span class="p">[</span><span class="mi">2</span><span class="p">]);</span>
+</span><span class="ln"><span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">src</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="n">src</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">size</span><span class="p">;</span><span class="w"> </span><span class="n">src</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">            </span><span class="kt">double</span><span class="w"> </span><span class="n">other</span><span class="p">[</span><span class="mi">3</span><span class="p">];</span>
+</span><span class="ln"><span class="w">            </span><span class="n">MPI_Recv</span><span class="p">(</span><span class="n">other</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_DOUBLE</span><span class="p">,</span><span class="w"> </span><span class="n">src</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_COMM_WORLD</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_STATUS_IGNORE</span><span class="p">);</span>
+</span><span class="ln"><span class="w">            </span><span class="n">pi</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">other</span><span class="p">[</span><span class="mi">0</span><span class="p">];</span><span class="w">                           </span><span class="cm">/* always added in rank order: deterministic */</span>
+</span><span class="ln"><span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">other</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">tmax</span><span class="p">)</span><span class="w"> </span><span class="n">tmax</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">other</span><span class="p">[</span><span class="mi">2</span><span class="p">];</span>
+</span><span class="ln"><span class="w">            </span><span class="n">printf</span><span class="p">(</span><span class="s">"rank %2d: %9.0f intervals in %.3f s</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">src</span><span class="p">,</span><span class="w"> </span><span class="n">other</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span><span class="w"> </span><span class="n">other</span><span class="p">[</span><span class="mi">2</span><span class="p">]);</span>
+</span><span class="ln"><span class="w">        </span><span class="p">}</span>
+</span><span class="ln"><span class="w">        </span><span class="n">printf</span><span class="p">(</span><span class="s">"pi = %.15f  error %.2e  (slowest rank %.3f s)</span><span class="se">\n\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">pi</span><span class="p">,</span><span class="w"> </span><span class="n">pi</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">M_PI</span><span class="p">,</span><span class="w"> </span><span class="n">tmax</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="w">    </span><span class="cm">/* ---- part 2: a distributed array; global min, max and mean with point-to-point only ---- */</span>
+</span><span class="ln"><span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">m</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1000003</span><span class="p">;</span><span class="w">                          </span><span class="cm">/* not a multiple of the process count */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">block</span><span class="p">(</span><span class="n">m</span><span class="p">,</span><span class="w"> </span><span class="n">rank</span><span class="p">,</span><span class="w"> </span><span class="n">size</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">lo</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">hi</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="n">nloc</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">hi</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">lo</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="o">*</span><span class="n">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">malloc</span><span class="p">(</span><span class="n">nloc</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="k">sizeof</span><span class="p">(</span><span class="kt">double</span><span class="p">));</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">nloc</span><span class="p">;</span><span class="w"> </span><span class="n">k</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w">                </span><span class="cm">/* element with GLOBAL index g = lo + k */</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">long</span><span class="w"> </span><span class="n">g</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">lo</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">k</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="n">a</span><span class="p">[</span><span class="n">k</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sin</span><span class="p">(</span><span class="mf">0.001</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">g</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">exp</span><span class="p">(</span><span class="mf">-1e-6</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">g</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">stats</span><span class="p">[</span><span class="mi">3</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="n">INFINITY</span><span class="p">,</span><span class="w"> </span><span class="o">-</span><span class="n">INFINITY</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">};</span><span class="w">      </span><span class="cm">/* local min, max, sum (correct even if nloc = 0) */</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">nloc</span><span class="p">;</span><span class="w"> </span><span class="n">k</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">a</span><span class="p">[</span><span class="n">k</span><span class="p">]</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">stats</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span><span class="w"> </span><span class="n">stats</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">a</span><span class="p">[</span><span class="n">k</span><span class="p">];</span>
+</span><span class="ln"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">a</span><span class="p">[</span><span class="n">k</span><span class="p">]</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">stats</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span><span class="w"> </span><span class="n">stats</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">a</span><span class="p">[</span><span class="n">k</span><span class="p">];</span>
+</span><span class="ln"><span class="w">        </span><span class="n">stats</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">a</span><span class="p">[</span><span class="n">k</span><span class="p">];</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">rank</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="n">MPI_Send</span><span class="p">(</span><span class="n">stats</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_DOUBLE</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_COMM_WORLD</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">src</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="n">src</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">size</span><span class="p">;</span><span class="w"> </span><span class="n">src</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">            </span><span class="kt">double</span><span class="w"> </span><span class="n">s</span><span class="p">[</span><span class="mi">3</span><span class="p">];</span>
+</span><span class="ln"><span class="w">            </span><span class="n">MPI_Recv</span><span class="p">(</span><span class="n">s</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_DOUBLE</span><span class="p">,</span><span class="w"> </span><span class="n">src</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_COMM_WORLD</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_STATUS_IGNORE</span><span class="p">);</span>
+</span><span class="ln"><span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">s</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">stats</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span><span class="w"> </span><span class="n">stats</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">s</span><span class="p">[</span><span class="mi">0</span><span class="p">];</span>
+</span><span class="ln"><span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">s</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">stats</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span><span class="w"> </span><span class="n">stats</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">s</span><span class="p">[</span><span class="mi">1</span><span class="p">];</span>
+</span><span class="ln"><span class="w">            </span><span class="n">stats</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">s</span><span class="p">[</span><span class="mi">2</span><span class="p">];</span>
+</span><span class="ln"><span class="w">        </span><span class="p">}</span>
+</span><span class="ln"><span class="w">        </span><span class="n">printf</span><span class="p">(</span><span class="s">"array of %ld elements on %d processes (%ld to %ld per process)</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">m</span><span class="p">,</span><span class="w"> </span><span class="n">size</span><span class="p">,</span><span class="w"> </span><span class="n">m</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">size</span><span class="p">,</span><span class="w"> </span><span class="n">m</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">size</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="n">printf</span><span class="p">(</span><span class="s">"min %.9f  max %.9f  mean %.9f</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">stats</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="n">stats</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span><span class="w"> </span><span class="n">stats</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">m</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="n">free</span><span class="p">(</span><span class="n">a</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Finalize</span><span class="p">();</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>// mpirun -np 4
+#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+#include &lt;math.h&gt;
+#include &lt;mpi.h&gt;
+
+/* the block of [0, n) owned by `rank` (the first n % size ranks get one extra element) */
+static void block(long n, int rank, int size, long *lo, long *hi) {
+    long q = n / size, r = n % size;
+    *lo = rank * q + (rank &lt; r ? rank : r);
+    *hi = *lo + q + (rank &lt; r ? 1 : 0);
+}
+
+int main(int argc, char **argv) {
+    MPI_Init(&amp;argc, &amp;argv);
+    int rank, size;
+    MPI_Comm_rank(MPI_COMM_WORLD, &amp;rank);
+    MPI_Comm_size(MPI_COMM_WORLD, &amp;size);
+
+    /* ---- part 1: pi = integral of 4/(1+x^2) over [0,1], midpoint rule, n intervals ---- */
+    const long n = 50000000;
+    long lo, hi;
+    block(n, rank, size, &amp;lo, &amp;hi);
+    MPI_Barrier(MPI_COMM_WORLD);                     /* start the clocks together */
+    double t0 = MPI_Wtime(), h = 1.0 / n, part = 0;
+    for (long i = lo; i &lt; hi; i++) {
+        double x = (i + 0.5) * h;
+        part += 4.0 / (1.0 + x * x);
+    }
+    part *= h;
+    double mytime = MPI_Wtime() - t0;
+
+    /* every rank sends {its partial sum, its interval count, its time} to rank 0 */
+    double info[3] = {part, (double)(hi - lo), mytime};
+    if (rank != 0) {
+        MPI_Send(info, 3, MPI_DOUBLE, 0, 1, MPI_COMM_WORLD);
+    } else {
+        double pi = part, tmax = mytime;
+        printf(&quot;rank  0: %9.0f intervals in %.3f s\n&quot;, info[1], info[2]);
+        for (int src = 1; src &lt; size; src++) {
+            double other[3];
+            MPI_Recv(other, 3, MPI_DOUBLE, src, 1, MPI_COMM_WORLD, MPI_STATUS_IGNORE);
+            pi += other[0];                           /* always added in rank order: deterministic */
+            if (other[2] &gt; tmax) tmax = other[2];
+            printf(&quot;rank %2d: %9.0f intervals in %.3f s\n&quot;, src, other[1], other[2]);
+        }
+        printf(&quot;pi = %.15f  error %.2e  (slowest rank %.3f s)\n\n&quot;, pi, pi - M_PI, tmax);
+    }
+
+    /* ---- part 2: a distributed array; global min, max and mean with point-to-point only ---- */
+    const long m = 1000003;                          /* not a multiple of the process count */
+    block(m, rank, size, &amp;lo, &amp;hi);
+    long nloc = hi - lo;
+    double *a = malloc(nloc * sizeof(double));
+    for (long k = 0; k &lt; nloc; k++) {                /* element with GLOBAL index g = lo + k */
+        long g = lo + k;
+        a[k] = sin(0.001 * g) * exp(-1e-6 * g);
+    }
+    double stats[3] = {INFINITY, -INFINITY, 0};      /* local min, max, sum (correct even if nloc = 0) */
+    for (long k = 0; k &lt; nloc; k++) {
+        if (a[k] &lt; stats[0]) stats[0] = a[k];
+        if (a[k] &gt; stats[1]) stats[1] = a[k];
+        stats[2] += a[k];
+    }
+    if (rank != 0) {
+        MPI_Send(stats, 3, MPI_DOUBLE, 0, 2, MPI_COMM_WORLD);
+    } else {
+        for (int src = 1; src &lt; size; src++) {
+            double s[3];
+            MPI_Recv(s, 3, MPI_DOUBLE, src, 2, MPI_COMM_WORLD, MPI_STATUS_IGNORE);
+            if (s[0] &lt; stats[0]) stats[0] = s[0];
+            if (s[1] &gt; stats[1]) stats[1] = s[1];
+            stats[2] += s[2];
+        }
+        printf(&quot;array of %ld elements on %d processes (%ld to %ld per process)\n&quot;, m, size, m / size, m / size + 1);
+        printf(&quot;min %.9f  max %.9f  mean %.9f\n&quot;, stats[0], stats[1], stats[2] / m);
+    }
+    free(a);
+    MPI_Finalize();
+    return 0;
+}</textarea></div>
+<ul>
+<li><strong>L1</strong> Run with 4 processes.</li>
+<li><strong>L8–L12</strong> The block distribution: rank p gets q or q + 1 elements; its first global index is p·q + min(p, r).</li>
+<li><strong>L15–L18</strong> Initialise MPI and get this process's rank and the number of processes.</li>
+<li><strong>L21–L23</strong> Each process's share of the n intervals.</li>
+<li><strong>L24–L31</strong> Synchronise, then integrate this process's intervals with the midpoint rule and time the work.</li>
+<li><strong>L34–L36</strong> Non-root processes send their three numbers in one message with tag 1.</li>
+<li><strong>L37–L48</strong> Rank 0 starts from its own partial result, receives from each other rank in rank order, adds the partial sums, tracks the slowest time and prints a line per rank, then the result.</li>
+<li><strong>L51–L58</strong> Phase 2: block-distribute m elements; each process allocates only its own part and fills it from the global index <code>g = lo + k</code>, so the array's contents don't depend on the number of processes.</li>
+<li><strong>L59–L64</strong> Local minimum, maximum and sum (±∞ as starting values).</li>
+<li><strong>L65–L77</strong> The same gathering pattern with tag 2, combining minima, maxima and sums; rank 0 prints the global results.</li>
+<li><strong>L78–L80</strong> Free and finalise.</li>
+</ul>
+<p>Output on the course's runner (4 processes):</p>
+<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">@@OUT14@@
+</span></code></pre><textarea class="raw" hidden>@@OUT14@@</textarea></div>
+<p>@@INTERP14@@</p></div></details>
+  <div class="module-done"><button class="btn" id="mark-done" data-mod="14-mpi-fundamentals">Mark module as completed ✓</button></div>
+  <nav class="prevnext"><a class="prev" href="13-omp-debug-tune.html">← 13. OpenMP IX: Debugging, Correctness Tools and Performance Tuning</a><a class="next" href="../progress.html">See your progress →</a></nav>
+</article></main>
+</div>
+<div id="toast" class="toast" hidden></div>
+<script src="../assets/search-index.js?v=21ee397f27" defer></script>
+<script src="../assets/memviz.js?v=21ee397f27" defer></script>
+<script src="../assets/widgets.js?v=21ee397f27" defer></script>
+<script src="../assets/app.js?v=21ee397f27" defer></script>
+</body>
+</html>
