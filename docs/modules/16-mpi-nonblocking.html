@@ -7,8 +7,8 @@
 <meta name="description" content="Learn parallel programming with OpenMP and MPI, from your first parallel loop to hybrid codes that scale on supercomputers: shared and distributed memory, performance, parallel algorithms and real scientific applications">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23b4412f'/><text x='50' y='68' text-anchor='middle' fill='white' font-family='monospace' font-weight='bold' font-size='40'>HPC</text></svg>">
 <script>try{var t=localStorage.getItem('hpc-theme');if(t)document.documentElement.dataset.theme=t;else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark';}catch(e){}</script>
-<link rel="stylesheet" href="../assets/style.css?v=26971ec492">
-<link rel="stylesheet" href="../assets/pygments.css?v=26971ec492">
+<link rel="stylesheet" href="../assets/style.css?v=7bf90f2eb0">
+<link rel="stylesheet" href="../assets/pygments.css?v=7bf90f2eb0">
 
 </head>
 <body data-page="module" data-root="../">
@@ -1185,17 +1185,24 @@ int main(int argc, char **argv) {
 <li><strong>L98–L109</strong> Run each version from the same initial state, timing it between a barrier and the end; the time reported is that of the slowest process (<code>MPI_MAX</code>), because a parallel step is as slow as its slowest participant. The last number is the time per point-update per process: comparable between runs with different process counts.</li>
 </ul>
 <p><strong>Output on the course runner</strong></p>
-<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">@@OUT16@@
-</span></code></pre><textarea class="raw" hidden>@@OUT16@@</textarea></div>
-<p>@@INTERP16@@</p></div></details>
+<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">blocking Sendrecv      checksum 1333328.000000000   0.235 s  (3.13 ns per point-update)
+</span><span class="ln">nonblocking + overlap  checksum 1333328.000000000   0.301 s  (4.01 ns per point-update)
+</span><span class="ln">persistent + overlap   checksum 1333328.000000000   0.973 s  (12.97 ns per point-update)
+</span></code></pre><textarea class="raw" hidden>blocking Sendrecv      checksum 1333328.000000000   0.235 s  (3.13 ns per point-update)
+nonblocking + overlap  checksum 1333328.000000000   0.301 s  (4.01 ns per point-update)
+persistent + overlap   checksum 1333328.000000000   0.973 s  (12.97 ns per point-update)</textarea></div>
+<p><strong>Correctness.</strong> The three checksums are identical to the last digit, and they stay the same with <code>// mpirun -np 1</code>, <code>2</code> or <code>3</code> (try it): all three exchanges deliver exactly the same ghost values at every step, and the decomposition doesn't change the arithmetic of any point. Because the update of each point reads the same three values in the same order in every version, the results agree <strong>bit for bit</strong>, not just approximately.</p>
+<p><strong>Timing: why there is no gain here, and why the runner's numbers jump around.</strong> Each process updates 250 000 points per step, about 0.2–0.5 ms of work, and exchanges two 8-byte messages, a few microseconds even in the slowest MPI. Communication is around 1 % of a step, so overlap can save at most 1 %: far below the noise. The runner's numbers (the third version appearing four times slower) are noise of a different kind: the runner gives the 4 processes much less than 4 cores, so the operating system time-slices them, and a process that's waiting in <code>MPI_Waitall</code> busy-polls and takes CPU time from the processes that are computing. Whichever version happens to run during a busy period looks slow.</p>
+<p>On the dedicated 2-core test machine (still 4 processes on 2 cores, so also oversubscribed), the three versions take 0.275, 0.211 and 0.170 s with the course's MPI, and 0.149, 0.141 and 0.153 s with Open MPI: the same within the run-to-run variation. With 2 processes on 2 cores, Open MPI gives 0.141 / 0.139 / 0.128 s, i.e. 0.85–0.94 ns per point-update per core, which is close to the memory-bandwidth limit of this loop (24 bytes moved per update).</p>
+<p><strong>When would the versions differ?</strong> When communication is a significant part of a step: small subdomains (strong scaling to many processes), multi-dimensional decompositions with large faces, or a slow network. Then overlap can hide up to min(T_comp, T_comm), and persistent requests save the per-message setup cost, which matters when a step sends many small messages. The second challenge question works through such an estimate. The lesson of this project is the method: three versions that must agree exactly, a checksum that is independent of the decomposition, and timings interpreted against an estimate of T_comp and T_comm, not taken at face value.</p></div></details>
   <div class="module-done"><button class="btn" id="mark-done" data-mod="16-mpi-nonblocking">Mark module as completed ✓</button></div>
   <nav class="prevnext"><a class="prev" href="15-mpi-p2p.html">← 15. MPI II: Point-to-Point Communication in Depth</a><a class="next" href="../progress.html">See your progress →</a></nav>
 </article></main>
 </div>
 <div id="toast" class="toast" hidden></div>
-<script src="../assets/search-index.js?v=26971ec492" defer></script>
-<script src="../assets/memviz.js?v=26971ec492" defer></script>
-<script src="../assets/widgets.js?v=26971ec492" defer></script>
-<script src="../assets/app.js?v=26971ec492" defer></script>
+<script src="../assets/search-index.js?v=7bf90f2eb0" defer></script>
+<script src="../assets/memviz.js?v=7bf90f2eb0" defer></script>
+<script src="../assets/widgets.js?v=7bf90f2eb0" defer></script>
+<script src="../assets/app.js?v=7bf90f2eb0" defer></script>
 </body>
 </html>
