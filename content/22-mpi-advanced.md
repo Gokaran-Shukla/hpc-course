@@ -1,7 +1,7 @@
 ---
 title: "MPI IX: Threads, Errors, Tools and the Rest of the Standard"
 part: Part III · Distributed-Memory Programming with MPI
-focus: ★★☆ Important
+focus: ★★ Important
 time: 10 h
 summary: The parts of MPI that make programs robust, debuggable and portable. Thread support levels (MPI_Init_thread, SINGLE, FUNNELED, SERIALIZED, MULTIPLE), what each allows, MPI_Query_thread and the rules for multithreaded MPI (matched probe, per-thread communicators); error handling (MPI_ERRORS_ARE_FATAL, MPI_ERRORS_RETURN, MPI_ERRORS_ABORT, custom handlers, error codes and classes, user-defined error classes and strings) and fault tolerance; the PMPI profiling interface and how profilers wrap MPI; the MPI_T tool interface (control and performance variables); info objects and MPI-4 assertions; versions, MPI_Get_library_version and feature tests; dynamic processes (spawn, connect/accept); language bindings (mpi_f08, mpi4py, C++); large counts; launching, debugging and correctness checking of MPI programs (debuggers, MUST, valgrind, sanitizers); a checklist of common MPI bugs. Project - a self-made MPI profiler that wraps MPI calls, measures calls, bytes and time per function, and reports per-rank MPI time for an application with a load imbalance.
 ---

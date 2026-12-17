@@ -1,7 +1,7 @@
 ---
 title: "MPI V: Derived Datatypes"
 part: Part III · Distributed-Memory Programming with MPI
-focus: ★★☆ Important
+focus: ★★ Important
 time: 10 h
 summary: Sending data that isn't one contiguous array of one basic type. Type maps, type signatures, size, extent, lower and upper bounds; the constructors - contiguous, vector and hvector (matrix columns, strided data), indexed, hindexed and indexed_block (irregular selections), struct (C structs, with MPI_Get_address and offsetof), subarray (blocks of multi-dimensional arrays, ghost layers) and darray; committing and freeing; the type-matching rules and how a send type and a receive type may differ (a transpose for free); extents and MPI_Type_create_resized for scattering columns and arrays of structs; MPI_Pack and MPI_Unpack; true extent; performance of datatypes versus manual packing; large counts. Project - a 2-D Jacobi solver on a process grid whose column halos are exchanged with a vector datatype, compared with manual packing.
 ---
