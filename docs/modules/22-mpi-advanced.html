@@ -7,8 +7,8 @@
 <meta name="description" content="Learn parallel programming with OpenMP and MPI, from your first parallel loop to hybrid codes that scale on supercomputers: shared and distributed memory, performance, parallel algorithms and real scientific applications">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23b4412f'/><text x='50' y='68' text-anchor='middle' fill='white' font-family='monospace' font-weight='bold' font-size='40'>HPC</text></svg>">
 <script>try{var t=localStorage.getItem('hpc-theme');if(t)document.documentElement.dataset.theme=t;else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark';}catch(e){}</script>
-<link rel="stylesheet" href="../assets/style.css?v=2231429ee3">
-<link rel="stylesheet" href="../assets/pygments.css?v=2231429ee3">
+<link rel="stylesheet" href="../assets/style.css?v=85b85f03d9">
+<link rel="stylesheet" href="../assets/pygments.css?v=85b85f03d9">
 
 </head>
 <body data-page="module" data-root="../">
@@ -958,17 +958,37 @@ int main(int argc, char **argv) {
 <li><strong>L137–L138</strong> A barrier, then the report.</li>
 </ul>
 <p><strong>Output on the course runner</strong></p>
-<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">@@OUT22@@
-</span></code></pre><textarea class="raw" hidden>@@OUT22@@</textarea></div>
-<p>@@INTERP22@@</p></div></details>
+<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">residual after 400 steps: 1.575845e-01; first values: 0.001000 -0.931538 -0.851359 0.043179
+</span><span class="ln">
+</span><span class="ln">call              calls    MB sent     min s     avg s     max s
+</span><span class="ln">MPI_Send              3       0.00    0.0000    0.0000    0.0000
+</span><span class="ln">MPI_Recv              3       0.00    0.0000    0.0000    0.0001
+</span><span class="ln">MPI_Sendrecv       3200       0.02    0.9454    1.0963    1.1994
+</span><span class="ln">MPI_Allreduce       160       0.00    0.0173    0.0495    0.0899
+</span><span class="ln">MPI_Bcast             4       0.00    0.0000    0.0002    0.0009
+</span><span class="ln">MPI_Barrier           4       0.00    0.0000    0.0004    0.0011
+</span><span class="ln">time in MPI per rank: 65% 82% 81% 80%  (wall time 1.492 s on rank 0)
+</span></code></pre><textarea class="raw" hidden>residual after 400 steps: 1.575845e-01; first values: 0.001000 -0.931538 -0.851359 0.043179
+
+call              calls    MB sent     min s     avg s     max s
+MPI_Send              3       0.00    0.0000    0.0000    0.0000
+MPI_Recv              3       0.00    0.0000    0.0000    0.0001
+MPI_Sendrecv       3200       0.02    0.9454    1.0963    1.1994
+MPI_Allreduce       160       0.00    0.0173    0.0495    0.0899
+MPI_Bcast             4       0.00    0.0000    0.0002    0.0009
+MPI_Barrier           4       0.00    0.0000    0.0004    0.0011
+time in MPI per rank: 65% 82% 81% 80%  (wall time 1.492 s on rank 0)</textarea></div>
+<p><strong>Reading the table.</strong> The application made exactly the calls we expect: 4 processes × 800 <code>MPI_Sendrecv</code> = 3200, 4 × 40 <code>MPI_Allreduce</code> = 160, one broadcast and one barrier per process, and 3 sends and 3 receives for the final values. The bytes are tiny (16 kB of halo data in total): this program is not limited by bandwidth. Yet the processes spend most of their time in MPI.</p>
+<p><strong>Waiting, not communicating.</strong> The halo messages are 8 bytes each; transferring them takes microseconds. The time attributed to <code>MPI_Sendrecv</code> is time spent <strong>waiting</strong> for a neighbour that hasn't reached its matching call yet. Rank 0, with 50 % more points, is the slowest process and spends the <strong>least</strong> time in MPI (65 %): it is the one the others wait for. With one core per process, the other ranks would spend about a third of their time waiting (1 − 1/1.5), and that is what a run with 2 processes on the dedicated 2-core machine shows: rank 0 spends 2 % of its time in MPI and rank 1 28 %. On the runner (and with 4 processes on 2 cores on the test machine: 35 %, 68 %, 66 %, 62 %), oversubscription adds more waiting on top, because a process that is descheduled also delays its neighbours.</p>
+<p><strong>The lesson.</strong> A profile that shows a lot of time in MPI does not mean the communication is slow. Look at the spread between ranks: a large min–max spread in the time per call, with the most-loaded rank showing the least MPI time, is the signature of load imbalance. The cure is to balance the work (Module 25), not to tune MPI. Tools like mpiP report this spread by default for exactly this reason, and Scalasca identifies the waiting explicitly ("late sender", "wait at collective").</p></div></details>
   <div class="module-done"><button class="btn" id="mark-done" data-mod="22-mpi-advanced">Mark module as completed ✓</button></div>
   <nav class="prevnext"><a class="prev" href="21-mpi-io.html">← 21. MPI VIII: Parallel I/O with MPI-IO</a><a class="next" href="../progress.html">See your progress →</a></nav>
 </article></main>
 </div>
 <div id="toast" class="toast" hidden></div>
-<script src="../assets/search-index.js?v=2231429ee3" defer></script>
-<script src="../assets/memviz.js?v=2231429ee3" defer></script>
-<script src="../assets/widgets.js?v=2231429ee3" defer></script>
-<script src="../assets/app.js?v=2231429ee3" defer></script>
+<script src="../assets/search-index.js?v=85b85f03d9" defer></script>
+<script src="../assets/memviz.js?v=85b85f03d9" defer></script>
+<script src="../assets/widgets.js?v=85b85f03d9" defer></script>
+<script src="../assets/app.js?v=85b85f03d9" defer></script>
 </body>
 </html>

@@ -675,8 +675,21 @@ int main(int argc, char **argv) {
 **Output on the course runner**
 
 ```text
-@@OUT22@@
+residual after 400 steps: 1.575845e-01; first values: 0.001000 -0.931538 -0.851359 0.043179
+
+call              calls    MB sent     min s     avg s     max s
+MPI_Send              3       0.00    0.0000    0.0000    0.0000
+MPI_Recv              3       0.00    0.0000    0.0000    0.0001
+MPI_Sendrecv       3200       0.02    0.9454    1.0963    1.1994
+MPI_Allreduce       160       0.00    0.0173    0.0495    0.0899
+MPI_Bcast             4       0.00    0.0000    0.0002    0.0009
+MPI_Barrier           4       0.00    0.0000    0.0004    0.0011
+time in MPI per rank: 65% 82% 81% 80%  (wall time 1.492 s on rank 0)
 ```
 
-@@INTERP22@@
+**Reading the table.** The application made exactly the calls we expect: 4 processes × 800 `MPI_Sendrecv` = 3200, 4 × 40 `MPI_Allreduce` = 160, one broadcast and one barrier per process, and 3 sends and 3 receives for the final values. The bytes are tiny (16 kB of halo data in total): this program is not limited by bandwidth. Yet the processes spend most of their time in MPI.
+
+**Waiting, not communicating.** The halo messages are 8 bytes each; transferring them takes microseconds. The time attributed to `MPI_Sendrecv` is time spent **waiting** for a neighbour that hasn't reached its matching call yet. Rank 0, with 50 % more points, is the slowest process and spends the **least** time in MPI (65 %): it is the one the others wait for. With one core per process, the other ranks would spend about a third of their time waiting (1 − 1/1.5), and that is what a run with 2 processes on the dedicated 2-core machine shows: rank 0 spends 2 % of its time in MPI and rank 1 28 %. On the runner (and with 4 processes on 2 cores on the test machine: 35 %, 68 %, 66 %, 62 %), oversubscription adds more waiting on top, because a process that is descheduled also delays its neighbours.
+
+**The lesson.** A profile that shows a lot of time in MPI does not mean the communication is slow. Look at the spread between ranks: a large min–max spread in the time per call, with the most-loaded rank showing the least MPI time, is the signature of load imbalance. The cure is to balance the work (Module 25), not to tune MPI. Tools like mpiP report this spread by default for exactly this reason, and Scalasca identifies the waiting explicitly ("late sender", "wait at collective").
 :::

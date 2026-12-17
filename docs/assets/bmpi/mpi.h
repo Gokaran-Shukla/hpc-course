@@ -1297,7 +1297,7 @@ BF int MPI_Comm_set_errhandler(MPI_Comm comm, MPI_Errhandler eh) {
     c->eh = eh;
     return MPI_SUCCESS;
 }
-BF int MPI_Comm_get_errhandler(MPI_Comm comm, MPI_Errhandler *eh) {
+BF int MPI_Comm_get_errhandler(MPI_Comm comm, MPI_Errhandler *eh) { *eh = MPI_ERRHANDLER_NULL;
     BCOMM(c, comm);
     *eh = c->eh;
     return MPI_SUCCESS;
@@ -3869,7 +3869,7 @@ BF int MPI_Win_get_name(MPI_Win win, char *name, int *len) {
     BWIN(w, win); snprintf(name, MPI_MAX_OBJECT_NAME, "%s", w->name); *len = (int)strlen(name); return 0;
 }
 BF int MPI_Win_set_errhandler(MPI_Win win, MPI_Errhandler eh) { BWIN(w, win); w->eh = eh; bmpi_c(w->comm)->eh = eh; return 0; }
-BF int MPI_Win_get_errhandler(MPI_Win win, MPI_Errhandler *eh) { BWIN(w, win); *eh = w->eh; return 0; }
+BF int MPI_Win_get_errhandler(MPI_Win win, MPI_Errhandler *eh) { *eh = MPI_ERRHANDLER_NULL; BWIN(w, win); *eh = w->eh; return 0; }
 BF int MPI_Win_create_errhandler(MPI_Win_errhandler_function *fn, MPI_Errhandler *eh) {
     return MPI_Comm_create_errhandler((MPI_Comm_errhandler_function *)fn, eh);
 }
@@ -4198,7 +4198,7 @@ BF int MPI_File_set_errhandler(MPI_File fh, MPI_Errhandler eh) {
     f->eh = eh;
     return 0;
 }
-BF int MPI_File_get_errhandler(MPI_File fh, MPI_Errhandler *eh) {
+BF int MPI_File_get_errhandler(MPI_File fh, MPI_Errhandler *eh) { *eh = MPI_ERRHANDLER_NULL;
     if (fh == MPI_FILE_NULL) { *eh = b_file_default_eh; return 0; }
     BFILE(f, fh);
     *eh = f->eh;
