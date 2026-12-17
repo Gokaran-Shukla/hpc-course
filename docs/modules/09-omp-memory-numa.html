@@ -7,8 +7,8 @@
 <meta name="description" content="Learn parallel programming with OpenMP and MPI, from your first parallel loop to hybrid codes that scale on supercomputers: shared and distributed memory, performance, parallel algorithms and real scientific applications">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23b4412f'/><text x='50' y='68' text-anchor='middle' fill='white' font-family='monospace' font-weight='bold' font-size='40'>HPC</text></svg>">
 <script>try{var t=localStorage.getItem('hpc-theme');if(t)document.documentElement.dataset.theme=t;else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark';}catch(e){}</script>
-<link rel="stylesheet" href="../assets/style.css?v=841626109e">
-<link rel="stylesheet" href="../assets/pygments.css?v=841626109e">
+<link rel="stylesheet" href="../assets/style.css?v=327822b9b8">
+<link rel="stylesheet" href="../assets/pygments.css?v=327822b9b8">
 
 </head>
 <body data-page="module" data-root="../">
@@ -723,7 +723,7 @@ int main(void) {
 2. transpose                naive:    6.9 ms   blocked 32x32:    4.4 ms   (correct)
 3. 2 threads x 20000000 increments   same cache line:   90.0 ms   padded:   59.1 ms   local:   25.1 ms
 4. total mass of 1048576 particles   array of structs:   6.28 ms   struct of arrays:   1.37 ms</textarea></div>
-<p>On a dedicated 2-core machine (an AMD EPYC core, 32 KiB L1 and 512 KiB L2 per core):</p>
+<p>On a dedicated 2-core cloud machine (Intel Xeon at 2.1 GHz, 48 KiB L1 and 2 MiB L2 per core):</p>
 <div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">1. sum of a 1024x1024 matrix   along rows:    0.7 ms   along columns:    9.3 ms
 </span><span class="ln">2. transpose                naive:   11.6 ms   blocked 32x32:    4.2 ms   (correct)
 </span><span class="ln">3. 2 threads x 20000000 increments   same cache line:   44.7 ms   padded:    6.4 ms   local:    5.8 ms
@@ -744,9 +744,9 @@ int main(void) {
 </article></main>
 </div>
 <div id="toast" class="toast" hidden></div>
-<script src="../assets/search-index.js?v=841626109e" defer></script>
-<script src="../assets/memviz.js?v=841626109e" defer></script>
-<script src="../assets/widgets.js?v=841626109e" defer></script>
-<script src="../assets/app.js?v=841626109e" defer></script>
+<script src="../assets/search-index.js?v=327822b9b8" defer></script>
+<script src="../assets/memviz.js?v=327822b9b8" defer></script>
+<script src="../assets/widgets.js?v=327822b9b8" defer></script>
+<script src="../assets/app.js?v=327822b9b8" defer></script>
 </body>
 </html>
