@@ -7,8 +7,8 @@
 <meta name="description" content="Learn parallel programming with OpenMP and MPI, from your first parallel loop to hybrid codes that scale on supercomputers: shared and distributed memory, performance, parallel algorithms and real scientific applications">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23b4412f'/><text x='50' y='68' text-anchor='middle' fill='white' font-family='monospace' font-weight='bold' font-size='40'>HPC</text></svg>">
 <script>try{var t=localStorage.getItem('hpc-theme');if(t)document.documentElement.dataset.theme=t;else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark';}catch(e){}</script>
-<link rel="stylesheet" href="../assets/style.css?v=bdddab27bc">
-<link rel="stylesheet" href="../assets/pygments.css?v=bdddab27bc">
+<link rel="stylesheet" href="../assets/style.css?v=819f1f9523">
+<link rel="stylesheet" href="../assets/pygments.css?v=819f1f9523">
 
 </head>
 <body data-page="module" data-root="../">
@@ -790,17 +790,32 @@ int main(void) {
 <li><strong>L59–L64</strong> The transfer volume implied by each version and the time those transfers alone would take over a 25 GB/s PCIe link.</li>
 </ul>
 <p>Output on the course's runner:</p>
-<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">@@OUT12@@
-</span></code></pre><textarea class="raw" hidden>@@OUT12@@</textarea></div>
-<p>@@INTERP12@@</p></div></details>
+<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">devices available: 0; target regions run on the HOST (fallback)
+</span><span class="ln">
+</span><span class="ln">version 1 (map every iteration): 0.226 s,  1677.7 MB host&lt;-&gt;device, u(8, N/2) = 0.424324
+</span><span class="ln">version 2 (target data region):  0.793 s,     8.4 MB host&lt;-&gt;device, u(8, N/2) = 0.424324
+</span><span class="ln">last max change 1.21e-03
+</span><span class="ln">
+</span><span class="ln">at 25 GB/s (PCIe 4.0 x16) the transfers alone would take 0.067 s vs 0.0003 s
+</span></code></pre><textarea class="raw" hidden>devices available: 0; target regions run on the HOST (fallback)
+
+version 1 (map every iteration): 0.226 s,  1677.7 MB host&lt;-&gt;device, u(8, N/2) = 0.424324
+version 2 (target data region):  0.793 s,     8.4 MB host&lt;-&gt;device, u(8, N/2) = 0.424324
+last max change 1.21e-03
+
+at 25 GB/s (PCIe 4.0 x16) the transfers alone would take 0.067 s vs 0.0003 s</textarea></div>
+<p><strong>What ran where</strong>: the runner has no GPU, so every target region ran on the host. Both versions computed exactly the same solution (u = 0.424324 at the check point), which confirms that the mapping logic is correct: version 2's pointer swaps inside the data region work because both arrays are mapped.</p>
+<p><strong>The times mean nothing here</strong>: on the host there is no separate memory, so maps copy nothing, and the two versions differ only by the runner's noise (0.23 s vs 0.79 s on this run; on another dedicated 2-core machine 0.37 s vs 0.35 s). That is exactly why <code>OMP_TARGET_OFFLOAD=MANDATORY</code> matters in practice: a code that silently falls back to the host still produces correct results.</p>
+<p><strong>The traffic is the real result.</strong> Version 1 moves 1678 MB across the host-device link (both 2 MiB arrays, in and out, 200 times); version 2 moves 8.4 MB (once in, once out). Over PCIe 4.0 that is 67 ms against 0.3 ms. On an H100, one sweep of this 512 × 512 grid reads and writes about 4 MB and takes a few microseconds, so 200 sweeps take about 1 ms of kernel time: version 1 would spend <strong>98% of its time copying</strong>, version 2 almost none. For a bigger grid the ratio stays the same: per sweep, version 1 copies 4× the data the kernel itself touches, at 1/100 of the device's memory bandwidth.</p>
+<p><strong>Next steps on a real system</strong>: compile with an offloading compiler (for example <code>nvc -mp=gpu</code> or <code>clang -fopenmp --offload-arch=…</code>), run with <code>OMP_TARGET_OFFLOAD=MANDATORY</code>, and profile (<code>nsys profile ./jacobi</code>) to see the memcpy and kernel timeline of both versions.</p></div></details>
   <div class="module-done"><button class="btn" id="mark-done" data-mod="12-omp-offload">Mark module as completed ✓</button></div>
   <nav class="prevnext"><a class="prev" href="11-omp-advanced.html">← 11. OpenMP VII: Advanced Features, Libraries and Portability</a><a class="next" href="../progress.html">See your progress →</a></nav>
 </article></main>
 </div>
 <div id="toast" class="toast" hidden></div>
-<script src="../assets/search-index.js?v=bdddab27bc" defer></script>
-<script src="../assets/memviz.js?v=bdddab27bc" defer></script>
-<script src="../assets/widgets.js?v=bdddab27bc" defer></script>
-<script src="../assets/app.js?v=bdddab27bc" defer></script>
+<script src="../assets/search-index.js?v=819f1f9523" defer></script>
+<script src="../assets/memviz.js?v=819f1f9523" defer></script>
+<script src="../assets/widgets.js?v=819f1f9523" defer></script>
+<script src="../assets/app.js?v=819f1f9523" defer></script>
 </body>
 </html>
