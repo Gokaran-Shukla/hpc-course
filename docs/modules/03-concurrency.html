@@ -7,8 +7,8 @@
 <meta name="description" content="Learn parallel programming with OpenMP and MPI, from your first parallel loop to hybrid codes that scale on supercomputers: shared and distributed memory, performance, parallel algorithms and real scientific applications">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23b4412f'/><text x='50' y='68' text-anchor='middle' fill='white' font-family='monospace' font-weight='bold' font-size='40'>HPC</text></svg>">
 <script>try{var t=localStorage.getItem('hpc-theme');if(t)document.documentElement.dataset.theme=t;else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark';}catch(e){}</script>
-<link rel="stylesheet" href="../assets/style.css?v=19157e7dfd">
-<link rel="stylesheet" href="../assets/pygments.css?v=19157e7dfd">
+<link rel="stylesheet" href="../assets/style.css?v=e6eb20c5c7">
+<link rel="stylesheet" href="../assets/pygments.css?v=e6eb20c5c7">
 
 </head>
 <body data-page="module" data-root="../">
@@ -569,7 +569,7 @@ int main(void) {
 }</textarea></div>
 <p><code>compare_exchange_weak</code> may fail spuriously (on some architectures), which is fine inside a loop. Data structures built only from atomics are <strong>lock-free</strong>: some thread always makes progress even if others are suspended. They are subtle (the <strong>ABA problem</strong>: a value changes from A to B and back to A, and a CAS wrongly succeeds), so in HPC code prefer the higher-level constructs of OpenMP and MPI.</p>
 <div class="quiz" data-qid="03-concurrency-q6" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>Four threads each perform <code>atomic_fetch_add(&amp;c, 1)</code> 10⁶ times on the same counter. Which statement is true?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="03-concurrency-q6"><span class="opt-text">The result may be less than 4·10⁶</span></label><label class="opt" data-correct="1"><input type="radio" name="03-concurrency-q6"><span class="opt-text">The result is exactly 4·10⁶, but the threads contend for the counter's cache line, so it is much slower than private counting</span></label><label class="opt" data-correct="0"><input type="radio" name="03-concurrency-q6"><span class="opt-text">Atomics are free, so it is as fast as one thread counting to 10⁶</span></label><label class="opt" data-correct="0"><input type="radio" name="03-concurrency-q6"><span class="opt-text">It deadlocks</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Atomic operations are correct, but they serialise on the cache line holding the counter.</p></div></div>
-<div class="exercise" data-eid="03-concurrency-ex2"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">An atomic counter</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p><code>increment</code> is called by four threads, 200 000 times each. The starter reads the counter and writes it back with separate atomic operations, so increments are lost. Make the increment atomic as a whole.</p></div><textarea class="ex-starter" hidden>#include &lt;stdatomic.h&gt;
+<div class="exercise" data-eid="03-concurrency-ex2"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">An atomic counter</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p><code>increment</code> is called by four threads, a million times each. The starter reads the counter and writes it back with separate atomic operations, so increments are lost. Make the increment atomic as a whole.</p></div><textarea class="ex-starter" hidden>#include &lt;stdatomic.h&gt;
 #include &lt;pthread.h&gt;
 atomic_long counter;
 
@@ -578,37 +578,37 @@ void increment(void) {
     atomic_store(&amp;counter, v + 1);
 }</textarea><textarea class="ex-tests" hidden>static void *body(void *arg) {
     (void)arg;
-    for (int i = 0; i &lt; 200000; i++) increment();
+    for (int i = 0; i &lt; 1000000; i++) increment();
     return NULL;
 }
 int main(void) {
     pthread_t t[4];
     for (int i = 0; i &lt; 4; i++) pthread_create(&amp;t[i], NULL, body, NULL);
     for (int i = 0; i &lt; 4; i++) pthread_join(t[i], NULL);
-    CHECK_INT(atomic_load(&amp;counter), 800000);
+    CHECK_INT(atomic_load(&amp;counter), 4000000);
     return CM_DONE();
-}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with gcc and run on Compiler Explorer (MPI tests run as several processes) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 1 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(atomic_load(&amp;counter), 800000);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="o">*</span><span class="nf">body</span><span class="p">(</span><span class="kt">void</span><span class="w"> </span><span class="o">*</span><span class="n">arg</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with gcc and run on Compiler Explorer (MPI tests run as several processes) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 1 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(atomic_load(&amp;counter), 4000000);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="o">*</span><span class="nf">body</span><span class="p">(</span><span class="kt">void</span><span class="w"> </span><span class="o">*</span><span class="n">arg</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
 </span><span class="ln"><span class="w">    </span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="n">arg</span><span class="p">;</span>
-</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">200000</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="n">increment</span><span class="p">();</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">1000000</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="n">increment</span><span class="p">();</span>
 </span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="nb">NULL</span><span class="p">;</span>
 </span><span class="ln"><span class="p">}</span>
 </span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
 </span><span class="ln"><span class="w">    </span><span class="n">pthread_t</span><span class="w"> </span><span class="n">t</span><span class="p">[</span><span class="mi">4</span><span class="p">];</span>
 </span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">4</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="n">pthread_create</span><span class="p">(</span><span class="o">&amp;</span><span class="n">t</span><span class="p">[</span><span class="n">i</span><span class="p">],</span><span class="w"> </span><span class="nb">NULL</span><span class="p">,</span><span class="w"> </span><span class="n">body</span><span class="p">,</span><span class="w"> </span><span class="nb">NULL</span><span class="p">);</span>
 </span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">4</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="n">pthread_join</span><span class="p">(</span><span class="n">t</span><span class="p">[</span><span class="n">i</span><span class="p">],</span><span class="w"> </span><span class="nb">NULL</span><span class="p">);</span>
-</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">atomic_load</span><span class="p">(</span><span class="o">&amp;</span><span class="n">counter</span><span class="p">),</span><span class="w"> </span><span class="mi">800000</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">atomic_load</span><span class="p">(</span><span class="o">&amp;</span><span class="n">counter</span><span class="p">),</span><span class="w"> </span><span class="mi">4000000</span><span class="p">);</span>
 </span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
 </span><span class="ln"><span class="p">}</span>
 </span></code></pre><textarea class="raw" hidden>static void *body(void *arg) {
     (void)arg;
-    for (int i = 0; i &lt; 200000; i++) increment();
+    for (int i = 0; i &lt; 1000000; i++) increment();
     return NULL;
 }
 int main(void) {
     pthread_t t[4];
     for (int i = 0; i &lt; 4; i++) pthread_create(&amp;t[i], NULL, body, NULL);
     for (int i = 0; i &lt; 4; i++) pthread_join(t[i], NULL);
-    CHECK_INT(atomic_load(&amp;counter), 800000);
+    CHECK_INT(atomic_load(&amp;counter), 4000000);
     return CM_DONE();
 }</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdatomic.h&gt;</span>
 </span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;pthread.h&gt;</span>
@@ -1283,9 +1283,9 @@ int main(void) {
 </article></main>
 </div>
 <div id="toast" class="toast" hidden></div>
-<script src="../assets/search-index.js?v=19157e7dfd" defer></script>
-<script src="../assets/memviz.js?v=19157e7dfd" defer></script>
-<script src="../assets/widgets.js?v=19157e7dfd" defer></script>
-<script src="../assets/app.js?v=19157e7dfd" defer></script>
+<script src="../assets/search-index.js?v=e6eb20c5c7" defer></script>
+<script src="../assets/memviz.js?v=e6eb20c5c7" defer></script>
+<script src="../assets/widgets.js?v=e6eb20c5c7" defer></script>
+<script src="../assets/app.js?v=e6eb20c5c7" defer></script>
 </body>
 </html>
