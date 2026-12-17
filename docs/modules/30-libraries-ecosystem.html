@@ -7,8 +7,8 @@
 <meta name="description" content="Learn parallel programming with OpenMP and MPI, from your first parallel loop to hybrid codes that scale on supercomputers: shared and distributed memory, performance, parallel algorithms and real scientific applications">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23b4412f'/><text x='50' y='68' text-anchor='middle' fill='white' font-family='monospace' font-weight='bold' font-size='40'>HPC</text></svg>">
 <script>try{var t=localStorage.getItem('hpc-theme');if(t)document.documentElement.dataset.theme=t;else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark';}catch(e){}</script>
-<link rel="stylesheet" href="../assets/style.css?v=84e22a272e">
-<link rel="stylesheet" href="../assets/pygments.css?v=84e22a272e">
+<link rel="stylesheet" href="../assets/style.css?v=3632da9517">
+<link rel="stylesheet" href="../assets/pygments.css?v=3632da9517">
 
 </head>
 <body data-page="module" data-root="../">
@@ -687,17 +687,44 @@ int main(int argc, char **argv) {
 <li><strong>L98–L104</strong>: report, and destroy the vectors collectively.</li>
 </ul>
 <p><strong>Output on the course runner</strong></p>
-<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">@@OUT30@@
-</span></code></pre><textarea class="raw" hidden>@@OUT30@@</textarea></div>
-<p>@@INTERP30@@</p></div></details>
+<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">dvec_create with n = 3 on 4 processes: error 1 (too few elements, as expected)
+</span><span class="ln">
+</span><span class="ln">private (MPI_Comm_dup) communicator:
+</span><span class="ln">  library dot(x, shift(x)) = 333334000 (expected 333334000): correct
+</span><span class="ln">  application message on rank 1: correct
+</span><span class="ln">
+</span><span class="ln">shared (no dup) communicator:
+</span><span class="ln">  library dot(x, shift(x)) = 336369845 (expected 333334000): WRONG
+</span><span class="ln">  application message on rank 1: WRONG (it received library data)
+</span></code></pre><textarea class="raw" hidden>dvec_create with n = 3 on 4 processes: error 1 (too few elements, as expected)
+
+private (MPI_Comm_dup) communicator:
+  library dot(x, shift(x)) = 333334000 (expected 333334000): correct
+  application message on rank 1: correct
+
+shared (no dup) communicator:
+  library dot(x, shift(x)) = 336369845 (expected 333334000): WRONG
+  application message on rank 1: WRONG (it received library data)</textarea></div>
+<p><strong>Reading the results.</strong></p>
+<ul>
+<li><strong>Error handling.</strong> The impossible vector (3 elements for 4 processes) is rejected on every process with the library's error code, and the program carries on. Every process evaluates the same condition, so no process is left waiting in a collective that the others skipped.</li>
+<li><strong>With a private communicator</strong>, the library and the application share the same processes, the same tag 0 and a wildcard receive, and nothing goes wrong. The library's messages travel on the duplicate's context, and the application's wildcard receive on <code>MPI_COMM_WORLD</code> can't see them.</li>
+<li><strong>Without it</strong>, both go wrong at once, and silently:</li>
+<li>The application's pending wildcard receive on rank 1 was posted first, so it takes the library's message from rank 0. That message is element 250, the last one rank 0 owns.</li>
+<li>The library's receive then gets the application's 12345.</li>
+<li>The dot product is off by 251 · (12345 − 250) = 3 035 845.</li>
+</ul>
+<p>Nothing crashes, and no error is reported. In a real code, a corrupted value like this would propagate into the physics. With different timing or message sizes, the same mistake can become a deadlock or work correctly on most runs, which makes it very hard to debug.
+- <strong>Process counts.</strong> The result is the same under the course's MPI and under Open MPI, and with 2 processes. With 1 process the program only checks error handling and the library result: there is no rank 1 to send an application message to, so nothing can be stolen.
+- <strong>The general rule.</strong> Any code that may be called by someone else's code — a library, a solver module, a coupling layer — communicates only on a communicator it created itself. MPI's matching rules guarantee isolation only between different communicators: tags and wildcards don't provide it.</p></div></details>
   <div class="module-done"><button class="btn" id="mark-done" data-mod="30-libraries-ecosystem">Mark module as completed ✓</button></div>
   <nav class="prevnext"><a class="prev" href="29-particles-nbody-md.html">← 29. Particles, N-Body Methods and Molecular Dynamics</a><a class="next" href="../progress.html">See your progress →</a></nav>
 </article></main>
 </div>
 <div id="toast" class="toast" hidden></div>
-<script src="../assets/search-index.js?v=84e22a272e" defer></script>
-<script src="../assets/memviz.js?v=84e22a272e" defer></script>
-<script src="../assets/widgets.js?v=84e22a272e" defer></script>
-<script src="../assets/app.js?v=84e22a272e" defer></script>
+<script src="../assets/search-index.js?v=3632da9517" defer></script>
+<script src="../assets/memviz.js?v=3632da9517" defer></script>
+<script src="../assets/widgets.js?v=3632da9517" defer></script>
+<script src="../assets/app.js?v=3632da9517" defer></script>
 </body>
 </html>
