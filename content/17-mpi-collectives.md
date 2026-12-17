@@ -844,8 +844,21 @@ int main(int argc, char **argv) {
 **Output on the course runner**
 
 ```text
-@@OUT17@@
+iteration  0: 400000 labels changed, inertia 2.104200e+06
+iteration  1:  68070 labels changed, inertia 7.078146e+05
+iteration  2:  11084 labels changed, inertia 5.103942e+05
+iteration  6:      0 labels changed, inertia 5.050906e+05
+converged after 7 iterations in 0.035 s
+centre 0: ( 0.4963, -3.0013)  100163 points  [per rank: 24970 24944 25068 25181]
+centre 1: ( 2.9993,  2.5045)  100126 points  [per rank: 25411 24883 24710 25122]
+centre 2: ( 4.0067, -1.5010)   99785 points  [per rank: 24832 24877 25265 24811]
+centre 3: (-2.0014,  0.9985)   99926 points  [per rank: 24787 25296 24957 24886]
+farthest point: distance 3.8671, on rank 3
 ```
 
-@@INTERP17@@
+**The clustering.** The algorithm finds the four hidden centres, (0.5, −3), (3, 2.5), (4, −1.5) and (−2, 1), to within 0.01, which is what the noise allows with about 100 000 points per cluster. The inertia falls quickly in the first iterations and the labels stop changing after the 7th. (The centres are numbered in the order of the initial guesses, not of the hidden centres.)
+
+**Independence of the process count.** Run it with `// mpirun -np 1` and `-np 3`: the iteration counts, the changed-label counts, the inertia (to the printed 7 digits), the centres and the cluster sizes are the same; only the per-rank breakdown and the owner of the farthest point change (with one process, it's on rank 0; with three, on rank 2: the same point, in a different block). Exact agreement of the labels is not guaranteed in general: the allreduced sums can differ in the last bits for different P, and a point exactly halfway between two centres could flip. With 400 000 random points it doesn't happen here; Challenge question 3 is about making such results bit-reproducible.
+
+**Communication.** The program sends very little: one broadcast of 8 doubles, three allreduces of 12, 1 and 1 numbers per iteration (21 in total), one gather and one reduce. That is the typical shape of data-parallel algorithms whose data stays distributed: heavy local work, plus a few small, latency-bound collectives that every process needs. With α ≈ 1–2 µs per tree level, each allreduce costs a few microseconds even on hundreds of processes, while the assignment step costs about 30 ns per point (a few milliseconds per iteration with 100 000 points per process). The time (0.035 s on the runner, 0.016 s on the dedicated test machine with the course's MPI and 0.017 s with Open MPI) is almost entirely computation. The collectives would become significant only with very few points per process, and then merging the three allreduces into one (an extension) would cut their cost by a factor of three.
 :::
