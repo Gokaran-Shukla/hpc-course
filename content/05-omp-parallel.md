@@ -576,6 +576,62 @@ Which changes reduce OpenMP overhead in a time-stepping code that runs 10⁶ tim
 > Each region costs microseconds; with 3 × 10⁶ regions that's seconds of pure overhead, possibly more than the work.
 :::
 
+## Review quiz
+
+:::quiz single
+What happens at the end of a `#pragma omp parallel` block?
+- [ ] Nothing: threads continue independently
+- [x] An implicit barrier: every thread of the team waits until all have arrived, then only the primary thread continues
+- [ ] All threads are destroyed and must be re-created next time
+- [ ] The primary thread continues immediately, without waiting
+> The barrier can't be removed with `nowait` on a parallel construct (only on work-sharing constructs).
+:::
+
+:::quiz multi
+Which variables are shared by default in a parallel region?
+- [x] A local variable of `main` declared before the region and used inside it
+- [x] A global variable
+- [ ] A variable declared inside the region's block
+- [x] A `static` variable declared inside the region's block
+> Static storage duration means one copy for the whole program, even if declared inside the block.
+:::
+
+:::quiz single
+Which clause makes each thread start with a private copy of `x` holding the value `x` had before the region?
+- [ ] `private(x)`
+- [x] `firstprivate(x)`
+- [ ] `lastprivate(x)`
+- [ ] `shared(x)`
+> `private` copies are uninitialised; `lastprivate` concerns the value after a work-sharing loop.
+:::
+
+:::quiz multi
+What does `default(none)` do?
+- [x] Requires every variable from outside the region that is used inside to appear in a data-sharing clause
+- [x] Turns forgotten data-sharing decisions into compile-time errors
+- [ ] Makes all variables private
+- [ ] Prevents the use of global variables
+> Globals used inside also need a clause under default(none) (or a threadprivate declaration).
+:::
+
+:::quiz single
+With `OMP_NUM_THREADS=4,2` and nested parallel regions without num_threads clauses, how many threads run the inner regions in total (with nesting enabled)?
+- [ ] 4
+- [ ] 6
+- [x] 8
+- [ ] 2
+> The outer region gets 4 threads; each of them starts an inner team of 2: 4 × 2 = 8.
+:::
+
+:::quiz single
+A function contains `#pragma omp for` and is called from inside a parallel region with 4 threads. What happens?
+- [x] The loop iterations are divided among the 4 threads of the calling team (an orphaned work-sharing directive)
+- [ ] Each of the 4 threads executes all iterations
+- [ ] A compile error: `omp for` must be lexically inside `parallel`
+- [ ] A new team of 4 threads is created
+> Orphaned directives bind to the innermost enclosing parallel region at run time.
+:::
+
 ## Challenge questions
 
 1. **The disappearing update.** A student writes `double total = 0; #pragma omp parallel firstprivate(total) { total += compute(omp_get_thread_num()); } printf("%f", total);` and always gets 0. Explain and fix, in two ways.
