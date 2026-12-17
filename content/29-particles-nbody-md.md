@@ -583,6 +583,6 @@ relative energy change 2.6e-06
   | 1 | 0.36–0.47 s | 220–290 million |
   | 2 | 0.19–0.34 s | 310–550 million |
 
-  The force loop is compute-bound, about 20 flops per pair, so it scales almost perfectly once the machine is quiet. One evaluation is 1M interactions in a few ms, while the ring moves just 24 KB per shift.
+  The force loop is compute-bound, about 20 flops per pair, so it scales almost perfectly once the machine is quiet. One evaluation is 1M interactions in a few ms, while the ring moves only a few KB per shift (6–12 KB).
 - **Room for improvement.** About 300 million interactions per second per core is far from the hardware limit. A structure-of-arrays layout with `#pragma omp simd` and single-precision reciprocal square roots, the standard tricks, reaches several billion per core. Newton's third law (challenge 1) halves the arithmetic again. On a GPU, the same N² algorithm runs at hundreds of billions of interactions per second.
 :::
