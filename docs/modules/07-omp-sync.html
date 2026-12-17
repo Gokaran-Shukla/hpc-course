@@ -1,0 +1,1133 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpenMP III: Synchronisation, Reductions and the Memory Model · HPC Mastery</title>
+<meta name="description" content="Learn parallel programming with OpenMP and MPI, from your first parallel loop to hybrid codes that scale on supercomputers: shared and distributed memory, performance, parallel algorithms and real scientific applications">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23b4412f'/><text x='50' y='68' text-anchor='middle' fill='white' font-family='monospace' font-weight='bold' font-size='40'>HPC</text></svg>">
+<script>try{var t=localStorage.getItem('hpc-theme');if(t)document.documentElement.dataset.theme=t;else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark';}catch(e){}</script>
+<link rel="stylesheet" href="../assets/style.css?v=81e66a5b39">
+<link rel="stylesheet" href="../assets/pygments.css?v=81e66a5b39">
+
+</head>
+<body data-page="module" data-root="../">
+<div class="progress-bar" id="readbar"></div>
+<header class="topbar">
+  <button class="icon-btn" id="menu-btn" aria-label="Open navigation">☰</button>
+  <a class="brand" href="../index.html"><span class="logo">HPC</span> <span>HPC Mastery</span></a>
+  <div class="search-wrap">
+    <input id="search" type="search" placeholder="Search the course…  ( / )" autocomplete="off" aria-label="Search">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <nav class="top-links">
+    <a href="../playground.html">Playground</a>
+    <a href="../arena.html">Practice Arena</a>
+    <a href="../progress.html">Progress</a>
+  </nav>
+  <button class="icon-btn" id="theme-btn" aria-label="Toggle dark mode">◐</button>
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar"><div class="side-head">Course modules</div><ol class="modlist"><li class="side-part">Part I · Foundations of Parallel Computing</li><li class=""><a href="../modules/01-why-parallel.html" data-mod="01-why-parallel"><span class="mnum">1</span><span class="mtitle">Why Parallel Computing: From One Core to a Supercomputer</span><span class="mprog" data-mod="01-why-parallel"></span></a></li><li class=""><a href="../modules/02-performance-models.html" data-mod="02-performance-models"><span class="mnum">2</span><span class="mtitle">Measuring and Modelling Parallel Performance</span><span class="mprog" data-mod="02-performance-models"></span></a></li><li class=""><a href="../modules/03-concurrency.html" data-mod="03-concurrency"><span class="mnum">3</span><span class="mtitle">Concurrency Fundamentals: Threads, Races, Memory Models and Dependences</span><span class="mprog" data-mod="03-concurrency"></span></a></li><li class=""><a href="../modules/04-toolchain.html" data-mod="04-toolchain"><span class="mnum">4</span><span class="mtitle">The HPC Toolchain: Compilers, Builds, Clusters and Batch Jobs</span><span class="mprog" data-mod="04-toolchain"></span></a></li><li class="side-part">Part II · Shared-Memory Programming with OpenMP</li><li class=""><a href="../modules/05-omp-parallel.html" data-mod="05-omp-parallel"><span class="mnum">5</span><span class="mtitle">OpenMP I: Parallel Regions and the Data Environment</span><span class="mprog" data-mod="05-omp-parallel"></span></a></li><li class=""><a href="../modules/06-omp-worksharing.html" data-mod="06-omp-worksharing"><span class="mnum">6</span><span class="mtitle">OpenMP II: Work-Sharing Constructs and Loop Scheduling</span><span class="mprog" data-mod="06-omp-worksharing"></span></a></li><li class="active"><a href="../modules/07-omp-sync.html" data-mod="07-omp-sync"><span class="mnum">7</span><span class="mtitle">OpenMP III: Synchronisation, Reductions and the Memory Model</span><span class="mprog" data-mod="07-omp-sync"></span></a></li></ol><div class="side-foot"><a href="../index.html#plan">Study plan</a> · <a href="../cheatsheet.html">Cheat sheet</a></div></aside>
+  <main class="content" id="main">
+<article class="module" data-module="07-omp-sync">
+  <div class="module-hero">
+    <div class="kicker">Module 07 <span class="pill focus">★★★ Core</span><span class="pill">⏱ 12 h</span><span class="pill">13 quizzes</span><span class="pill">4 exercises</span></div>
+    <h1>OpenMP III: Synchronisation, Reductions and the Memory Model</h1>
+    <p class="lede">Coordinating threads correctly and cheaply. Barriers and where they are allowed; critical sections, named critical sections and hints; every form of atomic (read, write, update, capture, compare) and the memory-order clauses; OpenMP locks and nested locks, lock arrays; reductions in depth - operators and identities, array and array-section reductions, how reductions are implemented, floating-point reproducibility, user-defined reductions (declare reduction) such as MINLOC, and scans with reduction(inscan); the OpenMP memory model, flush and the implicit flush points; cancellation. Project - six ways to compute a histogram in parallel, from critical sections to array reductions, compared for speed and correctness.</p>
+    <div class="mod-score" data-mod="07-omp-sync"></div>
+  </div>
+  <details class="toc" open><summary>In this module</summary><ol><li><a href="#7-1-barriers">7.1 Barriers</a></li><li><a href="#7-2-critical-sections">7.2 Critical sections</a></li><li><a href="#7-3-atomic-operations">7.3 Atomic operations</a></li><li><a href="#7-4-locks">7.4 Locks</a></li><li><a href="#7-5-reductions-in-depth">7.5 Reductions in depth</a></li><li><a href="#7-6-the-openmp-memory-model-and-flush">7.6 The OpenMP memory model and flush</a></li><li><a href="#7-7-cancellation">7.7 Cancellation</a></li><li><a href="#7-8-choosing-a-synchronisation-mechanism">7.8 Choosing a synchronisation mechanism</a></li><li><a href="#review-quiz">Review quiz</a></li><li><a href="#challenge-questions">Challenge questions</a></li><li><a href="#plan-your-project-six-ways-to-count">Plan your project: six ways to count</a></li></ol></details>
+  <p>Threads that share data must sometimes coordinate: wait for each other, take turns updating something, or combine their partial results. OpenMP provides a construct for each situation. They differ enormously in cost: the same histogram can be computed in half a millisecond or a tenth of a second depending on which one you choose. This module covers them all, then the memory model that defines what "visible to another thread" means, and the reduction, the most important pattern of all.</p>
+<h2 id="7-1-barriers"><a class="anchor" href="#7-1-barriers">#</a>7.1 Barriers</h2>
+<p><code>#pragma omp barrier</code> makes every thread of the team wait until all of them have arrived. Every thread is then guaranteed to see the memory writes the others made before the barrier.</p>
+<div class="code runnable" data-lang="c" data-mode=""><div class="code-head"><span class="code-label">C · OpenMP</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;omp.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">a</span><span class="p">[</span><span class="mi">4</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="mi">0</span><span class="p">},</span><span class="w"> </span><span class="n">out</span><span class="p">[</span><span class="mi">4</span><span class="p">];</span>
+</span><span class="ln"><span class="w">    </span><span class="cp">#pragma omp parallel num_threads(4)</span>
+</span><span class="ln"><span class="w">    </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">int</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">omp_get_thread_num</span><span class="p">();</span>
+</span><span class="ln"><span class="w">        </span><span class="n">a</span><span class="p">[</span><span class="n">id</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">id</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">10</span><span class="p">;</span><span class="w">              </span><span class="cm">/* phase 1: every thread publishes a value */</span>
+</span><span class="ln"><span class="w">        </span><span class="cp">#pragma omp barrier                 </span><span class="cm">/* nobody reads before everyone has written */</span>
+</span><span class="ln"><span class="w">        </span><span class="n">out</span><span class="p">[</span><span class="n">id</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">a</span><span class="p">[(</span><span class="n">id</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="mi">4</span><span class="p">];</span><span class="w">          </span><span class="cm">/* phase 2: read a neighbour's value */</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">4</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="n">printf</span><span class="p">(</span><span class="s">"thread %d read %d</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">i</span><span class="p">,</span><span class="w"> </span><span class="n">out</span><span class="p">[</span><span class="n">i</span><span class="p">]);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdio.h&gt;
+#include &lt;omp.h&gt;
+
+int main(void) {
+    int a[4] = {0}, out[4];
+    #pragma omp parallel num_threads(4)
+    {
+        int id = omp_get_thread_num();
+        a[id] = (id + 1) * 10;              /* phase 1: every thread publishes a value */
+        #pragma omp barrier                 /* nobody reads before everyone has written */
+        out[id] = a[(id + 1) % 4];          /* phase 2: read a neighbour&#x27;s value */
+    }
+    for (int i = 0; i &lt; 4; i++) printf(&quot;thread %d read %d\n&quot;, i, out[i]);
+    return 0;
+}</textarea></div>
+<p>Implicit barriers exist at the end of <code>parallel</code>, <code>for</code>, <code>sections</code> and <code>single</code> (unless <code>nowait</code>). Rules:</p>
+<ul>
+<li><strong>Every thread of the team must reach the same barrier</strong>, or none. A barrier inside <code>if (id == 0)</code>, or inside a work-shared loop iteration, is invalid and typically deadlocks.</li>
+<li>A barrier costs roughly 0.1–1 µs for a few threads and several µs on a large node. In a loop of millions of short steps, barriers add up; remove those that aren't needed.</li>
+</ul>
+<div class="exercise" data-eid="07-omp-sync-ex1"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Two phases need a barrier</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Each of 4 threads does some work of different length (<code>slow_work</code>), publishes a value in <code>a[id]</code>, then reads its neighbour's value. The starter reads too early: the slower neighbours haven't written yet. Add the missing synchronisation.</p></div><textarea class="ex-starter" hidden>#include &lt;omp.h&gt;
+#include &lt;unistd.h&gt;
+static void slow_work(int id) { usleep(20000 * id); }    /* thread id needs 20·id ms */
+
+void rotate(int out[4]) {
+    int a[4] = {0, 0, 0, 0};
+    #pragma omp parallel num_threads(4)
+    {
+        int id = omp_get_thread_num();
+        slow_work(id);
+        a[id] = (id + 1) * 10;
+        out[id] = a[(id + 1) % 4];
+    }
+}</textarea><textarea class="ex-tests" hidden>int main(void) {
+    omp_set_dynamic(0);
+    int out[4];
+    rotate(out);
+    CHECK_INT(out[0], 20);
+    CHECK_INT(out[1], 30);
+    CHECK_INT(out[2], 40);
+    CHECK_INT(out[3], 10);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with gcc and run on Compiler Explorer (MPI tests run as several processes) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 4 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(out[0], 20);</code></li><li><code>CHECK_INT(out[1], 30);</code></li><li><code>CHECK_INT(out[2], 40);</code></li><li><code>CHECK_INT(out[3], 10);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">omp_set_dynamic</span><span class="p">(</span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">out</span><span class="p">[</span><span class="mi">4</span><span class="p">];</span>
+</span><span class="ln"><span class="w">    </span><span class="n">rotate</span><span class="p">(</span><span class="n">out</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">out</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="mi">20</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">out</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span><span class="w"> </span><span class="mi">30</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">out</span><span class="p">[</span><span class="mi">2</span><span class="p">],</span><span class="w"> </span><span class="mi">40</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">out</span><span class="p">[</span><span class="mi">3</span><span class="p">],</span><span class="w"> </span><span class="mi">10</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>int main(void) {
+    omp_set_dynamic(0);
+    int out[4];
+    rotate(out);
+    CHECK_INT(out[0], 20);
+    CHECK_INT(out[1], 30);
+    CHECK_INT(out[2], 40);
+    CHECK_INT(out[3], 10);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · OpenMP · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;omp.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;unistd.h&gt;</span>
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">slow_work</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">id</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">usleep</span><span class="p">(</span><span class="mi">20000</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">id</span><span class="p">);</span><span class="w"> </span><span class="p">}</span><span class="w">    </span><span class="cm">/* thread id needs 20·id ms */</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">void</span><span class="w"> </span><span class="nf">rotate</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">out</span><span class="p">[</span><span class="mi">4</span><span class="p">])</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">a</span><span class="p">[</span><span class="mi">4</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">};</span>
+</span><span class="ln"><span class="w">    </span><span class="cp">#pragma omp parallel num_threads(4)</span>
+</span><span class="ln"><span class="w">    </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">int</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">omp_get_thread_num</span><span class="p">();</span>
+</span><span class="ln"><span class="w">        </span><span class="n">slow_work</span><span class="p">(</span><span class="n">id</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="n">a</span><span class="p">[</span><span class="n">id</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">id</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">10</span><span class="p">;</span><span class="w">              </span><span class="cm">/* phase 1: publish */</span>
+</span><span class="ln"><span class="w">        </span><span class="cp">#pragma omp barrier                 </span><span class="cm">/* wait until every thread has published */</span>
+</span><span class="ln"><span class="w">        </span><span class="n">out</span><span class="p">[</span><span class="n">id</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">a</span><span class="p">[(</span><span class="n">id</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="mi">4</span><span class="p">];</span><span class="w">          </span><span class="cm">/* phase 2: now a[] is complete */</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;omp.h&gt;
+#include &lt;unistd.h&gt;
+static void slow_work(int id) { usleep(20000 * id); }    /* thread id needs 20·id ms */
+
+void rotate(int out[4]) {
+    int a[4] = {0, 0, 0, 0};
+    #pragma omp parallel num_threads(4)
+    {
+        int id = omp_get_thread_num();
+        slow_work(id);
+        a[id] = (id + 1) * 10;              /* phase 1: publish */
+        #pragma omp barrier                 /* wait until every thread has published */
+        out[id] = a[(id + 1) % 4];          /* phase 2: now a[] is complete */
+    }
+}</textarea></div><ul>
+<li><strong>L11</strong> Each thread writes its own element: no conflict among the writes.</li>
+<li><strong>L12</strong> The barrier separates the phases: a thread passes it only when all four have written their element, and the barrier also makes those writes visible. In the starter, thread 0 read <code>a[1]</code> right away, while thread 1 was still in its 20 ms of work: it read 0. (Formally, reading an element another thread may be writing is a data race, whatever value comes out.)</li>
+<li><strong>L13</strong> Reading a neighbour's element is now safe.</li>
+</ul></div></details></div>
+<h2 id="7-2-critical-sections"><a class="anchor" href="#7-2-critical-sections">#</a>7.2 Critical sections</h2>
+<p><code>#pragma omp critical</code> makes a block <strong>mutually exclusive</strong>: at most one thread executes it at a time.</p>
+<div class="code runnable" data-lang="c" data-mode=""><div class="code-head"><span class="code-label">C · OpenMP</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;math.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">best</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">-1</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">best_i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">-1</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="cp">#pragma omp parallel for</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">100000</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">double</span><span class="w"> </span><span class="n">v</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sin</span><span class="p">(</span><span class="n">i</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mf">0.001</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">cos</span><span class="p">(</span><span class="n">i</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mf">0.0007</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">v</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">best</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w">                       </span><span class="cm">/* cheap test first (may read a stale best) */</span>
+</span><span class="ln"><span class="w">            </span><span class="cp">#pragma omp critical</span>
+</span><span class="ln"><span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">v</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">best</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">best</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">v</span><span class="p">;</span><span class="w"> </span><span class="n">best_i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">i</span><span class="p">;</span><span class="w"> </span><span class="p">}</span><span class="w">   </span><span class="cm">/* re-check inside: update both together */</span>
+</span><span class="ln"><span class="w">        </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"maximum %.6f at i = %d</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">best</span><span class="p">,</span><span class="w"> </span><span class="n">best_i</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdio.h&gt;
+#include &lt;math.h&gt;
+
+int main(void) {
+    double best = -1;
+    int best_i = -1;
+    #pragma omp parallel for
+    for (int i = 0; i &lt; 100000; i++) {
+        double v = sin(i * 0.001) * cos(i * 0.0007);
+        if (v &gt; best) {                       /* cheap test first (may read a stale best) */
+            #pragma omp critical
+            if (v &gt; best) { best = v; best_i = i; }   /* re-check inside: update both together */
+        }
+    }
+    printf(&quot;maximum %.6f at i = %d\n&quot;, best, best_i);
+    return 0;
+}</textarea></div>
+<p>Things to know:</p>
+<ul>
+<li>All <strong>unnamed</strong> critical sections in the program share <strong>one</strong> lock. Give unrelated sections different names, <code>#pragma omp critical(io)</code> and <code>#pragma omp critical(update)</code>, so they don't block each other.</li>
+<li>A critical section can protect any code (several variables, a function call, I/O), which <code>atomic</code> cannot.</li>
+<li>It is expensive under contention: each entry is a lock acquisition (~50–200 ns contended). A critical section executed in every iteration of a hot loop serialises the loop.</li>
+<li>The pre-check outside the critical section above reads <code>best</code> without synchronisation; strictly that's a data race, which is why many codes use a reduction (section 7.5) or an atomic read instead. The pattern "test outside, re-test inside" is common but must be used knowingly.</li>
+<li>OpenMP 5.0 adds <code>hint(omp_sync_hint_contended / uncontended / speculative / nonspeculative)</code> to guide the implementation.</li>
+</ul>
+<h2 id="7-3-atomic-operations"><a class="anchor" href="#7-3-atomic-operations">#</a>7.3 Atomic operations</h2>
+<p><code>#pragma omp atomic</code> makes a single update of a single memory location indivisible, usually with one hardware instruction. Forms:</p>
+<table>
+<thead>
+<tr>
+<th>Form</th>
+<th>Statement shapes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>atomic update</code> (the default)</td>
+<td><code>x++</code>, <code>x--</code>, <code>++x</code>, <code>--x</code>, <code>x op= expr</code>, <code>x = x op expr</code> (op: <code>+ * - / &amp; ^ \| &lt;&lt; &gt;&gt;</code>)</td>
+</tr>
+<tr>
+<td><code>atomic read</code></td>
+<td><code>v = x;</code></td>
+</tr>
+<tr>
+<td><code>atomic write</code></td>
+<td><code>x = expr;</code></td>
+</tr>
+<tr>
+<td><code>atomic capture</code></td>
+<td><code>v = x++;</code>, <code>v = ++x;</code>, <code>v = x op= expr;</code>, or a block <code>{ v = x; x op= expr; }</code></td>
+</tr>
+<tr>
+<td><code>atomic compare</code> (5.1)</td>
+<td><code>x = expr &lt; x ? expr : x;</code> (atomic min/max), <code>if (x == e) { x = d; }</code> (compare-and-swap)</td>
+</tr>
+</tbody>
+</table>
+<p>Only the update of <code>x</code> is atomic; <code>expr</code> is evaluated beforehand, non-atomically, and must not reference <code>x</code>. Atomic is far cheaper than critical (one instruction versus a lock), but still forces the cache line to move between cores: thousands of threads hammering one counter remain slow.</p>
+<p><code>atomic capture</code> is the tool for handing out unique numbers (tickets, slots in an output array):</p>
+<div class="code runnable" data-lang="c" data-mode=""><div class="code-head"><span class="code-label">C · OpenMP</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">next</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">slot</span><span class="p">[</span><span class="mi">8</span><span class="p">];</span>
+</span><span class="ln"><span class="w">    </span><span class="cp">#pragma omp parallel for num_threads(4)</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">8</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">int</span><span class="w"> </span><span class="n">mine</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="cp">#pragma omp atomic capture</span>
+</span><span class="ln"><span class="w">        </span><span class="n">mine</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">next</span><span class="o">++</span><span class="p">;</span><span class="w">                      </span><span class="cm">/* read the old value and increment, as one step */</span>
+</span><span class="ln"><span class="w">        </span><span class="n">slot</span><span class="p">[</span><span class="n">mine</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">i</span><span class="p">;</span><span class="w">                     </span><span class="cm">/* every iteration gets a different slot */</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">sum</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">8</span><span class="p">;</span><span class="w"> </span><span class="n">k</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="n">sum</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">slot</span><span class="p">[</span><span class="n">k</span><span class="p">];</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"slots filled: %d, sum of iterations stored: %d (expected 28)</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">next</span><span class="p">,</span><span class="w"> </span><span class="n">sum</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdio.h&gt;
+
+int main(void) {
+    int next = 0, slot[8];
+    #pragma omp parallel for num_threads(4)
+    for (int i = 0; i &lt; 8; i++) {
+        int mine;
+        #pragma omp atomic capture
+        mine = next++;                      /* read the old value and increment, as one step */
+        slot[mine] = i;                     /* every iteration gets a different slot */
+    }
+    int sum = 0;
+    for (int k = 0; k &lt; 8; k++) sum += slot[k];
+    printf(&quot;slots filled: %d, sum of iterations stored: %d (expected 28)\n&quot;, next, sum);
+    return 0;
+}</textarea></div>
+<p><strong>Memory order.</strong> Since OpenMP 5.0, an atomic construct accepts a memory-order clause, <code>seq_cst</code>, <code>acq_rel</code>, <code>release</code>, <code>acquire</code> or <code>relaxed</code>, with the same meaning as in C11 (Module 3). The default is <code>relaxed</code> (unless changed with <code>#pragma omp requires atomic_default_mem_order(...)</code>): it makes the operation atomic but doesn't order other memory accesses. To publish data through a flag, write the flag with <code>atomic write release</code> (or <code>seq_cst</code>) and read it with <code>atomic read acquire</code>.</p>
+<div class="quiz" data-qid="07-omp-sync-q1" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which statements can follow <code>#pragma omp atomic</code> (the update form)?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="07-omp-sync-q1"><span class="opt-text"><code>count += 2;</code></span></label><label class="opt" data-correct="1"><input type="checkbox" name="07-omp-sync-q1"><span class="opt-text"><code>x = x * factor;</code></span></label><label class="opt" data-correct="0"><input type="checkbox" name="07-omp-sync-q1"><span class="opt-text"><code>x = y + z;</code></span></label><label class="opt" data-correct="0"><input type="checkbox" name="07-omp-sync-q1"><span class="opt-text"><code>x = 2 * x + 1;</code></span></label><label class="opt" data-correct="1"><input type="checkbox" name="07-omp-sync-q1"><span class="opt-text"><code>hist[k]++;</code></span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>The update form accepts <code>x++</code>, <code>x--</code>, <code>x op= expr</code>, <code>x = x op expr</code> and <code>x = expr op x</code>, where <code>expr</code> does not reference <code>x</code>. <code>x = y + z</code> has the shape of an atomic <strong>write</strong>; <code>x = 2 * x + 1</code> is not a single operation on <code>x</code>.</p></div></div>
+<div class="quiz" data-qid="07-omp-sync-q2" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>When should you use <code>critical</code> instead of <code>atomic</code>?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="07-omp-sync-q2"><span class="opt-text">Whenever possible, because it is faster</span></label><label class="opt" data-correct="1"><input type="radio" name="07-omp-sync-q2"><span class="opt-text">When the protected operation involves several statements or variables that must change together</span></label><label class="opt" data-correct="0"><input type="radio" name="07-omp-sync-q2"><span class="opt-text">For a single <code>counter++</code></span></label><label class="opt" data-correct="0"><input type="radio" name="07-omp-sync-q2"><span class="opt-text">Never: they are equivalent</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p><code>atomic</code> only protects one update of one location; anything more needs <code>critical</code> or a lock.</p></div></div>
+<div class="exercise" data-eid="07-omp-sync-ex2"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Unique tickets with atomic capture</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Every iteration of the loop must get a distinct ticket number in <code>0 … n-1</code> and store it in <code>ticket[i]</code>. The starter increments atomically, but reads the counter in a separate step, so two iterations can get the same ticket. Use an atomic capture.</p></div><textarea class="ex-starter" hidden>void take_tickets(int n, int *ticket) {
+    int next = 0;
+    #pragma omp parallel for num_threads(4)
+    for (int i = 0; i &lt; n; i++) {
+        int mine;
+        #pragma omp atomic
+        next++;
+        mine = next - 1;
+        ticket[i] = mine;
+    }
+}</textarea><textarea class="ex-tests" hidden>#include &lt;stdlib.h&gt;
+int main(void) {
+    int n = 400000;
+    int *t = malloc(n * sizeof(int)), *seen = calloc(n, sizeof(int));
+    take_tickets(n, t);
+    int ok = 1;
+    for (int i = 0; i &lt; n; i++) {
+        if (t[i] &lt; 0 || t[i] &gt;= n || seen[t[i]]) { ok = 0; break; }
+        seen[t[i]] = 1;
+    }
+    CHECK(ok);                       /* every ticket 0..n-1 handed out exactly once */
+    free(t); free(seen);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with gcc and run on Compiler Explorer (MPI tests run as several processes) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 1 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK(ok);                       /* every ticket 0..n-1 handed out exactly once */</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdlib.h&gt;</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">400000</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="o">*</span><span class="n">t</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">malloc</span><span class="p">(</span><span class="n">n</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="k">sizeof</span><span class="p">(</span><span class="kt">int</span><span class="p">)),</span><span class="w"> </span><span class="o">*</span><span class="n">seen</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">calloc</span><span class="p">(</span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="k">sizeof</span><span class="p">(</span><span class="kt">int</span><span class="p">));</span>
+</span><span class="ln"><span class="w">    </span><span class="n">take_tickets</span><span class="p">(</span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="n">t</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">ok</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">t</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">t</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">seen</span><span class="p">[</span><span class="n">t</span><span class="p">[</span><span class="n">i</span><span class="p">]])</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">ok</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="k">break</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+</span><span class="ln"><span class="w">        </span><span class="n">seen</span><span class="p">[</span><span class="n">t</span><span class="p">[</span><span class="n">i</span><span class="p">]]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK</span><span class="p">(</span><span class="n">ok</span><span class="p">);</span><span class="w">                       </span><span class="cm">/* every ticket 0..n-1 handed out exactly once */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">free</span><span class="p">(</span><span class="n">t</span><span class="p">);</span><span class="w"> </span><span class="n">free</span><span class="p">(</span><span class="n">seen</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdlib.h&gt;
+int main(void) {
+    int n = 400000;
+    int *t = malloc(n * sizeof(int)), *seen = calloc(n, sizeof(int));
+    take_tickets(n, t);
+    int ok = 1;
+    for (int i = 0; i &lt; n; i++) {
+        if (t[i] &lt; 0 || t[i] &gt;= n || seen[t[i]]) { ok = 0; break; }
+        seen[t[i]] = 1;
+    }
+    CHECK(ok);                       /* every ticket 0..n-1 handed out exactly once */
+    free(t); free(seen);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · OpenMP · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">void</span><span class="w"> </span><span class="nf">take_tickets</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="o">*</span><span class="n">ticket</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">next</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="cp">#pragma omp parallel for num_threads(4)</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">int</span><span class="w"> </span><span class="n">mine</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="cp">#pragma omp atomic capture</span>
+</span><span class="ln"><span class="w">        </span><span class="n">mine</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">next</span><span class="o">++</span><span class="p">;</span><span class="w">              </span><span class="cm">/* the value before the increment, taken in the same atomic step */</span>
+</span><span class="ln"><span class="w">        </span><span class="n">ticket</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">mine</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>void take_tickets(int n, int *ticket) {
+    int next = 0;
+    #pragma omp parallel for num_threads(4)
+    for (int i = 0; i &lt; n; i++) {
+        int mine;
+        #pragma omp atomic capture
+        mine = next++;              /* the value before the increment, taken in the same atomic step */
+        ticket[i] = mine;
+    }
+}</textarea></div><ul>
+<li><strong>L6–L7</strong> <code>atomic capture</code> with <code>mine = next++</code> reads the old value of <code>next</code> and increments it as <strong>one</strong> indivisible operation (on x86 a single <code>lock xadd</code>), so no two iterations can obtain the same old value. In the starter, between one thread's atomic increment and its separate read of <code>next</code>, another thread could increment too; both then computed the same <code>next - 1</code>, and some ticket was never handed out. The test checks that the tickets are exactly a permutation of 0 … n−1.</li>
+</ul></div></details></div>
+<h2 id="7-4-locks"><a class="anchor" href="#7-4-locks">#</a>7.4 Locks</h2>
+<p>For mutual exclusion that critical sections can't express, such as one lock per element of a data structure, OpenMP has locks:</p>
+<table>
+<thead>
+<tr>
+<th>Routine</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>omp_init_lock(&amp;l)</code> / <code>omp_destroy_lock(&amp;l)</code></td>
+<td>create / destroy an <code>omp_lock_t</code></td>
+</tr>
+<tr>
+<td><code>omp_set_lock(&amp;l)</code></td>
+<td>acquire (wait until available)</td>
+</tr>
+<tr>
+<td><code>omp_unset_lock(&amp;l)</code></td>
+<td>release</td>
+</tr>
+<tr>
+<td><code>omp_test_lock(&amp;l)</code></td>
+<td>try to acquire without waiting; returns nonzero on success</td>
+</tr>
+<tr>
+<td><code>omp_init_nest_lock</code> etc.</td>
+<td><strong>nested</strong> locks (<code>omp_nest_lock_t</code>), which the owning thread may acquire repeatedly</td>
+</tr>
+<tr>
+<td><code>omp_init_lock_with_hint(&amp;l, hint)</code></td>
+<td>with a contention hint (5.0)</td>
+</tr>
+</tbody>
+</table>
+<p>A <strong>lock array</strong> protects many independent items with fine granularity: one lock per bucket of a hash table, per cell of a particle grid, per bin of a histogram. Threads updating different items don't wait for each other. Locks are slower than atomics for a single counter, and as for any locks, acquire multiple locks in a fixed order (Module 3).</p>
+<div class="code runnable" data-lang="c" data-mode=""><div class="code-head"><span class="code-label">C · OpenMP</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;omp.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">typedef</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">sum</span><span class="p">;</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">count</span><span class="p">;</span><span class="w"> </span><span class="n">omp_lock_t</span><span class="w"> </span><span class="n">lock</span><span class="p">;</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="n">Bucket</span><span class="p">;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">Bucket</span><span class="w"> </span><span class="n">b</span><span class="p">[</span><span class="mi">8</span><span class="p">];</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">8</span><span class="p">;</span><span class="w"> </span><span class="n">k</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">b</span><span class="p">[</span><span class="n">k</span><span class="p">].</span><span class="n">sum</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">b</span><span class="p">[</span><span class="n">k</span><span class="p">].</span><span class="n">count</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">omp_init_lock</span><span class="p">(</span><span class="o">&amp;</span><span class="n">b</span><span class="p">[</span><span class="n">k</span><span class="p">].</span><span class="n">lock</span><span class="p">);</span><span class="w"> </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="cp">#pragma omp parallel for</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">80000</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">int</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="mi">8</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="n">omp_set_lock</span><span class="p">(</span><span class="o">&amp;</span><span class="n">b</span><span class="p">[</span><span class="n">k</span><span class="p">].</span><span class="n">lock</span><span class="p">);</span><span class="w">          </span><span class="cm">/* the two fields must change together */</span>
+</span><span class="ln"><span class="w">        </span><span class="n">b</span><span class="p">[</span><span class="n">k</span><span class="p">].</span><span class="n">sum</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">i</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="n">b</span><span class="p">[</span><span class="n">k</span><span class="p">].</span><span class="n">count</span><span class="o">++</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="n">omp_unset_lock</span><span class="p">(</span><span class="o">&amp;</span><span class="n">b</span><span class="p">[</span><span class="n">k</span><span class="p">].</span><span class="n">lock</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">8</span><span class="p">;</span><span class="w"> </span><span class="n">k</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="n">printf</span><span class="p">(</span><span class="s">"bucket %d: count %ld, mean %.1f</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">k</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">[</span><span class="n">k</span><span class="p">].</span><span class="n">count</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">[</span><span class="n">k</span><span class="p">].</span><span class="n">sum</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">b</span><span class="p">[</span><span class="n">k</span><span class="p">].</span><span class="n">count</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="n">omp_destroy_lock</span><span class="p">(</span><span class="o">&amp;</span><span class="n">b</span><span class="p">[</span><span class="n">k</span><span class="p">].</span><span class="n">lock</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdio.h&gt;
+#include &lt;omp.h&gt;
+
+typedef struct { double sum; long count; omp_lock_t lock; } Bucket;
+
+int main(void) {
+    Bucket b[8];
+    for (int k = 0; k &lt; 8; k++) { b[k].sum = 0; b[k].count = 0; omp_init_lock(&amp;b[k].lock); }
+    #pragma omp parallel for
+    for (int i = 0; i &lt; 80000; i++) {
+        int k = i % 8;
+        omp_set_lock(&amp;b[k].lock);          /* the two fields must change together */
+        b[k].sum += i;
+        b[k].count++;
+        omp_unset_lock(&amp;b[k].lock);
+    }
+    for (int k = 0; k &lt; 8; k++) {
+        printf(&quot;bucket %d: count %ld, mean %.1f\n&quot;, k, b[k].count, b[k].sum / b[k].count);
+        omp_destroy_lock(&amp;b[k].lock);
+    }
+    return 0;
+}</textarea></div>
+<h2 id="7-5-reductions-in-depth"><a class="anchor" href="#7-5-reductions-in-depth">#</a>7.5 Reductions in depth</h2>
+<p>A <strong>reduction</strong> combines values from all iterations with an associative operator, like a sum. <code>reduction(op: list)</code> gives every thread a <strong>private copy</strong> of each listed variable, initialised to the operator's <strong>identity</strong>; each thread accumulates into its copy without any synchronisation; at the end, the copies are combined with the original value:</p>
+<table>
+<thead>
+<tr>
+<th>Operator</th>
+<th>Identity</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>+</code></td>
+<td>0</td>
+<td><code>-</code> is also accepted (deprecated in 5.2; it behaves like <code>+</code>)</td>
+</tr>
+<tr>
+<td><code>*</code></td>
+<td>1</td>
+<td></td>
+</tr>
+<tr>
+<td><code>&amp;</code>, <code>\|</code>, <code>^</code></td>
+<td>~0, 0, 0</td>
+<td>bitwise</td>
+</tr>
+<tr>
+<td><code>&amp;&amp;</code>, <code>\|\|</code></td>
+<td>1, 0</td>
+<td>logical</td>
+</tr>
+<tr>
+<td><code>max</code>, <code>min</code></td>
+<td>smallest / largest representable value</td>
+<td>since OpenMP 3.1</td>
+</tr>
+</tbody>
+</table>
+<p>Reductions work on <code>parallel</code>, <code>for</code>, <code>sections</code>, <code>simd</code>, <code>taskloop</code>, <code>teams</code> and more. You can reduce several variables, with different operators: <code>reduction(+:sum) reduction(max:peak)</code>.</p>
+<p><strong>Arrays.</strong> Arrays and array sections can be reduced element-wise (OpenMP 4.5): <code>reduction(+:hist[:nbins])</code> gives each thread a private histogram, initialised to zeros, and adds them up at the end. Watch the memory: each thread allocates a private copy of the section (on its stack for fixed-size arrays; large ones need <code>OMP_STACKSIZE</code> or a heap-allocated approach).</p>
+<p><strong>How it's implemented.</strong> Typically: each thread computes its partial result; at the end, the partial results are combined, either one after another (under a lock or with atomics) or along a tree (log₂ T steps). The combination order is not specified, which leads to the most important caveat:</p>
+<p><strong>Floating-point reductions are not reproducible bit for bit.</strong> <code>(a + b) + c</code> and <code>a + (b + c)</code> can round differently. A parallel sum gives slightly different results with different thread counts, and possibly from run to run with dynamic schedules or tree combinations. The differences are at the level of rounding errors (relative 10⁻¹⁶ times the condition of the sum), but they break bitwise comparisons in regression tests. Remedies when reproducibility matters: fix the thread count and use static schedules (most implementations then combine in a deterministic order); compute per-thread partial results into an array and sum it in a fixed order; or use compensated (Kahan) or exact summation.</p>
+<div class="code runnable" data-lang="c" data-mode="perf"><div class="code-head"><span class="code-label">C · OpenMP</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;omp.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">10000000</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">t</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="n">t</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="mi">4</span><span class="p">;</span><span class="w"> </span><span class="n">t</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">double</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0.0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="cp">#pragma omp parallel for reduction(+:s) num_threads(t)</span>
+</span><span class="ln"><span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="mf">1.0</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="p">((</span><span class="kt">double</span><span class="p">)</span><span class="n">i</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">i</span><span class="p">);</span><span class="w">   </span><span class="cm">/* sum of 1/i^2 = pi^2/6 */</span>
+</span><span class="ln"><span class="w">        </span><span class="n">printf</span><span class="p">(</span><span class="s">"%d thread(s): %.17f</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">t</span><span class="p">,</span><span class="w"> </span><span class="n">s</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdio.h&gt;
+#include &lt;omp.h&gt;
+
+int main(void) {
+    const int n = 10000000;
+    for (int t = 1; t &lt;= 4; t++) {
+        double s = 0.0;
+        #pragma omp parallel for reduction(+:s) num_threads(t)
+        for (int i = 1; i &lt;= n; i++) s += 1.0 / ((double)i * i);   /* sum of 1/i^2 = pi^2/6 */
+        printf(&quot;%d thread(s): %.17f\n&quot;, t, s);
+    }
+    return 0;
+}</textarea></div>
+<p>The sums differ in the last two or three digits: each thread count adds the terms in a different grouping.</p>
+<div class="quiz" data-qid="07-omp-sync-q3" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>What is the initial value of each thread's private copy in <code>reduction(max: m)</code> for an <code>int m</code>?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="07-omp-sync-q3"><span class="opt-text">0</span></label><label class="opt" data-correct="0"><input type="radio" name="07-omp-sync-q3"><span class="opt-text">The value of <code>m</code> before the loop</span></label><label class="opt" data-correct="1"><input type="radio" name="07-omp-sync-q3"><span class="opt-text"><code>INT_MIN</code>, the smallest representable int</span></label><label class="opt" data-correct="0"><input type="radio" name="07-omp-sync-q3"><span class="opt-text">Undefined</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>The identity of max is the smallest value, so it never wins against real data. The original value of <code>m</code> is combined with the private copies at the end.</p></div></div>
+<div class="quiz" data-qid="07-omp-sync-q4" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which statements about <code>reduction(+: sum)</code> on a <code>double</code> are true?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="07-omp-sync-q4"><span class="opt-text">Each thread accumulates into a private copy that starts at 0.0</span></label><label class="opt" data-correct="1"><input type="checkbox" name="07-omp-sync-q4"><span class="opt-text">The original value of <code>sum</code> before the loop is included in the final result</span></label><label class="opt" data-correct="0"><input type="checkbox" name="07-omp-sync-q4"><span class="opt-text">The result is bit-identical for any number of threads</span></label><label class="opt" data-correct="1"><input type="checkbox" name="07-omp-sync-q4"><span class="opt-text">No atomic operation or lock is used inside the loop body</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Only the final combination of the partial results needs synchronisation.</p></div></div>
+<div class="exercise" data-eid="07-omp-sync-ex3"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">An array reduction</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p><code>histogram</code> counts how many of the values <code>x[0..n-1]</code> (each in 0 … 15) fall into each bin. The starter gives each thread an uninitialised private histogram and throws it away. Use an array-section reduction so that the threads' histograms are summed into <code>h</code>.</p></div><textarea class="ex-starter" hidden>#define NB 16
+void histogram(const int *x, long n, long hist[NB]) {
+    long h[NB] = {0};
+    #pragma omp parallel for private(h) num_threads(4)
+    for (long i = 0; i &lt; n; i++) h[x[i]]++;
+    for (int b = 0; b &lt; NB; b++) hist[b] = h[b];
+}</textarea><textarea class="ex-tests" hidden>int main(void) {
+    enum { N = 100000 };
+    static int x[N];
+    long expect[NB] = {0}, got[NB];
+    for (long i = 0; i &lt; N; i++) { x[i] = (int)((i * 7 + i / 3) % NB); expect[x[i]]++; }
+    histogram(x, N, got);
+    for (int b = 0; b &lt; NB; b++) CHECK_INT(got[b], expect[b]);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with gcc and run on Compiler Explorer (MPI tests run as several processes) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 0 checks your code must pass</summary><div class="answer-body"><ul></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">enum</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">N</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">100000</span><span class="w"> </span><span class="p">};</span>
+</span><span class="ln"><span class="w">    </span><span class="k">static</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">x</span><span class="p">[</span><span class="n">N</span><span class="p">];</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="n">expect</span><span class="p">[</span><span class="n">NB</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="mi">0</span><span class="p">},</span><span class="w"> </span><span class="n">got</span><span class="p">[</span><span class="n">NB</span><span class="p">];</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">N</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">x</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="p">)((</span><span class="n">i</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">7</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mi">3</span><span class="p">)</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="n">NB</span><span class="p">);</span><span class="w"> </span><span class="n">expect</span><span class="p">[</span><span class="n">x</span><span class="p">[</span><span class="n">i</span><span class="p">]]</span><span class="o">++</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="n">histogram</span><span class="p">(</span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="n">N</span><span class="p">,</span><span class="w"> </span><span class="n">got</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">NB</span><span class="p">;</span><span class="w"> </span><span class="n">b</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">got</span><span class="p">[</span><span class="n">b</span><span class="p">],</span><span class="w"> </span><span class="n">expect</span><span class="p">[</span><span class="n">b</span><span class="p">]);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>int main(void) {
+    enum { N = 100000 };
+    static int x[N];
+    long expect[NB] = {0}, got[NB];
+    for (long i = 0; i &lt; N; i++) { x[i] = (int)((i * 7 + i / 3) % NB); expect[x[i]]++; }
+    histogram(x, N, got);
+    for (int b = 0; b &lt; NB; b++) CHECK_INT(got[b], expect[b]);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · OpenMP · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#define NB 16</span>
+</span><span class="ln"><span class="kt">void</span><span class="w"> </span><span class="nf">histogram</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="o">*</span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">hist</span><span class="p">[</span><span class="n">NB</span><span class="p">])</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="n">h</span><span class="p">[</span><span class="n">NB</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="mi">0</span><span class="p">};</span>
+</span><span class="ln"><span class="w">    </span><span class="cp">#pragma omp parallel for reduction(+:h[:NB]) num_threads(4)</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="n">h</span><span class="p">[</span><span class="n">x</span><span class="p">[</span><span class="n">i</span><span class="p">]]</span><span class="o">++</span><span class="p">;</span><span class="w">       </span><span class="cm">/* each thread counts into its own zeroed copy */</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">NB</span><span class="p">;</span><span class="w"> </span><span class="n">b</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="n">hist</span><span class="p">[</span><span class="n">b</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">h</span><span class="p">[</span><span class="n">b</span><span class="p">];</span><span class="w">  </span><span class="cm">/* after the loop: the sum of all copies */</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#define NB 16
+void histogram(const int *x, long n, long hist[NB]) {
+    long h[NB] = {0};
+    #pragma omp parallel for reduction(+:h[:NB]) num_threads(4)
+    for (long i = 0; i &lt; n; i++) h[x[i]]++;       /* each thread counts into its own zeroed copy */
+    for (int b = 0; b &lt; NB; b++) hist[b] = h[b];  /* after the loop: the sum of all copies */
+}</textarea></div><ul>
+<li><strong>L4</strong> <code>reduction(+:h[:NB])</code> reduces the array section <code>h[0]</code> … <code>h[NB-1]</code> element by element: each thread gets a private array of 16 counters initialised to 0 (the identity of +), counts into it without any synchronisation, and at the end of the loop all private arrays are added into the original <code>h</code>. With <code>private(h)</code> each thread's copy was uninitialised and discarded: the original stayed all zeros.</li>
+<li><strong>L5</strong> The loop body is unchanged and race-free, since <code>h</code> inside the loop refers to the thread's private copy.</li>
+<li><strong>L6</strong> After the loop, <code>h</code> holds the combined histogram.</li>
+</ul></div></details></div>
+<h3 id="user-defined-reductions"><a class="anchor" href="#user-defined-reductions">#</a>User-defined reductions</h3>
+<p>For types or operations that the built-in operators don't cover, <strong><code>declare reduction</code></strong> defines your own: a name, the types it applies to, a <strong>combiner</strong> (how to merge <code>omp_in</code> into <code>omp_out</code>) and an <strong>initializer</strong> (the identity for each private copy, <code>omp_priv</code>, possibly computed from the original, <code>omp_orig</code>):</p>
+<div class="code runnable" data-lang="c" data-mode=""><div class="code-head"><span class="code-label">C · OpenMP</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;math.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">typedef</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">val</span><span class="p">;</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">idx</span><span class="p">;</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="n">MaxLoc</span><span class="p">;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="cp">#pragma omp declare reduction(maxloc : MaxLoc : \</span>
+</span><span class="ln"><span class="cp">        omp_out = (omp_in.val &gt; omp_out.val || (omp_in.val == omp_out.val &amp;&amp; omp_in.idx &lt; omp_out.idx)) \</span>
+</span><span class="ln"><span class="cp">                  ? omp_in : omp_out) \</span>
+</span><span class="ln"><span class="cp">        initializer(omp_priv = (MaxLoc){-INFINITY, -1})</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MaxLoc</span><span class="w"> </span><span class="n">best</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="o">-</span><span class="n">INFINITY</span><span class="p">,</span><span class="w"> </span><span class="mi">-1</span><span class="p">};</span>
+</span><span class="ln"><span class="w">    </span><span class="cp">#pragma omp parallel for reduction(maxloc:best)</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">1000000</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">double</span><span class="w"> </span><span class="n">v</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sin</span><span class="p">(</span><span class="n">i</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mf">1e-4</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">exp</span><span class="p">(</span><span class="o">-</span><span class="n">i</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mf">1e-6</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">v</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">best</span><span class="p">.</span><span class="n">val</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">best</span><span class="p">.</span><span class="n">val</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">v</span><span class="p">;</span><span class="w"> </span><span class="n">best</span><span class="p">.</span><span class="n">idx</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">i</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"max %.9f at i = %d</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">best</span><span class="p">.</span><span class="n">val</span><span class="p">,</span><span class="w"> </span><span class="n">best</span><span class="p">.</span><span class="n">idx</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdio.h&gt;
+#include &lt;math.h&gt;
+
+typedef struct { double val; int idx; } MaxLoc;
+
+#pragma omp declare reduction(maxloc : MaxLoc : \
+        omp_out = (omp_in.val &gt; omp_out.val || (omp_in.val == omp_out.val &amp;&amp; omp_in.idx &lt; omp_out.idx)) \
+                  ? omp_in : omp_out) \
+        initializer(omp_priv = (MaxLoc){-INFINITY, -1})
+
+int main(void) {
+    MaxLoc best = {-INFINITY, -1};
+    #pragma omp parallel for reduction(maxloc:best)
+    for (int i = 0; i &lt; 1000000; i++) {
+        double v = sin(i * 1e-4) * exp(-i * 1e-6);
+        if (v &gt; best.val) { best.val = v; best.idx = i; }
+    }
+    printf(&quot;max %.9f at i = %d\n&quot;, best.val, best.idx);
+    return 0;
+}</textarea></div>
+<p>The tie-break on the index makes the result independent of how the work was divided. Other typical user-defined reductions: complex numbers in C++ (<code>std::complex</code> has <code>+</code>), vectors and matrices, merging sorted lists, compensated sums (Kahan pairs), statistics (count, mean and variance in one pass, using Welford's or Chan's update).</p>
+<div class="exercise" data-eid="07-omp-sync-ex4"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">MINLOC with a user-defined reduction</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p><code>find_min</code> must return the minimum value of <code>x[0..n-1]</code> and the smallest index where it occurs, using the user-defined reduction <code>minloc</code>. The starter's reduction has the wrong identity: every private copy starts at value 0, so for positive data the result is wrong. Fix the initializer.</p></div><textarea class="ex-starter" hidden>typedef struct { double val; int idx; } MinLoc;
+#pragma omp declare reduction(minloc : MinLoc : \
+        omp_out = (omp_in.val &lt; omp_out.val || (omp_in.val == omp_out.val &amp;&amp; omp_in.idx &lt; omp_out.idx)) \
+                  ? omp_in : omp_out) \
+        initializer(omp_priv = (MinLoc){0.0, -1})
+
+MinLoc find_min(const double *x, int n) {
+    MinLoc best = {1e300, -1};
+    #pragma omp parallel for reduction(minloc:best) num_threads(4)
+    for (int i = 0; i &lt; n; i++)
+        if (x[i] &lt; best.val) { best.val = x[i]; best.idx = i; }
+    return best;
+}</textarea><textarea class="ex-tests" hidden>int main(void) {
+    double x[1000];
+    for (int i = 0; i &lt; 1000; i++) x[i] = 5.0 + ((i * 37) % 101);
+    x[613] = 2.5; x[900] = 2.5;                     /* the minimum occurs twice */
+    MinLoc m = find_min(x, 1000);
+    CHECK_DBL(m.val, 2.5, 0);
+    CHECK_INT(m.idx, 613);
+    double y[3] = {-1.0, -7.0, -7.0};
+    m = find_min(y, 3);
+    CHECK_DBL(m.val, -7.0, 0);
+    CHECK_INT(m.idx, 1);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with gcc and run on Compiler Explorer (MPI tests run as several processes) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 4 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_DBL(m.val, 2.5, 0);</code></li><li><code>CHECK_INT(m.idx, 613);</code></li><li><code>CHECK_DBL(m.val, -7.0, 0);</code></li><li><code>CHECK_INT(m.idx, 1);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">x</span><span class="p">[</span><span class="mi">1000</span><span class="p">];</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">1000</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="n">x</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">5.0</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="p">((</span><span class="n">i</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">37</span><span class="p">)</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="mi">101</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">x</span><span class="p">[</span><span class="mi">613</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">2.5</span><span class="p">;</span><span class="w"> </span><span class="n">x</span><span class="p">[</span><span class="mi">900</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">2.5</span><span class="p">;</span><span class="w">                     </span><span class="cm">/* the minimum occurs twice */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MinLoc</span><span class="w"> </span><span class="n">m</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">find_min</span><span class="p">(</span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="mi">1000</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_DBL</span><span class="p">(</span><span class="n">m</span><span class="p">.</span><span class="n">val</span><span class="p">,</span><span class="w"> </span><span class="mf">2.5</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">m</span><span class="p">.</span><span class="n">idx</span><span class="p">,</span><span class="w"> </span><span class="mi">613</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">y</span><span class="p">[</span><span class="mi">3</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="mf">-1.0</span><span class="p">,</span><span class="w"> </span><span class="mf">-7.0</span><span class="p">,</span><span class="w"> </span><span class="mf">-7.0</span><span class="p">};</span>
+</span><span class="ln"><span class="w">    </span><span class="n">m</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">find_min</span><span class="p">(</span><span class="n">y</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_DBL</span><span class="p">(</span><span class="n">m</span><span class="p">.</span><span class="n">val</span><span class="p">,</span><span class="w"> </span><span class="mf">-7.0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">m</span><span class="p">.</span><span class="n">idx</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>int main(void) {
+    double x[1000];
+    for (int i = 0; i &lt; 1000; i++) x[i] = 5.0 + ((i * 37) % 101);
+    x[613] = 2.5; x[900] = 2.5;                     /* the minimum occurs twice */
+    MinLoc m = find_min(x, 1000);
+    CHECK_DBL(m.val, 2.5, 0);
+    CHECK_INT(m.idx, 613);
+    double y[3] = {-1.0, -7.0, -7.0};
+    m = find_min(y, 3);
+    CHECK_DBL(m.val, -7.0, 0);
+    CHECK_INT(m.idx, 1);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · OpenMP · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="k">typedef</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">val</span><span class="p">;</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">idx</span><span class="p">;</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="n">MinLoc</span><span class="p">;</span>
+</span><span class="ln"><span class="cp">#pragma omp declare reduction(minloc : MinLoc : \</span>
+</span><span class="ln"><span class="cp">        omp_out = (omp_in.val &lt; omp_out.val || (omp_in.val == omp_out.val &amp;&amp; omp_in.idx &lt; omp_out.idx)) \</span>
+</span><span class="ln"><span class="cp">                  ? omp_in : omp_out) \</span>
+</span><span class="ln"><span class="cp">        initializer(omp_priv = (MinLoc){1e300, -1})</span>
+</span><span class="ln">
+</span><span class="ln"><span class="n">MinLoc</span><span class="w"> </span><span class="nf">find_min</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="o">*</span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">n</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MinLoc</span><span class="w"> </span><span class="n">best</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="mf">1e300</span><span class="p">,</span><span class="w"> </span><span class="mi">-1</span><span class="p">};</span><span class="w">                 </span><span class="cm">/* the identity: larger than any value */</span>
+</span><span class="ln"><span class="w">    </span><span class="cp">#pragma omp parallel for reduction(minloc:best) num_threads(4)</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span>
+</span><span class="ln"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">x</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">best</span><span class="p">.</span><span class="n">val</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">best</span><span class="p">.</span><span class="n">val</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">x</span><span class="p">[</span><span class="n">i</span><span class="p">];</span><span class="w"> </span><span class="n">best</span><span class="p">.</span><span class="n">idx</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">i</span><span class="p">;</span><span class="w"> </span><span class="p">}</span><span class="w">   </span><span class="cm">/* first occurrence in this thread's part */</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">best</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>typedef struct { double val; int idx; } MinLoc;
+#pragma omp declare reduction(minloc : MinLoc : \
+        omp_out = (omp_in.val &lt; omp_out.val || (omp_in.val == omp_out.val &amp;&amp; omp_in.idx &lt; omp_out.idx)) \
+                  ? omp_in : omp_out) \
+        initializer(omp_priv = (MinLoc){1e300, -1})
+
+MinLoc find_min(const double *x, int n) {
+    MinLoc best = {1e300, -1};                 /* the identity: larger than any value */
+    #pragma omp parallel for reduction(minloc:best) num_threads(4)
+    for (int i = 0; i &lt; n; i++)
+        if (x[i] &lt; best.val) { best.val = x[i]; best.idx = i; }   /* first occurrence in this thread&#x27;s part */
+    return best;
+}</textarea></div><ul>
+<li><strong>L2–L4</strong> The combiner keeps the smaller value, and on equal values the smaller index, so the result doesn't depend on which thread found which candidate.</li>
+<li><strong>L5</strong> The initializer must be the <strong>identity</strong> of the operation: a value that loses against every real value. For a minimum, that's a huge value (or <code>INFINITY</code>). The starter's 0.0 beat every positive element, so the reported minimum was 0 at index −1.</li>
+<li><strong>L8</strong> The original variable also starts at the identity; it takes part in the final combination.</li>
+<li><strong>L9–L11</strong> Each thread scans its block, keeping the first occurrence of its smallest value; the reduction then merges the four candidates.</li>
+</ul></div></details></div>
+<h3 id="scans-prefix-sums"><a class="anchor" href="#scans-prefix-sums">#</a>Scans (prefix sums)</h3>
+<p>OpenMP 5.0 added parallel <strong>scans</strong>: <code>reduction(inscan, op: x)</code> on a loop, plus a <code>scan</code> directive that splits each iteration into an input phase and a scan phase. With <code>inclusive(x)</code>, the scan phase sees the reduction of all iterations up to and including the current one; with <code>exclusive(x)</code>, up to the previous one:</p>
+<div class="code runnable" data-lang="c" data-mode=""><div class="code-head"><span class="code-label">C · OpenMP</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">enum</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">N</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">16</span><span class="w"> </span><span class="p">};</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">a</span><span class="p">[</span><span class="n">N</span><span class="p">],</span><span class="w"> </span><span class="n">prefix</span><span class="p">[</span><span class="n">N</span><span class="p">],</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">N</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="n">a</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="cp">#pragma omp parallel for reduction(inscan, +:s) num_threads(4)</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">N</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="n">s</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">a</span><span class="p">[</span><span class="n">i</span><span class="p">];</span><span class="w">                         </span><span class="cm">/* input phase: contribute a[i] */</span>
+</span><span class="ln"><span class="w">        </span><span class="cp">#pragma omp scan inclusive(s)</span>
+</span><span class="ln"><span class="w">        </span><span class="n">prefix</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">s</span><span class="p">;</span><span class="w">                     </span><span class="cm">/* scan phase: s is the sum of a[0..i] */</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">N</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="n">printf</span><span class="p">(</span><span class="s">"%d "</span><span class="p">,</span><span class="w"> </span><span class="n">prefix</span><span class="p">[</span><span class="n">i</span><span class="p">]);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"</span><span class="se">\n</span><span class="s">"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdio.h&gt;
+
+int main(void) {
+    enum { N = 16 };
+    int a[N], prefix[N], s = 0;
+    for (int i = 0; i &lt; N; i++) a[i] = i + 1;
+    #pragma omp parallel for reduction(inscan, +:s) num_threads(4)
+    for (int i = 0; i &lt; N; i++) {
+        s += a[i];                         /* input phase: contribute a[i] */
+        #pragma omp scan inclusive(s)
+        prefix[i] = s;                     /* scan phase: s is the sum of a[0..i] */
+    }
+    for (int i = 0; i &lt; N; i++) printf(&quot;%d &quot;, prefix[i]);
+    printf(&quot;\n&quot;);
+    return 0;
+}</textarea></div>
+<p>The implementation uses the classic two-pass algorithm: each thread sums its block, the block totals are scanned, and each thread rescans its block with its offset (work ≈ 2n, span ≈ n/T + T). Prefix sums are building blocks for stream compaction, radix sort and load balancing (Module 28).</p>
+<h2 id="7-6-the-openmp-memory-model-and-flush"><a class="anchor" href="#7-6-the-openmp-memory-model-and-flush">#</a>7.6 The OpenMP memory model and flush</h2>
+<p>OpenMP uses a <strong>relaxed-consistency</strong> model: each thread may keep a <strong>temporary view</strong> of memory (registers, store buffers, compiler-held values), which is made consistent with memory only at <strong>flush</strong> operations. A flush of thread A followed by a flush of thread B (in that order) guarantees that B sees A's writes from before A's flush. Since OpenMP 5.0 flushes have release/acquire semantics like C11 atomics.</p>
+<p>You rarely write <code>#pragma omp flush</code> yourself, because the constructs imply it. <strong>Implicit flushes</strong> happen:</p>
+<ul>
+<li>at every barrier (explicit or implicit), and at entry to and exit from <code>parallel</code> regions;</li>
+<li>at entry to and exit from <code>critical</code> and <code>ordered</code> regions;</li>
+<li>in <code>omp_set_lock</code>, <code>omp_unset_lock</code>, and a successful <code>omp_test_lock</code>;</li>
+<li>at <code>taskwait</code>, <code>taskgroup</code> ends, and task scheduling points (Module 8);</li>
+<li>in atomic operations with a release, acquire, acq_rel or seq_cst memory order.</li>
+</ul>
+<p>There is <strong>no</strong> implied flush at the entry to work-sharing constructs, at <code>masked</code>/<code>master</code>, or at the end of a work-sharing construct with <code>nowait</code>. A <code>relaxed</code> atomic does not flush other variables.</p>
+<p>The correct way to signal from one thread to another with a flag in OpenMP 5:</p>
+<div class="code runnable" data-lang="c" data-mode=""><div class="code-head"><span class="code-label">C · OpenMP</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;omp.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">data</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">flag</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="cp">#pragma omp parallel num_threads(2)</span>
+</span><span class="ln"><span class="w">    </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">omp_get_thread_num</span><span class="p">()</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">            </span><span class="n">data</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">42</span><span class="p">;</span>
+</span><span class="ln"><span class="w">            </span><span class="cp">#pragma omp atomic write release           </span><span class="cm">/* publishes data along with the flag */</span>
+</span><span class="ln"><span class="w">            </span><span class="n">flag</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="p">}</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">            </span><span class="kt">int</span><span class="w"> </span><span class="n">f</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">            </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">f</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">                </span><span class="cp">#pragma omp atomic read acquire        </span><span class="cm">/* when it sees 1, it also sees data */</span>
+</span><span class="ln"><span class="w">                </span><span class="n">f</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">flag</span><span class="p">;</span>
+</span><span class="ln"><span class="w">            </span><span class="p">}</span>
+</span><span class="ln"><span class="w">            </span><span class="n">printf</span><span class="p">(</span><span class="s">"consumer read data = %d</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">data</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdio.h&gt;
+#include &lt;omp.h&gt;
+
+int main(void) {
+    int data = 0, flag = 0;
+    #pragma omp parallel num_threads(2)
+    {
+        if (omp_get_thread_num() == 0) {
+            data = 42;
+            #pragma omp atomic write release           /* publishes data along with the flag */
+            flag = 1;
+        } else {
+            int f = 0;
+            while (!f) {
+                #pragma omp atomic read acquire        /* when it sees 1, it also sees data */
+                f = flag;
+            }
+            printf(&quot;consumer read data = %d\n&quot;, data);
+        }
+    }
+    return 0;
+}</textarea></div>
+<p>In older code you will see <code>#pragma omp flush</code> around plain reads and writes of the flag. That pattern is fragile (the flag accesses themselves race); prefer atomics with memory orders, or higher-level constructs (barriers, tasks with dependences).</p>
+<div class="quiz" data-qid="07-omp-sync-q5" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>At which points does OpenMP guarantee an implicit flush?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="07-omp-sync-q5"><span class="opt-text">At an explicit <code>#pragma omp barrier</code></span></label><label class="opt" data-correct="1"><input type="checkbox" name="07-omp-sync-q5"><span class="opt-text">At entry to and exit from a <code>critical</code> region</span></label><label class="opt" data-correct="0"><input type="checkbox" name="07-omp-sync-q5"><span class="opt-text">At the end of an <code>omp for</code> loop with <code>nowait</code></span></label><label class="opt" data-correct="0"><input type="checkbox" name="07-omp-sync-q5"><span class="opt-text">At entry to a <code>masked</code> region</span></label><label class="opt" data-correct="1"><input type="checkbox" name="07-omp-sync-q5"><span class="opt-text">In <code>omp_set_lock</code> and <code>omp_unset_lock</code></span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Constructs without synchronisation (nowait loops, masked) imply no flush.</p></div></div>
+<h2 id="7-7-cancellation"><a class="anchor" href="#7-7-cancellation">#</a>7.7 Cancellation</h2>
+<p>A parallel search can stop early once a result is found. OpenMP 4.0 added <strong>cancellation</strong>: <code>#pragma omp cancel for</code> (or <code>parallel</code>, <code>sections</code>, <code>taskgroup</code>) requests cancellation of the innermost construct of that type; other threads notice it at <strong>cancellation points</strong>, <code>#pragma omp cancellation point for</code>, and at barriers, and skip the rest of their work.</p>
+<div class="code runnable" data-lang="c" data-mode=""><div class="code-head"><span class="code-label">C · OpenMP</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;omp.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">found</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">-1</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="cp">#pragma omp parallel</span>
+</span><span class="ln"><span class="w">    </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="cp">#pragma omp for                               </span><span class="cm">/* a separate for: cancel needs its barrier */</span>
+</span><span class="ln"><span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">100000000</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">((</span><span class="kt">long</span><span class="p">)</span><span class="n">i</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="mi">1000003</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">999999</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w">    </span><span class="cm">/* the "target" */</span>
+</span><span class="ln"><span class="w">                </span><span class="cp">#pragma omp critical</span>
+</span><span class="ln"><span class="w">                </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">found</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">found</span><span class="p">)</span><span class="w"> </span><span class="n">found</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">i</span><span class="p">;</span>
+</span><span class="ln"><span class="w">                </span><span class="cp">#pragma omp cancel for                </span><span class="cm">/* ask everyone to stop */</span>
+</span><span class="ln"><span class="w">            </span><span class="p">}</span>
+</span><span class="ln"><span class="w">            </span><span class="cp">#pragma omp cancellation point for        </span><span class="cm">/* where others check for the request */</span>
+</span><span class="ln"><span class="w">        </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"found i = %d (cancellation is %s)</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">found</span><span class="p">,</span><span class="w"> </span><span class="n">omp_get_cancellation</span><span class="p">()</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="s">"on"</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="s">"off"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdio.h&gt;
+#include &lt;omp.h&gt;
+
+int main(void) {
+    int found = -1;
+    #pragma omp parallel
+    {
+        #pragma omp for                               /* a separate for: cancel needs its barrier */
+        for (int i = 0; i &lt; 100000000; i++) {
+            if ((long)i * i % 1000003 == 999999) {    /* the &quot;target&quot; */
+                #pragma omp critical
+                if (found &lt; 0 || i &lt; found) found = i;
+                #pragma omp cancel for                /* ask everyone to stop */
+            }
+            #pragma omp cancellation point for        /* where others check for the request */
+        }
+    }
+    printf(&quot;found i = %d (cancellation is %s)\n&quot;, found, omp_get_cancellation() ? &quot;on&quot; : &quot;off&quot;);
+    return 0;
+}</textarea></div>
+<p>Cancellation is <strong>disabled by default</strong>: the program must run with <code>OMP_CANCELLATION=true</code>, otherwise <code>cancel</code> does nothing (and the loop runs to completion, still correctly). The found index may not be the smallest one in the whole range: threads stop wherever they are, so "the first match found" is not "the first match in order", unless you continue searching the lower ranges. Use cancellation for searches where any answer will do.</p>
+<h2 id="7-8-choosing-a-synchronisation-mechanism"><a class="anchor" href="#7-8-choosing-a-synchronisation-mechanism">#</a>7.8 Choosing a synchronisation mechanism</h2>
+<table>
+<thead>
+<tr>
+<th>Need</th>
+<th>Use</th>
+<th>Cost</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>combine values from all iterations (sum, max, histogram)</td>
+<td><code>reduction</code></td>
+<td>≈ none in the loop</td>
+</tr>
+<tr>
+<td>a counter or flag updated now and then</td>
+<td><code>atomic</code></td>
+<td>one atomic instruction</td>
+</tr>
+<tr>
+<td>a unique ticket / slot</td>
+<td><code>atomic capture</code></td>
+<td>one atomic instruction</td>
+</tr>
+<tr>
+<td>several variables updated together, rarely</td>
+<td><code>critical</code> (named)</td>
+<td>a lock</td>
+</tr>
+<tr>
+<td>many independent items, each updated with several statements</td>
+<td>lock array</td>
+<td>a lock per update, little contention</td>
+</tr>
+<tr>
+<td>phases that must not overlap</td>
+<td><code>barrier</code></td>
+<td>a team-wide synchronisation</td>
+</tr>
+<tr>
+<td>a result one thread computes and all need</td>
+<td><code>single</code> + <code>copyprivate</code>, or a shared variable + barrier</td>
+<td>a barrier</td>
+</tr>
+</tbody>
+</table>
+<p>The guiding principle: <strong>synchronise as rarely as possible</strong>. Restructure so that threads work on private data and combine once.</p>
+<div class="quiz" data-qid="07-omp-sync-q6" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>A loop does <code>#pragma omp critical</code> around <code>sum += a[i]</code> in every iteration, for 10⁸ iterations on 16 threads. What happens?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="07-omp-sync-q6"><span class="opt-text">It's fast because critical sections are cheap</span></label><label class="opt" data-correct="1"><input type="radio" name="07-omp-sync-q6"><span class="opt-text">It's correct but far slower than serial: every iteration takes a contended lock, and the threads execute the loop body one at a time</span></label><label class="opt" data-correct="0"><input type="radio" name="07-omp-sync-q6"><span class="opt-text">It gives a wrong result</span></label><label class="opt" data-correct="0"><input type="radio" name="07-omp-sync-q6"><span class="opt-text">It deadlocks</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Use <code>reduction(+:sum)</code>.</p></div></div>
+<h2 id="review-quiz"><a class="anchor" href="#review-quiz">#</a>Review quiz</h2>
+<div class="quiz" data-qid="07-omp-sync-q7" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which of the following are mistakes?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="07-omp-sync-q7"><span class="opt-text"><code>#pragma omp barrier</code> inside <code>if (omp_get_thread_num() == 0) { … }</code></span></label><label class="opt" data-correct="1"><input type="checkbox" name="07-omp-sync-q7"><span class="opt-text">Using the same unnamed <code>critical</code> for two unrelated, frequently executed updates</span></label><label class="opt" data-correct="0"><input type="checkbox" name="07-omp-sync-q7"><span class="opt-text">Using <code>reduction(+:x)</code> with <code>x</code> initialised to 5 before the loop, expecting 5 + the sum</span></label><label class="opt" data-correct="1"><input type="checkbox" name="07-omp-sync-q7"><span class="opt-text">Relying on an implicit flush at the end of a <code>for nowait</code> loop</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>The third is correct usage: the original value is included in the result.</p></div></div>
+<div class="quiz" data-qid="07-omp-sync-q8" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>What does <code>#pragma omp atomic capture</code> with <code>v = x += 2;</code> do?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="07-omp-sync-q8"><span class="opt-text">Reads x into v, then adds 2 to v</span></label><label class="opt" data-correct="1"><input type="radio" name="07-omp-sync-q8"><span class="opt-text">Adds 2 to x and stores the new value of x in v, as one atomic operation</span></label><label class="opt" data-correct="0"><input type="radio" name="07-omp-sync-q8"><span class="opt-text">Adds 2 to v</span></label><label class="opt" data-correct="0"><input type="radio" name="07-omp-sync-q8"><span class="opt-text">Is not valid syntax</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>The captured value is the result of the update (<code>v = x op= expr</code> captures the new value; <code>v = x++</code> captures the old one).</p></div></div>
+<div class="quiz" data-qid="07-omp-sync-q9" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>Two threads repeatedly call <code>omp_set_lock(&amp;A); omp_set_lock(&amp;B); …</code> and <code>omp_set_lock(&amp;B); omp_set_lock(&amp;A); …</code> respectively. What can happen?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="07-omp-sync-q9"><span class="opt-text">Nothing: OpenMP locks can't deadlock</span></label><label class="opt" data-correct="1"><input type="radio" name="07-omp-sync-q9"><span class="opt-text">A deadlock: each thread may hold one lock while waiting for the other</span></label><label class="opt" data-correct="0"><input type="radio" name="07-omp-sync-q9"><span class="opt-text">The runtime reorders the calls automatically</span></label><label class="opt" data-correct="0"><input type="radio" name="07-omp-sync-q9"><span class="opt-text">A compile error</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Lock-ordering rules (Module 3) apply to OpenMP locks just as to pthreads mutexes.</p></div></div>
+<div class="quiz" data-qid="07-omp-sync-q10" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>How many locks do the critical sections <code>#pragma omp critical(a)</code>, <code>#pragma omp critical(b)</code> and two unnamed <code>#pragma omp critical</code> use?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="07-omp-sync-q10"><span class="opt-text">4</span></label><label class="opt" data-correct="1"><input type="radio" name="07-omp-sync-q10"><span class="opt-text">3</span></label><label class="opt" data-correct="0"><input type="radio" name="07-omp-sync-q10"><span class="opt-text">2</span></label><label class="opt" data-correct="0"><input type="radio" name="07-omp-sync-q10"><span class="opt-text">1</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Each name has its own lock; all unnamed critical sections share one.</p></div></div>
+<div class="quiz" data-qid="07-omp-sync-q11" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which loops can use <code>reduction</code>?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="07-omp-sync-q11"><span class="opt-text"><code>for (i…) s += a[i] * b[i];</code> with <code>reduction(+:s)</code></span></label><label class="opt" data-correct="1"><input type="checkbox" name="07-omp-sync-q11"><span class="opt-text"><code>for (i…) if (a[i] &gt; m) m = a[i];</code> with <code>reduction(max:m)</code></span></label><label class="opt" data-correct="1"><input type="checkbox" name="07-omp-sync-q11"><span class="opt-text"><code>for (i…) ok = ok &amp;&amp; check(a[i]);</code> with <code>reduction(&amp;&amp;:ok)</code></span></label><label class="opt" data-correct="0"><input type="checkbox" name="07-omp-sync-q11"><span class="opt-text"><code>for (i…) a[i] = a[i-1] + b[i];</code> with <code>reduction(+:a)</code></span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>The last is a prefix sum (a flow dependence across elements), not a reduction into one value; it needs a scan.</p></div></div>
+<div class="quiz" data-qid="07-omp-sync-q12" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>What is printed by <code>int s = 10; #pragma omp parallel num_threads(4) reduction(+:s) { s += 1; } printf("%d", s);</code>?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="07-omp-sync-q12"><span class="opt-text">11</span></label><label class="opt" data-correct="1"><input type="radio" name="07-omp-sync-q12"><span class="opt-text">14</span></label><label class="opt" data-correct="0"><input type="radio" name="07-omp-sync-q12"><span class="opt-text">50</span></label><label class="opt" data-correct="0"><input type="radio" name="07-omp-sync-q12"><span class="opt-text">4</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Each of the 4 private copies starts at 0 and becomes 1; they are added to the original 10.</p></div></div>
+<div class="quiz" data-qid="07-omp-sync-q13" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>In OpenMP 5.x, what memory ordering does <code>#pragma omp atomic</code> (with no memory-order clause) have by default?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="07-omp-sync-q13"><span class="opt-text">seq_cst</span></label><label class="opt" data-correct="1"><input type="radio" name="07-omp-sync-q13"><span class="opt-text">relaxed</span></label><label class="opt" data-correct="0"><input type="radio" name="07-omp-sync-q13"><span class="opt-text">acquire</span></label><label class="opt" data-correct="0"><input type="radio" name="07-omp-sync-q13"><span class="opt-text">release</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Since 5.0 the default is relaxed, unless <code>#pragma omp requires atomic_default_mem_order(...)</code> says otherwise. Use explicit release/acquire when the atomic publishes other data.</p></div></div>
+<h2 id="challenge-questions"><a class="anchor" href="#challenge-questions">#</a>Challenge questions</h2>
+<ol>
+<li><strong>Why did the atomic histogram get slower with fewer bins?</strong> In the project, the atomic version is slower with 4 bins than with 256. Explain.</li>
+</ol>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><p>With 4 bins all counters lie in one cache line (4 × 8 bytes), and every update by any thread needs exclusive ownership of that line, so the line ping-pongs between the cores on nearly every iteration: true contention on the same counters plus the coherence traffic. With 256 bins (2 KiB, 32 lines), consecutive updates by different threads usually hit different lines, so cores contend less often. The same applies to the per-bin locks, even more so: 4 locks means heavy contention for each lock. Privatisation (the reduction) avoids sharing entirely and is fast for both.</p></div></details>
+<ol start="2">
+<li><strong>A reduction you can't write as a reduction?</strong> A loop computes <code>best = fmin(best, f(x[i]))</code> and also needs to know <em>how many</em> iterations reached the minimum. Design a correct parallel version.</li>
+</ol>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><p>Use a user-defined reduction on a struct <code>{double min; long count;}</code>: the identity is <code>{+∞, 0}</code>; each thread updates its private struct: if <code>v &lt; s.min</code> then <code>s = {v, 1}</code>, else if <code>v == s.min</code> then <code>s.count++</code>; the combiner merges two structs the same way: if <code>in.min &lt; out.min</code> take <code>in</code>; if equal, add the counts; otherwise keep <code>out</code>. This is associative and commutative, so any combination order gives the same result (exactly, since only comparisons and integer additions are involved). Alternative without a user-defined reduction: two passes, first <code>reduction(min:best)</code>, then <code>reduction(+:count)</code> over <code>f(x[i]) == best</code>, at the cost of evaluating <code>f</code> twice.</p></div></details>
+<ol start="3">
+<li><strong>Reproducible sum.</strong> A climate code must produce bit-identical results whatever the thread count. Its key loop sums 10⁸ doubles with <code>reduction(+:s)</code>. Propose a design.</li>
+</ol>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><p>Make the summation order independent of the thread count: split the index range into a <strong>fixed</strong> number of blocks (say 1024, independent of T), compute each block's partial sum serially in index order (blocks can be processed by any thread, e.g. with a static or dynamic schedule over blocks, writing <code>part[b]</code>), then sum the 1024 partial results in a fixed order (serially, or with a fixed pairwise tree). The result depends only on the block structure, not on T or on scheduling. For extra robustness against cancellation errors, use Kahan or pairwise summation within blocks, or exact methods (superaccumulators, or integer fixed-point accumulation of scaled values) when strict reproducibility across machines is required.</p></div></details>
+<ol start="4">
+<li><strong>Barrier in a loop.</strong> <code>#pragma omp for</code> over <code>i</code>, and inside the body <code>if (i % 100 == 0) { #pragma omp barrier }</code>. Why is this wrong, and what was the programmer trying to do?</li>
+</ol>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><p>A barrier must be encountered by all threads of the team, the same number of times. Inside a work-shared loop each thread executes a different subset of iterations, so threads reach the barrier different numbers of times (or not at all): the program deadlocks or behaves unpredictably, and the OpenMP specification forbids barriers inside work-sharing regions. The programmer probably wanted synchronised stages (e.g. 100 iterations per stage). Correct structure: an outer serial loop over stages inside the parallel region, each stage a work-shared <code>omp for</code> over its iterations; the implicit barrier at the end of each <code>for</code> separates stages.</p></div></details>
+<h2 id="plan-your-project-six-ways-to-count"><a class="anchor" href="#plan-your-project-six-ways-to-count">#</a>Plan your project: six ways to count</h2>
+<p>Compute the histogram of 1 Mi random bytes into <strong>4 bins</strong> and into <strong>256 bins</strong> with six methods, and compare their speed and correctness:</p>
+<ol>
+<li><strong>serial</strong>: the reference;</li>
+<li><strong>critical</strong>: a critical section around every update;</li>
+<li><strong>atomic</strong>: an atomic increment of the bin;</li>
+<li><strong>lock per bin</strong>: an array of 256 OpenMP locks;</li>
+<li><strong>array reduction</strong>: <code>reduction(+:h[:bins])</code>;</li>
+<li><strong>private + merge</strong>: each thread allocates its own histogram, counts, then merges it once inside a critical section.</li>
+</ol>
+<p><strong>Design decisions</strong></p>
+<ul>
+<li>Generate the data once, with a fixed-seed generator, so every method sees the same input and the 256-bin result can be compared with the serial reference exactly.</li>
+<li>Pass the number of bins as a parameter (a power of two, so the bin is <code>value &amp; (bins - 1)</code>), and use a table of function pointers to run all methods with one timing loop.</li>
+<li>Time each method as the best of 2 runs, clearing the histogram before each.</li>
+<li>Before running, predict the ranking and the effect of the number of bins: what changes with 4 bins for each method?</li>
+</ul>
+<p><strong>Milestones</strong>: (1) data generation and serial histogram; (2) the critical and atomic versions; (3) locks; (4) the reduction and the manual private histograms; (5) the timing table with correctness column; (6) explanation.</p>
+<p><strong>Extensions</strong>: 65 536 bins (the private-histogram methods now pay for allocating, zeroing and merging large arrays: when does atomic win?); a skewed distribution where most values fall into one bin; padding each bin to its own cache line for the atomic version; a <code>parallel for</code> over the merge step for large histograms.</p>
+<details class="answer"><summary>Full solution with line-by-line explanation</summary><div class="answer-body"><div class="code runnable" data-lang="c" data-mode="perf"><div class="code-head"><span class="code-label">C · OpenMP</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdlib.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;string.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdint.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;omp.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="cp">#define N (1 &lt;&lt; 20)                       </span><span class="cm">/* 1 Mi values */</span>
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">data</span><span class="p">;</span><span class="w">               </span><span class="cm">/* values whose histogram we want */</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">typedef</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="p">(</span><span class="o">*</span><span class="n">Method</span><span class="p">)(</span><span class="kt">int</span><span class="w"> </span><span class="n">bins</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="o">*</span><span class="n">h</span><span class="p">);</span><span class="w">  </span><span class="cm">/* bins: a power of two, at most 256 */</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">serial</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">bins</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="o">*</span><span class="n">h</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">N</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="n">h</span><span class="p">[</span><span class="n">data</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="p">(</span><span class="n">bins</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">)]</span><span class="o">++</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">with_critical</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">bins</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="o">*</span><span class="n">h</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="cp">#pragma omp parallel for</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">N</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="cp">#pragma omp critical                      </span><span class="cm">/* one lock for every update: serialised */</span>
+</span><span class="ln"><span class="w">        </span><span class="n">h</span><span class="p">[</span><span class="n">data</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="p">(</span><span class="n">bins</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">)]</span><span class="o">++</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">with_atomic</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">bins</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="o">*</span><span class="n">h</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="cp">#pragma omp parallel for</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">N</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="cp">#pragma omp atomic                        </span><span class="cm">/* a hardware atomic add on one counter */</span>
+</span><span class="ln"><span class="w">        </span><span class="n">h</span><span class="p">[</span><span class="n">data</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="p">(</span><span class="n">bins</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">)]</span><span class="o">++</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="n">omp_lock_t</span><span class="w"> </span><span class="n">locks</span><span class="p">[</span><span class="mi">256</span><span class="p">];</span>
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">with_locks</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">bins</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="o">*</span><span class="n">h</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="cp">#pragma omp parallel for</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">N</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">int</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">data</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="p">(</span><span class="n">bins</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="n">omp_set_lock</span><span class="p">(</span><span class="o">&amp;</span><span class="n">locks</span><span class="p">[</span><span class="n">b</span><span class="p">]);</span><span class="w">                  </span><span class="cm">/* one lock per bin */</span>
+</span><span class="ln"><span class="w">        </span><span class="n">h</span><span class="p">[</span><span class="n">b</span><span class="p">]</span><span class="o">++</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="n">omp_unset_lock</span><span class="p">(</span><span class="o">&amp;</span><span class="n">locks</span><span class="p">[</span><span class="n">b</span><span class="p">]);</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">with_reduction</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">bins</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="o">*</span><span class="n">h</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="cp">#pragma omp parallel for reduction(+:h[:bins])   </span><span class="cm">/* a private histogram per thread, summed at the end */</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">N</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="n">h</span><span class="p">[</span><span class="n">data</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="p">(</span><span class="n">bins</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">)]</span><span class="o">++</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">private_merge</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">bins</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="o">*</span><span class="n">h</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="cp">#pragma omp parallel</span>
+</span><span class="ln"><span class="w">    </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">long</span><span class="w"> </span><span class="o">*</span><span class="n">mine</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">calloc</span><span class="p">(</span><span class="n">bins</span><span class="p">,</span><span class="w"> </span><span class="k">sizeof</span><span class="p">(</span><span class="kt">long</span><span class="p">));</span><span class="w">  </span><span class="cm">/* the same idea, written by hand */</span>
+</span><span class="ln"><span class="w">        </span><span class="cp">#pragma omp for nowait</span>
+</span><span class="ln"><span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">N</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="n">mine</span><span class="p">[</span><span class="n">data</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">&amp;</span><span class="w"> </span><span class="p">(</span><span class="n">bins</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">)]</span><span class="o">++</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="cp">#pragma omp critical                      </span><span class="cm">/* one merge per thread */</span>
+</span><span class="ln"><span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">bins</span><span class="p">;</span><span class="w"> </span><span class="n">b</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="n">h</span><span class="p">[</span><span class="n">b</span><span class="p">]</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">mine</span><span class="p">[</span><span class="n">b</span><span class="p">];</span>
+</span><span class="ln"><span class="w">        </span><span class="n">free</span><span class="p">(</span><span class="n">mine</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">data</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">malloc</span><span class="p">(</span><span class="n">N</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">uint64_t</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">88172645463325252ull</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">N</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">^=</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="mi">13</span><span class="p">;</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">^=</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">7</span><span class="p">;</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">^=</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="mi">17</span><span class="p">;</span><span class="w"> </span><span class="n">data</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">char</span><span class="p">)(</span><span class="n">s</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">56</span><span class="p">);</span><span class="w"> </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">256</span><span class="p">;</span><span class="w"> </span><span class="n">b</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="n">omp_init_lock</span><span class="p">(</span><span class="o">&amp;</span><span class="n">locks</span><span class="p">[</span><span class="n">b</span><span class="p">]);</span>
+</span><span class="ln">
+</span><span class="ln"><span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">names</span><span class="p">[]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="s">"serial"</span><span class="p">,</span><span class="w"> </span><span class="s">"critical"</span><span class="p">,</span><span class="w"> </span><span class="s">"atomic"</span><span class="p">,</span><span class="w"> </span><span class="s">"lock per bin"</span><span class="p">,</span><span class="w"> </span><span class="s">"array reduction"</span><span class="p">,</span><span class="w"> </span><span class="s">"private + merge"</span><span class="p">};</span>
+</span><span class="ln"><span class="w">    </span><span class="n">Method</span><span class="w"> </span><span class="n">m</span><span class="p">[]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="n">serial</span><span class="p">,</span><span class="w"> </span><span class="n">with_critical</span><span class="p">,</span><span class="w"> </span><span class="n">with_atomic</span><span class="p">,</span><span class="w"> </span><span class="n">with_locks</span><span class="p">,</span><span class="w"> </span><span class="n">with_reduction</span><span class="p">,</span><span class="w"> </span><span class="n">private_merge</span><span class="p">};</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="n">ref</span><span class="p">[</span><span class="mi">256</span><span class="p">],</span><span class="w"> </span><span class="n">h</span><span class="p">[</span><span class="mi">256</span><span class="p">];</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"%d threads, %d values</span><span class="se">\n</span><span class="s">%-16s %12s %12s   %s</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">omp_get_max_threads</span><span class="p">(),</span><span class="w"> </span><span class="n">N</span><span class="p">,</span>
+</span><span class="ln"><span class="w">           </span><span class="s">"method"</span><span class="p">,</span><span class="w"> </span><span class="s">"4 bins (ms)"</span><span class="p">,</span><span class="w"> </span><span class="s">"256 bins (ms)"</span><span class="p">,</span><span class="w"> </span><span class="s">"correct"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">6</span><span class="p">;</span><span class="w"> </span><span class="n">k</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">double</span><span class="w"> </span><span class="n">ms</span><span class="p">[</span><span class="mi">2</span><span class="p">];</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">ok</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">v</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">v</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">2</span><span class="p">;</span><span class="w"> </span><span class="n">v</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">            </span><span class="kt">int</span><span class="w"> </span><span class="n">bins</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">v</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="mi">4</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="mi">256</span><span class="p">;</span>
+</span><span class="ln"><span class="w">            </span><span class="kt">double</span><span class="w"> </span><span class="n">best</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">1e30</span><span class="p">;</span>
+</span><span class="ln"><span class="w">            </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">rep</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">rep</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">2</span><span class="p">;</span><span class="w"> </span><span class="n">rep</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">                </span><span class="n">memset</span><span class="p">(</span><span class="n">h</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="k">sizeof</span><span class="w"> </span><span class="n">h</span><span class="p">);</span>
+</span><span class="ln"><span class="w">                </span><span class="kt">double</span><span class="w"> </span><span class="n">t0</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">omp_get_wtime</span><span class="p">();</span>
+</span><span class="ln"><span class="w">                </span><span class="n">m</span><span class="p">[</span><span class="n">k</span><span class="p">](</span><span class="n">bins</span><span class="p">,</span><span class="w"> </span><span class="n">h</span><span class="p">);</span>
+</span><span class="ln"><span class="w">                </span><span class="kt">double</span><span class="w"> </span><span class="n">t</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">omp_get_wtime</span><span class="p">()</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">t0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">                </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">t</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">best</span><span class="p">)</span><span class="w"> </span><span class="n">best</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">t</span><span class="p">;</span>
+</span><span class="ln"><span class="w">            </span><span class="p">}</span>
+</span><span class="ln"><span class="w">            </span><span class="n">ms</span><span class="p">[</span><span class="n">v</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">best</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mf">1e3</span><span class="p">;</span>
+</span><span class="ln"><span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">k</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="n">memcpy</span><span class="p">(</span><span class="n">ref</span><span class="p">,</span><span class="w"> </span><span class="n">h</span><span class="p">,</span><span class="w"> </span><span class="k">sizeof</span><span class="w"> </span><span class="n">h</span><span class="p">);</span><span class="w">           </span><span class="cm">/* serial result for 256 bins kept as reference */</span>
+</span><span class="ln"><span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">v</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">memcmp</span><span class="p">(</span><span class="n">h</span><span class="p">,</span><span class="w"> </span><span class="n">ref</span><span class="p">,</span><span class="w"> </span><span class="k">sizeof</span><span class="w"> </span><span class="n">h</span><span class="p">)</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="n">ok</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">v</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">tot</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">4</span><span class="p">;</span><span class="w"> </span><span class="n">b</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="n">tot</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">h</span><span class="p">[</span><span class="n">b</span><span class="p">];</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">tot</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">N</span><span class="p">)</span><span class="w"> </span><span class="n">ok</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+</span><span class="ln"><span class="w">        </span><span class="p">}</span>
+</span><span class="ln"><span class="w">        </span><span class="n">printf</span><span class="p">(</span><span class="s">"%-16s %12.1f %12.1f   %s</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">names</span><span class="p">[</span><span class="n">k</span><span class="p">],</span><span class="w"> </span><span class="n">ms</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="n">ms</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span><span class="w"> </span><span class="n">ok</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="s">"yes"</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="s">"NO"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">256</span><span class="p">;</span><span class="w"> </span><span class="n">b</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="n">omp_destroy_lock</span><span class="p">(</span><span class="o">&amp;</span><span class="n">locks</span><span class="p">[</span><span class="n">b</span><span class="p">]);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">free</span><span class="p">(</span><span class="n">data</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+#include &lt;string.h&gt;
+#include &lt;stdint.h&gt;
+#include &lt;omp.h&gt;
+
+#define N (1 &lt;&lt; 20)                       /* 1 Mi values */
+static unsigned char *data;               /* values whose histogram we want */
+
+typedef void (*Method)(int bins, long *h);  /* bins: a power of two, at most 256 */
+
+static void serial(int bins, long *h) {
+    for (long i = 0; i &lt; N; i++) h[data[i] &amp; (bins - 1)]++;
+}
+static void with_critical(int bins, long *h) {
+    #pragma omp parallel for
+    for (long i = 0; i &lt; N; i++) {
+        #pragma omp critical                      /* one lock for every update: serialised */
+        h[data[i] &amp; (bins - 1)]++;
+    }
+}
+static void with_atomic(int bins, long *h) {
+    #pragma omp parallel for
+    for (long i = 0; i &lt; N; i++) {
+        #pragma omp atomic                        /* a hardware atomic add on one counter */
+        h[data[i] &amp; (bins - 1)]++;
+    }
+}
+static omp_lock_t locks[256];
+static void with_locks(int bins, long *h) {
+    #pragma omp parallel for
+    for (long i = 0; i &lt; N; i++) {
+        int b = data[i] &amp; (bins - 1);
+        omp_set_lock(&amp;locks[b]);                  /* one lock per bin */
+        h[b]++;
+        omp_unset_lock(&amp;locks[b]);
+    }
+}
+static void with_reduction(int bins, long *h) {
+    #pragma omp parallel for reduction(+:h[:bins])   /* a private histogram per thread, summed at the end */
+    for (long i = 0; i &lt; N; i++) h[data[i] &amp; (bins - 1)]++;
+}
+static void private_merge(int bins, long *h) {
+    #pragma omp parallel
+    {
+        long *mine = calloc(bins, sizeof(long));  /* the same idea, written by hand */
+        #pragma omp for nowait
+        for (long i = 0; i &lt; N; i++) mine[data[i] &amp; (bins - 1)]++;
+        #pragma omp critical                      /* one merge per thread */
+        for (int b = 0; b &lt; bins; b++) h[b] += mine[b];
+        free(mine);
+    }
+}
+
+int main(void) {
+    data = malloc(N);
+    uint64_t s = 88172645463325252ull;
+    for (long i = 0; i &lt; N; i++) { s ^= s &lt;&lt; 13; s ^= s &gt;&gt; 7; s ^= s &lt;&lt; 17; data[i] = (unsigned char)(s &gt;&gt; 56); }
+    for (int b = 0; b &lt; 256; b++) omp_init_lock(&amp;locks[b]);
+
+    const char *names[] = {&quot;serial&quot;, &quot;critical&quot;, &quot;atomic&quot;, &quot;lock per bin&quot;, &quot;array reduction&quot;, &quot;private + merge&quot;};
+    Method m[] = {serial, with_critical, with_atomic, with_locks, with_reduction, private_merge};
+    long ref[256], h[256];
+    printf(&quot;%d threads, %d values\n%-16s %12s %12s   %s\n&quot;, omp_get_max_threads(), N,
+           &quot;method&quot;, &quot;4 bins (ms)&quot;, &quot;256 bins (ms)&quot;, &quot;correct&quot;);
+    for (int k = 0; k &lt; 6; k++) {
+        double ms[2]; int ok = 1;
+        for (int v = 0; v &lt; 2; v++) {
+            int bins = v == 0 ? 4 : 256;
+            double best = 1e30;
+            for (int rep = 0; rep &lt; 2; rep++) {
+                memset(h, 0, sizeof h);
+                double t0 = omp_get_wtime();
+                m[k](bins, h);
+                double t = omp_get_wtime() - t0;
+                if (t &lt; best) best = t;
+            }
+            ms[v] = best * 1e3;
+            if (k == 0) memcpy(ref, h, sizeof h);           /* serial result for 256 bins kept as reference */
+            if (v == 1 &amp;&amp; memcmp(h, ref, sizeof h) != 0) ok = 0;
+            if (v == 0) { long tot = 0; for (int b = 0; b &lt; 4; b++) tot += h[b]; if (tot != N) ok = 0; }
+        }
+        printf(&quot;%-16s %12.1f %12.1f   %s\n&quot;, names[k], ms[0], ms[1], ok ? &quot;yes&quot; : &quot;NO&quot;);
+    }
+    for (int b = 0; b &lt; 256; b++) omp_destroy_lock(&amp;locks[b]);
+    free(data);
+    return 0;
+}</textarea></div>
+<ul>
+<li><strong>L7–L8</strong> The data: 1 Mi bytes.</li>
+<li><strong>L10</strong> All methods have the same signature, so they can be stored in a table (L62).</li>
+<li><strong>L12–L14</strong> The serial reference.</li>
+<li><strong>L15–L21</strong> critical: correct, but every iteration acquires the same global lock: the loop runs one update at a time plus the lock traffic.</li>
+<li><strong>L22–L28</strong> atomic: each update is a single atomic instruction on the counter's cache line.</li>
+<li><strong>L29–L38</strong> One lock per bin (initialised in <code>main</code>, L59): threads only wait for each other when they hit the same bin at the same time.</li>
+<li><strong>L39–L42</strong> The array-section reduction: each thread counts into a private, zeroed histogram of <code>bins</code> counters; OpenMP adds them into <code>h</code> at the end.</li>
+<li><strong>L43–L53</strong> The same idea by hand: a private heap-allocated histogram per thread (L46), a work-shared loop without the final barrier (L47; nothing after it in this thread depends on other threads), one critical merge per thread (L49–L50).</li>
+<li><strong>L56–L59</strong> Fill the data with a xorshift generator (top byte of each output) and initialise the locks.</li>
+<li><strong>L61–L65</strong> Method names and functions, the reference and working histograms, the header.</li>
+<li><strong>L66–L84</strong> For each method and both bin counts: best of two timed runs (L71–L77); keep the serial 256-bin result as the reference (L79), compare every method's 256-bin result with it exactly (L80), and for 4 bins check that the counts add up to N (L81).</li>
+<li><strong>L85–L86</strong> Clean up.</li>
+</ul>
+<p>Output on the course's runner:</p>
+<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">2 threads, 1048576 values
+</span><span class="ln">method            4 bins (ms) 256 bins (ms)   correct
+</span><span class="ln">serial                    1.2          1.1   yes
+</span><span class="ln">critical                 29.8         24.7   yes
+</span><span class="ln">atomic                    8.0          8.0   yes
+</span><span class="ln">lock per bin             29.4         26.8   yes
+</span><span class="ln">array reduction           4.0          4.0   yes
+</span><span class="ln">private + merge           4.0          4.0   yes
+</span></code></pre><textarea class="raw" hidden>2 threads, 1048576 values
+method            4 bins (ms) 256 bins (ms)   correct
+serial                    1.2          1.1   yes
+critical                 29.8         24.7   yes
+atomic                    8.0          8.0   yes
+lock per bin             29.4         26.8   yes
+array reduction           4.0          4.0   yes
+private + merge           4.0          4.0   yes</textarea></div>
+<p><strong>Correctness</strong>: every method produces exactly the serial histogram. Correct synchronisation is not the problem; cost is.</p>
+<p><strong>Cost on a dedicated 2-core machine</strong>, where the two threads really run at the same time:</p>
+<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">method            4 bins (ms) 256 bins (ms)   correct
+</span><span class="ln">serial                    0.7          0.5   yes
+</span><span class="ln">critical                105.1         98.8   yes
+</span><span class="ln">atomic                   14.5         20.8   yes
+</span><span class="ln">lock per bin            175.9         50.1   yes
+</span><span class="ln">array reduction           0.5          0.4   yes
+</span><span class="ln">private + merge           0.5          0.5   yes
+</span></code></pre><textarea class="raw" hidden>method            4 bins (ms) 256 bins (ms)   correct
+serial                    0.7          0.5   yes
+critical                105.1         98.8   yes
+atomic                   14.5         20.8   yes
+lock per bin            175.9         50.1   yes
+array reduction           0.5          0.4   yes
+private + merge           0.5          0.5   yes</textarea></div>
+<ul>
+<li><strong>critical</strong> is 150–200 times slower than serial: a million lock acquisitions, nearly all contended, each moving the lock's cache line between the cores.</li>
+<li><strong>atomic</strong> is 20–40 times slower than serial: cheaper than a lock, but every increment still needs exclusive ownership of the counter's cache line. With 4 bins (all in one line) the cores fight over the same line on every update.</li>
+<li><strong>lock per bin</strong> with 4 bins is the worst of all (4 locks, constantly contended); with 256 bins contention drops 3.5-fold, but each update still costs two atomic operations (lock and unlock).</li>
+<li><strong>array reduction</strong> and <strong>private + merge</strong> match or beat the serial time: the loop body touches only private memory, and the only synchronisation is one merge per thread. These are the methods to use.</li>
+</ul>
+<p><strong>On the shared runner</strong> the picture is compressed (critical "only" 25 times slower than serial, the reduction no faster than serial) because the runner currently lets the program use about one core's worth of CPU time: the two threads mostly take turns instead of running at once, so locks are rarely contended, and the reduction's parallelism can't pay off. The ranking is the same: the privatised methods win, critical sections and per-update locks lose badly.</p>
+<p><strong>The general lesson</strong>: on shared-memory machines, sharing costs time even when it is correct. Turn shared updates into private work plus one combination step; a reduction clause does it for you.</p></div></details>
+  <div class="module-done"><button class="btn" id="mark-done" data-mod="07-omp-sync">Mark module as completed ✓</button></div>
+  <nav class="prevnext"><a class="prev" href="06-omp-worksharing.html">← 06. OpenMP II: Work-Sharing Constructs and Loop Scheduling</a><a class="next" href="../progress.html">See your progress →</a></nav>
+</article></main>
+</div>
+<div id="toast" class="toast" hidden></div>
+<script src="../assets/search-index.js?v=81e66a5b39" defer></script>
+<script src="../assets/memviz.js?v=81e66a5b39" defer></script>
+<script src="../assets/widgets.js?v=81e66a5b39" defer></script>
+<script src="../assets/app.js?v=81e66a5b39" defer></script>
+</body>
+</html>
