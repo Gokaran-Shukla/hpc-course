@@ -3670,20 +3670,25 @@ static int bmpi_win_setup(void *base, MPI_Aint size, int disp_unit, MPI_Comm com
     return MPI_SUCCESS;
 }
 BF int MPI_Win_create(void *base, MPI_Aint size, int disp_unit, MPI_Info info, MPI_Comm comm, MPI_Win *win) {
+    *win = MPI_WIN_NULL;
     return bmpi_win_setup(base, size, disp_unit, comm, MPI_WIN_FLAVOR_CREATE, win, 0, NULL);
 }
 BF int MPI_Win_allocate(MPI_Aint size, int disp_unit, MPI_Info info, MPI_Comm comm, void *baseptr, MPI_Win *win) {
+    *win = MPI_WIN_NULL; *(void **)baseptr = NULL;
     return bmpi_win_setup(NULL, size, disp_unit, comm, MPI_WIN_FLAVOR_ALLOCATE, win, 1, (void **)baseptr);
 }
 BF int MPI_Win_allocate_shared(MPI_Aint size, int disp_unit, MPI_Info info, MPI_Comm comm, void *baseptr, MPI_Win *win) {
+    *win = MPI_WIN_NULL; *(void **)baseptr = NULL;
     return bmpi_win_setup(NULL, size, disp_unit, comm, MPI_WIN_FLAVOR_SHARED, win, 0, (void **)baseptr);
 }
 BF int MPI_Win_create_dynamic(MPI_Info info, MPI_Comm comm, MPI_Win *win) {
+    *win = MPI_WIN_NULL;
     return bmpi_win_setup(NULL, 0, 1, comm, MPI_WIN_FLAVOR_DYNAMIC, win, 0, NULL);
 }
 BF int MPI_Win_attach(MPI_Win win, void *base, MPI_Aint size) { return MPI_SUCCESS; }
 BF int MPI_Win_detach(MPI_Win win, const void *base) { return MPI_SUCCESS; }
 BF int MPI_Win_shared_query(MPI_Win win, int rank, MPI_Aint *size, int *disp_unit, void *baseptr) {
+    *size = 0; *disp_unit = 1; *(void **)baseptr = NULL;
     BWIN(w, win);
     if (w->flavor != MPI_WIN_FLAVOR_SHARED) BRAISE(w->comm, MPI_ERR_RMA_FLAVOR, "the window was not created with MPI_Win_allocate_shared");
     if (rank == MPI_PROC_NULL) for (rank = 0; rank < w->size - 1 && !w->sh->size[rank]; rank++) {}
