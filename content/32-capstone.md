@@ -626,10 +626,31 @@ int main(int argc, char **argv) {
 **Output on the course runner**
 
 ```text
-@@OUT32@@
+heat equation on 128 x 128 points, 2 x 2 processes x 1 threads, 1480 steps (k = 0.225)
+max error vs exact solution at t = 0.020: 2.233e-05 (peak value 0.6738)
+time 0.124 s: 194.8 Mupdates/s; compute 0.023 s (max) / 0.022 s (mean), halo wait 0.103 / 0.102 s
+load balance (mean/max compute) 0.97; checkpoint write + read back: identical
 ```
 
-@@INTERP32@@
+**Reading the results.**
+
+- **Correctness.** The maximum error, 2.233·10⁻⁵, is identical with 1, 2, 3 and 4 processes (1 × 1, 2 × 1, 3 × 1 and 2 × 2 grids, the 3 × 1 one with unequal blocks), with 2 threads per process, and with both MPI implementations. With N = 256 it falls to 5.630·10⁻⁶: an observed order of 2.0, which is the fourth exercise applied to the real code. The checkpoint reads back bit for bit. The decomposition, the halos, the datatypes, the overlap and the I/O are all verified.
+- **Scale.** The error is 3.3·10⁻⁵ relative to the peak of the solution, 0.674. That is the accuracy of a 128 × 128 grid with this scheme, and the convergence study says how to improve it.
+- **Times on the course runner.** The run took 0.124 s. Of that, 0.023 s was computation (the largest on any process; the mean was 0.022 s, so the load balance is 0.97). The other 0.10 s was spent waiting for halos. Each block is only 64 × 64 cells, about 4 µs of work per step on a dedicated core. The runner shares 2 throttled cores among 4 processes, so each of the 1480 halo exchanges usually means waiting for a neighbour that isn't running at that moment. The wait time measures that, not the network.
+- **Measured on a dedicated machine.** I ran Open MPI on 2 dedicated cores, one thread per process unless stated.
+
+  | N | Configuration | Time | Updates/s |
+  |---|---|---|---|
+  | 128 | 1 process | 0.024 s | 1.0 billion |
+  | 128 | 2 processes | 0.025 s | — |
+  | 128 | 4 processes on 2 cores | 0.052 s | — |
+  | 512 (23 393 steps) | 1 process | 7.3 s | 0.84 billion |
+  | 512 | 1 process × 2 threads | 4.4 s | — |
+  | 512 | 2 processes | 4.6 s | — |
+
+  At N = 128, 2 processes bring no speedup: the problem is too small. Oversubscribing with 4 processes doubles the time. At N = 512, both 2 threads and 2 processes speed the run up by 1.6. The two cores share one memory system, and the stencil is memory-bound (Module 26), so pure MPI and pure OpenMP perform alike. That is typical on one node; across nodes, the hybrid layout reduces the number of messages and the halo memory (Module 23).
+- **A lesson from building it.** The first version of this program parallelised every update with OpenMP, including the one-cell-wide boundary strips, and used 2 threads per process regardless of the core count. Under the course's test harness (4 processes × 2 threads on 2 cores), it ran so slowly that the run timed out. Two fixes solved it: the `if` clause, so that tiny updates run serially, and the default thread count that divides the cores among the ranks of a node. Both are now in the code. One parallel region per time step would reduce the fork/join overhead further (see the quiz).
+- **Where to go next.** Follow the project plan's milestone 7. On a real cluster, measure strong and weak scaling, compare P × T layouts, and use the compute/wait breakdown to see where efficiency is lost. Then pick an extension. Each one is a step towards a production solver.
 :::
 
 ## Where to go from here
