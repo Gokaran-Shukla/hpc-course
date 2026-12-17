@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpenMP IV: Tasks, Dependences and Taskloops · HPC Mastery</title>
+<meta name="description" content="Learn parallel programming with OpenMP and MPI, from your first parallel loop to hybrid codes that scale on supercomputers: shared and distributed memory, performance, parallel algorithms and real scientific applications">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23b4412f'/><text x='50' y='68' text-anchor='middle' fill='white' font-family='monospace' font-weight='bold' font-size='40'>HPC</text></svg>">
+<script>try{var t=localStorage.getItem('hpc-theme');if(t)document.documentElement.dataset.theme=t;else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark';}catch(e){}</script>
+<link rel="stylesheet" href="../assets/style.css?v=468eb0f991">
+<link rel="stylesheet" href="../assets/pygments.css?v=468eb0f991">
+
+</head>
+<body data-page="module" data-root="../">
+<div class="progress-bar" id="readbar"></div>
+<header class="topbar">
+  <button class="icon-btn" id="menu-btn" aria-label="Open navigation">☰</button>
+  <a class="brand" href="../index.html"><span class="logo">HPC</span> <span>HPC Mastery</span></a>
+  <div class="search-wrap">
+    <input id="search" type="search" placeholder="Search the course…  ( / )" autocomplete="off" aria-label="Search">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <nav class="top-links">
+    <a href="../playground.html">Playground</a>
+    <a href="../arena.html">Practice Arena</a>
+    <a href="../progress.html">Progress</a>
+  </nav>
+  <button class="icon-btn" id="theme-btn" aria-label="Toggle dark mode">◐</button>
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar"><div class="side-head">Course modules</div><ol class="modlist"><li class="side-part">Part I · Foundations of Parallel Computing</li><li class=""><a href="../modules/01-why-parallel.html" data-mod="01-why-parallel"><span class="mnum">1</span><span class="mtitle">Why Parallel Computing: From One Core to a Supercomputer</span><span class="mprog" data-mod="01-why-parallel"></span></a></li><li class=""><a href="../modules/02-performance-models.html" data-mod="02-performance-models"><span class="mnum">2</span><span class="mtitle">Measuring and Modelling Parallel Performance</span><span class="mprog" data-mod="02-performance-models"></span></a></li><li class=""><a href="../modules/03-concurrency.html" data-mod="03-concurrency"><span class="mnum">3</span><span class="mtitle">Concurrency Fundamentals: Threads, Races, Memory Models and Dependences</span><span class="mprog" data-mod="03-concurrency"></span></a></li><li class=""><a href="../modules/04-toolchain.html" data-mod="04-toolchain"><span class="mnum">4</span><span class="mtitle">The HPC Toolchain: Compilers, Builds, Clusters and Batch Jobs</span><span class="mprog" data-mod="04-toolchain"></span></a></li><li class="side-part">Part II · Shared-Memory Programming with OpenMP</li><li class=""><a href="../modules/05-omp-parallel.html" data-mod="05-omp-parallel"><span class="mnum">5</span><span class="mtitle">OpenMP I: Parallel Regions and the Data Environment</span><span class="mprog" data-mod="05-omp-parallel"></span></a></li><li class=""><a href="../modules/06-omp-worksharing.html" data-mod="06-omp-worksharing"><span class="mnum">6</span><span class="mtitle">OpenMP II: Work-Sharing Constructs and Loop Scheduling</span><span class="mprog" data-mod="06-omp-worksharing"></span></a></li><li class=""><a href="../modules/07-omp-sync.html" data-mod="07-omp-sync"><span class="mnum">7</span><span class="mtitle">OpenMP III: Synchronisation, Reductions and the Memory Model</span><span class="mprog" data-mod="07-omp-sync"></span></a></li><li class="active"><a href="../modules/08-omp-tasks.html" data-mod="08-omp-tasks"><span class="mnum">8</span><span class="mtitle">OpenMP IV: Tasks, Dependences and Taskloops</span><span class="mprog" data-mod="08-omp-tasks"></span></a></li></ol><div class="side-foot"><a href="../index.html#plan">Study plan</a> · <a href="../cheatsheet.html">Cheat sheet</a></div></aside>
+  <main class="content" id="main">
+<article class="module" data-module="08-omp-tasks">
+  <div class="module-hero">
+    <div class="kicker">Module 08 <span class="pill focus">★★★ Core</span><span class="pill">⏱ 12 h</span><span class="pill">13 quizzes</span><span class="pill">4 exercises</span></div>
+    <h1>OpenMP IV: Tasks, Dependences and Taskloops</h1>
+    <p class="lede">Parallelism that loops can&#x27;t express. The task construct and the task model (creation, deferred execution, task scheduling points); the data environment of tasks and its default (firstprivate unless shared in the enclosing context), the most common task bug; waiting with taskwait, taskgroup and barriers; recursive divide-and-conquer with cutoffs (if, final, mergeable); traversing linked lists and trees; task dependences (in, out, inout, mutexinoutset, inoutset, depobj) and dataflow graphs; taskloop with grainsize, num_tasks and reductions; task reductions (task_reduction, in_reduction); tied and untied tasks, priorities and detached tasks; task overheads and granularity. Project - a task-parallel merge sort with a cutoff study.</p>
+    <div class="mod-score" data-mod="08-omp-tasks"></div>
+  </div>
+  <details class="toc" open><summary>In this module</summary><ol><li><a href="#8-1-the-task-construct">8.1 The task construct</a></li><li><a href="#8-2-the-data-environment-of-tasks">8.2 The data environment of tasks</a></li><li><a href="#8-3-waiting-for-tasks">8.3 Waiting for tasks</a></li><li><a href="#8-4-divide-and-conquer-and-granularity">8.4 Divide and conquer, and granularity</a></li><li><a href="#8-5-lists-trees-and-pipelines">8.5 Lists, trees and pipelines</a></li><li><a href="#8-6-task-dependences-dataflow">8.6 Task dependences: dataflow</a></li><li><a href="#8-7-taskloop">8.7 taskloop</a></li><li><a href="#8-8-scheduling-priorities-and-other-features">8.8 Scheduling, priorities and other features</a></li><li><a href="#review-quiz">Review quiz</a></li><li><a href="#challenge-questions">Challenge questions</a></li><li><a href="#plan-your-project-a-task-parallel-merge-sort">Plan your project: a task-parallel merge sort</a></li></ol></details>
+  <p>Work-sharing loops need the amount of work to be known in advance and divided into iterations. Much real work isn't like that: recursive algorithms (quicksort, tree traversals, adaptive integration), linked data structures, and graphs of operations where each step can start as soon as its inputs are ready. OpenMP <strong>tasks</strong>, introduced in OpenMP 3.0 and extended in every version since, express all of these. A task is a piece of work (code plus its data) that is <strong>created</strong> at one point and <strong>executed</strong> later, by any thread of the team.</p>
+<h2 id="8-1-the-task-construct"><a class="anchor" href="#8-1-the-task-construct">#</a>8.1 The task construct</h2>
+<div class="code runnable" data-lang="c" data-mode=""><div class="code-head"><span class="code-label">C · OpenMP</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;omp.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="cp">#pragma omp parallel num_threads(4)</span>
+</span><span class="ln"><span class="w">    </span><span class="cp">#pragma omp single                         </span><span class="cm">/* one thread creates the tasks ... */</span>
+</span><span class="ln"><span class="w">    </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">6</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">            </span><span class="cp">#pragma omp task                   </span><span class="cm">/* ... any thread of the team may run them */</span>
+</span><span class="ln"><span class="w">            </span><span class="n">printf</span><span class="p">(</span><span class="s">"task %d run by thread %d</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">i</span><span class="p">,</span><span class="w"> </span><span class="n">omp_get_thread_num</span><span class="p">());</span>
+</span><span class="ln"><span class="w">        </span><span class="p">}</span>
+</span><span class="ln"><span class="w">        </span><span class="n">printf</span><span class="p">(</span><span class="s">"all tasks created by thread %d</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">omp_get_thread_num</span><span class="p">());</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span><span class="w">                                          </span><span class="cm">/* barrier: all tasks are complete here */</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdio.h&gt;
+#include &lt;omp.h&gt;
+
+int main(void) {
+    #pragma omp parallel num_threads(4)
+    #pragma omp single                         /* one thread creates the tasks ... */
+    {
+        for (int i = 0; i &lt; 6; i++) {
+            #pragma omp task                   /* ... any thread of the team may run them */
+            printf(&quot;task %d run by thread %d\n&quot;, i, omp_get_thread_num());
+        }
+        printf(&quot;all tasks created by thread %d\n&quot;, omp_get_thread_num());
+    }                                          /* barrier: all tasks are complete here */
+    return 0;
+}</textarea></div>
+<p>The usual structure is <strong>parallel + single</strong>: the team is created, one thread runs the code that generates tasks, and the other threads, waiting at the implicit barrier at the end of <code>single</code>, pick up tasks and execute them. (At a barrier, waiting threads execute pending tasks; the barrier completes only when all tasks of the team have finished.)</p>
+<p>When a thread encounters a <code>task</code> construct, the runtime packages the code and its data environment and may either <strong>defer</strong> it (put it in a queue for any thread) or execute it <strong>immediately</strong> (an <em>undeferred</em> task). The order and placement of task execution are up to the runtime, so never assume an order unless you specify dependences.</p>
+<p><strong>Task scheduling points</strong> are where a thread may switch to executing another task: at task creation, at <code>taskwait</code>, at the end of a task, at barriers, at <code>taskyield</code>, and a few others. A <strong>tied</strong> task (the default) is resumed by the same thread if it is suspended; an <strong>untied</strong> task may be resumed by any thread.</p>
+<h2 id="8-2-the-data-environment-of-tasks"><a class="anchor" href="#8-2-the-data-environment-of-tasks">#</a>8.2 The data environment of tasks</h2>
+<p>This is the most important rule of the module. A task runs <strong>later</strong>, maybe after the variables it uses have changed or gone out of scope. So the default for tasks is different from parallel regions:</p>
+<ul>
+<li>A variable that is <strong>shared</strong> in the context where the task is created stays <strong>shared</strong> in the task.</li>
+<li>Any other variable referenced in the task (one that is private in that context, e.g. a local variable of a function called inside a parallel region, or a loop counter) is <strong>firstprivate</strong>: the task gets a <strong>copy</strong> of its value <strong>at creation time</strong>.</li>
+</ul>
+<div class="code runnable" data-lang="c" data-mode=""><div class="code-head"><span class="code-label">C · OpenMP</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;omp.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">shared_count</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w">                      </span><span class="cm">/* shared in the parallel region */</span>
+</span><span class="ln"><span class="w">    </span><span class="cp">#pragma omp parallel num_threads(2)</span>
+</span><span class="ln"><span class="w">    </span><span class="cp">#pragma omp single</span>
+</span><span class="ln"><span class="w">    </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">3</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w">          </span><span class="cm">/* i is private to the single thread */</span>
+</span><span class="ln"><span class="w">            </span><span class="cp">#pragma omp task                   </span><span class="cm">/* i is firstprivate: each task keeps its own i */</span>
+</span><span class="ln"><span class="w">            </span><span class="p">{</span>
+</span><span class="ln"><span class="w">                </span><span class="n">printf</span><span class="p">(</span><span class="s">"task sees i = %d</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">i</span><span class="p">);</span>
+</span><span class="ln"><span class="w">                </span><span class="cp">#pragma omp atomic</span>
+</span><span class="ln"><span class="w">                </span><span class="n">shared_count</span><span class="o">++</span><span class="p">;</span><span class="w">                </span><span class="cm">/* shared_count stays shared */</span>
+</span><span class="ln"><span class="w">            </span><span class="p">}</span>
+</span><span class="ln"><span class="w">        </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"tasks run: %d</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">shared_count</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdio.h&gt;
+#include &lt;omp.h&gt;
+
+int main(void) {
+    int shared_count = 0;                      /* shared in the parallel region */
+    #pragma omp parallel num_threads(2)
+    #pragma omp single
+    {
+        for (int i = 0; i &lt; 3; i++) {          /* i is private to the single thread */
+            #pragma omp task                   /* i is firstprivate: each task keeps its own i */
+            {
+                printf(&quot;task sees i = %d\n&quot;, i);
+                #pragma omp atomic
+                shared_count++;                /* shared_count stays shared */
+            }
+        }
+    }
+    printf(&quot;tasks run: %d\n&quot;, shared_count);
+    return 0;
+}</textarea></div>
+<p>The firstprivate default is what you want for loop counters: each task remembers <em>its</em> value of <code>i</code>. But it bites when a task is meant to <strong>return a result</strong> through a local variable of the creating function:</p>
+<div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · OpenMP · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">sum</span><span class="p">(</span><span class="n">Node</span><span class="w"> </span><span class="o">*</span><span class="n">t</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">t</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">left</span><span class="p">,</span><span class="w"> </span><span class="n">right</span><span class="p">;</span><span class="w">                     </span><span class="cm">/* locals of this call: not shared ... */</span>
+</span><span class="ln"><span class="w">    </span><span class="cp">#pragma omp task                     </span><span class="cm">/* ... so the task gets its own copy of left */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">left</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sum</span><span class="p">(</span><span class="n">t</span><span class="o">-&gt;</span><span class="n">left</span><span class="p">);</span><span class="w">                 </span><span class="cm">/* writes the copy, which is then discarded */</span>
+</span><span class="ln"><span class="w">    </span><span class="cp">#pragma omp task</span>
+</span><span class="ln"><span class="w">    </span><span class="n">right</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sum</span><span class="p">(</span><span class="n">t</span><span class="o">-&gt;</span><span class="n">right</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="cp">#pragma omp taskwait</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">left</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">right</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">t</span><span class="o">-&gt;</span><span class="n">value</span><span class="p">;</span><span class="w">      </span><span class="cm">/* reads the uninitialised originals */</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>int sum(Node *t) {
+    if (!t) return 0;
+    int left, right;                     /* locals of this call: not shared ... */
+    #pragma omp task                     /* ... so the task gets its own copy of left */
+    left = sum(t-&gt;left);                 /* writes the copy, which is then discarded */
+    #pragma omp task
+    right = sum(t-&gt;right);
+    #pragma omp taskwait
+    return left + right + t-&gt;value;      /* reads the uninitialised originals */
+}</textarea></div>
+<p>Fix: declare the result variables <code>shared</code> on the task: <code>#pragma omp task shared(left)</code>. They live on the creating function's stack, which is safe because the <code>taskwait</code> keeps the function from returning before the tasks finish. As with parallel regions, <code>default(none)</code> on tasks forces you to state everything explicitly.</p>
+<div class="quiz" data-qid="08-omp-tasks-q1" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>Inside a function called from a parallel region, <code>int x = 5; #pragma omp task { x = 10; } #pragma omp taskwait printf("%d", x);</code> prints:</p></div><div class="opts"><label class="opt" data-correct="1"><input type="radio" name="08-omp-tasks-q1"><span class="opt-text">5</span></label><label class="opt" data-correct="0"><input type="radio" name="08-omp-tasks-q1"><span class="opt-text">10</span></label><label class="opt" data-correct="0"><input type="radio" name="08-omp-tasks-q1"><span class="opt-text">An undefined value</span></label><label class="opt" data-correct="0"><input type="radio" name="08-omp-tasks-q1"><span class="opt-text">Either 5 or 10</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p><code>x</code> is private in the enclosing context (a local of the calling thread), so it is firstprivate in the task: the task changes its own copy. Use <code>shared(x)</code> to get 10.</p></div></div>
+<div class="quiz" data-qid="08-omp-tasks-q2" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which variables are shared, by default, in a task created inside <code>#pragma omp parallel</code> → <code>#pragma omp single</code> in <code>main</code>?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="08-omp-tasks-q2"><span class="opt-text">A variable declared in <code>main</code> before the parallel region</span></label><label class="opt" data-correct="1"><input type="checkbox" name="08-omp-tasks-q2"><span class="opt-text">A global variable</span></label><label class="opt" data-correct="0"><input type="checkbox" name="08-omp-tasks-q2"><span class="opt-text">The loop counter of a <code>for</code> loop written inside the single block</span></label><label class="opt" data-correct="0"><input type="checkbox" name="08-omp-tasks-q2"><span class="opt-text">A variable declared inside the single block</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Variables shared in the parallel region stay shared; variables private to the thread running single (declared inside the region) become firstprivate.</p></div></div>
+<div class="exercise" data-eid="08-omp-tasks-ex1"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">The lost result</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p><code>tree_sum</code> adds up the values of a binary tree with one task per subtree. It returns wrong results: the results of the child tasks never reach the parent. Fix the data-sharing of the task.</p></div><textarea class="ex-starter" hidden>#include &lt;stddef.h&gt;
+typedef struct Node { long value; struct Node *left, *right; } Node;
+
+long tree_sum(Node *t) {
+    if (t == NULL) return 0;
+    long l = 0, r = 0;
+    #pragma omp task
+    l = tree_sum(t-&gt;left);
+    #pragma omp task
+    r = tree_sum(t-&gt;right);
+    #pragma omp taskwait
+    return l + r + t-&gt;value;
+}</textarea><textarea class="ex-tests" hidden>#include &lt;stdlib.h&gt;
+static Node pool[1023];
+static Node *build(int *next, int depth) {
+    if (depth == 0) return NULL;
+    Node *n = &amp;pool[(*next)++];
+    n-&gt;value = *next;
+    n-&gt;left = build(next, depth - 1);
+    n-&gt;right = build(next, depth - 1);
+    return n;
+}
+int main(void) {
+    int next = 0;
+    Node *root = build(&amp;next, 10);                  /* 1023 nodes valued 1 .. 1023 */
+    long s = -1;
+    #pragma omp parallel num_threads(4)
+    #pragma omp single
+    s = tree_sum(root);
+    CHECK_INT(s, 1023L * 1024 / 2);
+    CHECK_INT(tree_sum(NULL), 0);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with gcc and run on Compiler Explorer (MPI tests run as several processes) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 2 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(s, 1023L * 1024 / 2);</code></li><li><code>CHECK_INT(tree_sum(NULL), 0);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · OpenMP · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdlib.h&gt;</span>
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="n">Node</span><span class="w"> </span><span class="n">pool</span><span class="p">[</span><span class="mi">1023</span><span class="p">];</span>
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="n">Node</span><span class="w"> </span><span class="o">*</span><span class="nf">build</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="o">*</span><span class="n">next</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">depth</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">depth</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="nb">NULL</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">Node</span><span class="w"> </span><span class="o">*</span><span class="n">n</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">&amp;</span><span class="n">pool</span><span class="p">[(</span><span class="o">*</span><span class="n">next</span><span class="p">)</span><span class="o">++</span><span class="p">];</span>
+</span><span class="ln"><span class="w">    </span><span class="n">n</span><span class="o">-&gt;</span><span class="n">value</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">*</span><span class="n">next</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">n</span><span class="o">-&gt;</span><span class="n">left</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">build</span><span class="p">(</span><span class="n">next</span><span class="p">,</span><span class="w"> </span><span class="n">depth</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">n</span><span class="o">-&gt;</span><span class="n">right</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">build</span><span class="p">(</span><span class="n">next</span><span class="p">,</span><span class="w"> </span><span class="n">depth</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">n</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">next</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">Node</span><span class="w"> </span><span class="o">*</span><span class="n">root</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">build</span><span class="p">(</span><span class="o">&amp;</span><span class="n">next</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span><span class="p">);</span><span class="w">                  </span><span class="cm">/* 1023 nodes valued 1 .. 1023 */</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">-1</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="cp">#pragma omp parallel num_threads(4)</span>
+</span><span class="ln"><span class="w">    </span><span class="cp">#pragma omp single</span>
+</span><span class="ln"><span class="w">    </span><span class="n">s</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">tree_sum</span><span class="p">(</span><span class="n">root</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">s</span><span class="p">,</span><span class="w"> </span><span class="mf">1023L</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">1024</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mi">2</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">tree_sum</span><span class="p">(</span><span class="nb">NULL</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdlib.h&gt;
+static Node pool[1023];
+static Node *build(int *next, int depth) {
+    if (depth == 0) return NULL;
+    Node *n = &amp;pool[(*next)++];
+    n-&gt;value = *next;
+    n-&gt;left = build(next, depth - 1);
+    n-&gt;right = build(next, depth - 1);
+    return n;
+}
+int main(void) {
+    int next = 0;
+    Node *root = build(&amp;next, 10);                  /* 1023 nodes valued 1 .. 1023 */
+    long s = -1;
+    #pragma omp parallel num_threads(4)
+    #pragma omp single
+    s = tree_sum(root);
+    CHECK_INT(s, 1023L * 1024 / 2);
+    CHECK_INT(tree_sum(NULL), 0);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · OpenMP · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stddef.h&gt;</span>
+</span><span class="ln"><span class="k">typedef</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">Node</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">value</span><span class="p">;</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">Node</span><span class="w"> </span><span class="o">*</span><span class="n">left</span><span class="p">,</span><span class="w"> </span><span class="o">*</span><span class="n">right</span><span class="p">;</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="n">Node</span><span class="p">;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">long</span><span class="w"> </span><span class="nf">tree_sum</span><span class="p">(</span><span class="n">Node</span><span class="w"> </span><span class="o">*</span><span class="n">t</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">t</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="nb">NULL</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="n">l</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">r</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="cp">#pragma omp task shared(l)          </span><span class="cm">/* the task writes the parent's l, not a copy */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">l</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">tree_sum</span><span class="p">(</span><span class="n">t</span><span class="o">-&gt;</span><span class="n">left</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="cp">#pragma omp task shared(r)</span>
+</span><span class="ln"><span class="w">    </span><span class="n">r</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">tree_sum</span><span class="p">(</span><span class="n">t</span><span class="o">-&gt;</span><span class="n">right</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="cp">#pragma omp taskwait                </span><span class="cm">/* l and r are final, and still alive, after this */</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">l</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">r</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">t</span><span class="o">-&gt;</span><span class="n">value</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stddef.h&gt;
+typedef struct Node { long value; struct Node *left, *right; } Node;
+
+long tree_sum(Node *t) {
+    if (t == NULL) return 0;
+    long l = 0, r = 0;
+    #pragma omp task shared(l)          /* the task writes the parent&#x27;s l, not a copy */
+    l = tree_sum(t-&gt;left);
+    #pragma omp task shared(r)
+    r = tree_sum(t-&gt;right);
+    #pragma omp taskwait                /* l and r are final, and still alive, after this */
+    return l + r + t-&gt;value;
+}</textarea></div><ul>
+<li><strong>L6</strong> <code>l</code> and <code>r</code> are local variables of this call, private to the thread executing it.</li>
+<li><strong>L7–L10</strong> Without a clause, the tasks got <strong>firstprivate</strong> copies of <code>l</code> and <code>r</code> and wrote their sums there; the parent's <code>l</code> and <code>r</code> stayed 0, so the starter returned just the root's value. <code>shared(l)</code> and <code>shared(r)</code> make each task write the parent's variables.</li>
+<li><strong>L11</strong> <code>taskwait</code> waits for the two child tasks, so the writes are complete and visible. It also guarantees that this function doesn't return, and its stack variables <code>l</code> and <code>r</code> don't disappear, while the tasks still use them.</li>
+</ul></div></details></div>
+<h2 id="8-3-waiting-for-tasks"><a class="anchor" href="#8-3-waiting-for-tasks">#</a>8.3 Waiting for tasks</h2>
+<table>
+<thead>
+<tr>
+<th>Construct</th>
+<th>Waits for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>#pragma omp taskwait</code></td>
+<td>the <strong>child</strong> tasks of the current task (not their descendants)</td>
+</tr>
+<tr>
+<td><code>#pragma omp taskgroup { … }</code></td>
+<td>all tasks created in the block <strong>and all their descendants</strong></td>
+</tr>
+<tr>
+<td>a barrier (explicit or implicit)</td>
+<td>all tasks created by the team so far</td>
+</tr>
+<tr>
+<td><code>taskwait depend(...)</code> (5.0)</td>
+<td>only the tasks with matching dependences</td>
+</tr>
+</tbody>
+</table>
+<p>Use <code>taskwait</code> in recursive functions (each level waits for its own children, whose own <code>taskwait</code> covers their children). Use <code>taskgroup</code> when tasks may spawn further tasks that you also need to complete, without adding a <code>taskwait</code> inside them.</p>
+<div class="exercise" data-eid="08-omp-tasks-ex2"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">taskwait or taskgroup?</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p><code>spawn_and_wait</code> creates a task that itself creates a slow task writing <code>*result</code>. After waiting, the function must see the final value. The starter's <code>taskwait</code> waits only for the direct child, which finishes immediately after <em>creating</em> the grandchild. Make the wait cover all descendants.</p></div><textarea class="ex-starter" hidden>#include &lt;unistd.h&gt;
+void spawn_and_wait(int *result) {
+    #pragma omp task
+    {
+        #pragma omp task
+        { usleep(30000); *result = 42; }      /* a grandchild that takes 30 ms */
+    }
+    #pragma omp taskwait
+}</textarea><textarea class="ex-tests" hidden>int main(void) {
+    int r = 0;
+    #pragma omp parallel num_threads(4)
+    #pragma omp single
+    {
+        spawn_and_wait(&amp;r);
+        CHECK_INT(r, 42);
+    }
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with gcc and run on Compiler Explorer (MPI tests run as several processes) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 1 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(r, 42);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · OpenMP · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">r</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="cp">#pragma omp parallel num_threads(4)</span>
+</span><span class="ln"><span class="w">    </span><span class="cp">#pragma omp single</span>
+</span><span class="ln"><span class="w">    </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="n">spawn_and_wait</span><span class="p">(</span><span class="o">&amp;</span><span class="n">r</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">r</span><span class="p">,</span><span class="w"> </span><span class="mi">42</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>int main(void) {
+    int r = 0;
+    #pragma omp parallel num_threads(4)
+    #pragma omp single
+    {
+        spawn_and_wait(&amp;r);
+        CHECK_INT(r, 42);
+    }
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · OpenMP · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;unistd.h&gt;</span>
+</span><span class="ln"><span class="kt">void</span><span class="w"> </span><span class="nf">spawn_and_wait</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="o">*</span><span class="n">result</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="cp">#pragma omp taskgroup                     </span><span class="cm">/* waits for every task created inside, at any depth */</span>
+</span><span class="ln"><span class="w">    </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="cp">#pragma omp task</span>
+</span><span class="ln"><span class="w">        </span><span class="p">{</span>
+</span><span class="ln"><span class="w">            </span><span class="cp">#pragma omp task</span>
+</span><span class="ln"><span class="w">            </span><span class="p">{</span><span class="w"> </span><span class="n">usleep</span><span class="p">(</span><span class="mi">30000</span><span class="p">);</span><span class="w"> </span><span class="o">*</span><span class="n">result</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">42</span><span class="p">;</span><span class="w"> </span><span class="p">}</span><span class="w">  </span><span class="cm">/* a grandchild that takes 30 ms */</span>
+</span><span class="ln"><span class="w">        </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;unistd.h&gt;
+void spawn_and_wait(int *result) {
+    #pragma omp taskgroup                     /* waits for every task created inside, at any depth */
+    {
+        #pragma omp task
+        {
+            #pragma omp task
+            { usleep(30000); *result = 42; }  /* a grandchild that takes 30 ms */
+        }
+    }
+}</textarea></div><ul>
+<li><strong>L3</strong> <code>taskgroup</code> waits at its end for all tasks created inside the block <strong>and their descendant tasks</strong>. With <code>taskwait</code>, the function returned as soon as the child task had finished, which happened right after it created the grandchild; the grandchild was still sleeping, so the caller saw 0.</li>
+<li><strong>L5–L8</strong> The task tree itself is unchanged. (<code>result</code> is a pointer variable: firstprivate in both tasks, which is fine, since the copies point to the same <code>int</code>.)</li>
+</ul></div></details></div>
+<h2 id="8-4-divide-and-conquer-and-granularity"><a class="anchor" href="#8-4-divide-and-conquer-and-granularity">#</a>8.4 Divide and conquer, and granularity</h2>
+<p>Recursive algorithms map naturally onto tasks: create a task per subproblem, then wait. The classic teaching example is Fibonacci:</p>
+<div class="code runnable" data-lang="c" data-mode=""><div class="code-head"><span class="code-label">C · OpenMP</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;omp.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="nf">fib</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">n</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">n</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">2</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">n</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">n</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">20</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">fib</span><span class="p">(</span><span class="n">n</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">fib</span><span class="p">(</span><span class="n">n</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">2</span><span class="p">);</span><span class="w">      </span><span class="cm">/* cutoff: small problems run serially */</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="n">y</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="cp">#pragma omp task shared(x)</span>
+</span><span class="ln"><span class="w">    </span><span class="n">x</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">fib</span><span class="p">(</span><span class="n">n</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="cp">#pragma omp task shared(y)</span>
+</span><span class="ln"><span class="w">    </span><span class="n">y</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">fib</span><span class="p">(</span><span class="n">n</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">2</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="cp">#pragma omp taskwait</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">y</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="n">r</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">t0</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">omp_get_wtime</span><span class="p">();</span>
+</span><span class="ln"><span class="w">    </span><span class="cp">#pragma omp parallel</span>
+</span><span class="ln"><span class="w">    </span><span class="cp">#pragma omp single</span>
+</span><span class="ln"><span class="w">    </span><span class="n">r</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">fib</span><span class="p">(</span><span class="mi">34</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"fib(34) = %ld in %.3f s</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">r</span><span class="p">,</span><span class="w"> </span><span class="n">omp_get_wtime</span><span class="p">()</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">t0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdio.h&gt;
+#include &lt;omp.h&gt;
+
+static long fib(int n) {
+    if (n &lt; 2) return n;
+    if (n &lt; 20) return fib(n - 1) + fib(n - 2);      /* cutoff: small problems run serially */
+    long x, y;
+    #pragma omp task shared(x)
+    x = fib(n - 1);
+    #pragma omp task shared(y)
+    y = fib(n - 2);
+    #pragma omp taskwait
+    return x + y;
+}
+
+int main(void) {
+    long r;
+    double t0 = omp_get_wtime();
+    #pragma omp parallel
+    #pragma omp single
+    r = fib(34);
+    printf(&quot;fib(34) = %ld in %.3f s\n&quot;, r, omp_get_wtime() - t0);
+    return 0;
+}</textarea></div>
+<p>Creating a task costs roughly 0.1–1 µs (allocating the task, copying firstprivate data, queueing, and later dequeuing). Without the cutoff, <code>fib(34)</code> would create about 18 million tasks for additions that take a nanosecond: the program would be dozens of times slower than serial. <strong>Granularity</strong> is the key performance parameter: each task should do at least several microseconds of work, and there should still be many more tasks than threads (at least 10 per thread) for load balancing. Tools for controlling it:</p>
+<ul>
+<li>an explicit <strong>cutoff</strong> in the code (the <code>if (n &lt; 20)</code> above), the most portable and efficient;</li>
+<li><strong><code>if(expr)</code></strong> clause: when false, the task is <strong>undeferred</strong>: executed immediately by the creating thread (but still a task, with its overhead);</li>
+<li><strong><code>final(expr)</code></strong>: when true, the task and <strong>all its descendants</strong> are <em>included</em> tasks, executed immediately and sequentially; <code>omp_in_final()</code> lets the code switch to a serial path;</li>
+<li><strong><code>mergeable</code></strong>: allows the implementation to run an included/undeferred task in the parent's data environment, avoiding copies.</li>
+</ul>
+<div class="quiz" data-qid="08-omp-tasks-q3" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which statements about task granularity are true?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="08-omp-tasks-q3"><span class="opt-text">Tasks that do only a few nanoseconds of work make a program slower than serial</span></label><label class="opt" data-correct="1"><input type="checkbox" name="08-omp-tasks-q3"><span class="opt-text">There should be many more tasks than threads, so idle threads can always find work</span></label><label class="opt" data-correct="0"><input type="checkbox" name="08-omp-tasks-q3"><span class="opt-text">The more tasks, the better</span></label><label class="opt" data-correct="1"><input type="checkbox" name="08-omp-tasks-q3"><span class="opt-text">A cutoff that switches to serial code for small subproblems is the usual remedy</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Too few tasks: poor load balance. Too many tiny ones: overhead dominates.</p></div></div>
+<h2 id="8-5-lists-trees-and-pipelines"><a class="anchor" href="#8-5-lists-trees-and-pipelines">#</a>8.5 Lists, trees and pipelines</h2>
+<p>Loops over linked lists can't be work-shared (the iteration count isn't known in advance), but one thread can walk the list and create a task per element:</p>
+<div class="code runnable" data-lang="c" data-mode=""><div class="code-head"><span class="code-label">C · OpenMP</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdlib.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;math.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">typedef</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">Item</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">x</span><span class="p">;</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="nc">Item</span><span class="w"> </span><span class="o">*</span><span class="n">next</span><span class="p">;</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="n">Item</span><span class="p">;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">Item</span><span class="w"> </span><span class="o">*</span><span class="n">head</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">NULL</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">1000</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w">            </span><span class="cm">/* build a list of 1000 items */</span>
+</span><span class="ln"><span class="w">        </span><span class="n">Item</span><span class="w"> </span><span class="o">*</span><span class="n">it</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">malloc</span><span class="p">(</span><span class="k">sizeof</span><span class="w"> </span><span class="o">*</span><span class="n">it</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="n">it</span><span class="o">-&gt;</span><span class="n">x</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">i</span><span class="p">;</span><span class="w"> </span><span class="n">it</span><span class="o">-&gt;</span><span class="n">next</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">head</span><span class="p">;</span><span class="w"> </span><span class="n">head</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">it</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="cp">#pragma omp parallel</span>
+</span><span class="ln"><span class="w">    </span><span class="cp">#pragma omp single</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="n">Item</span><span class="w"> </span><span class="o">*</span><span class="n">p</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">head</span><span class="p">;</span><span class="w"> </span><span class="n">p</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="nb">NULL</span><span class="p">;</span><span class="w"> </span><span class="n">p</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">p</span><span class="o">-&gt;</span><span class="n">next</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="cp">#pragma omp task                        </span><span class="cm">/* p is firstprivate: each task keeps its item */</span>
+</span><span class="ln"><span class="w">        </span><span class="n">p</span><span class="o">-&gt;</span><span class="n">x</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sqrt</span><span class="p">(</span><span class="n">p</span><span class="o">-&gt;</span><span class="n">x</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mf">2.0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="n">Item</span><span class="w"> </span><span class="o">*</span><span class="n">p</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">head</span><span class="p">;</span><span class="w"> </span><span class="n">p</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="nb">NULL</span><span class="p">;</span><span class="w"> </span><span class="n">p</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">p</span><span class="o">-&gt;</span><span class="n">next</span><span class="p">)</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">p</span><span class="o">-&gt;</span><span class="n">x</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"sum = %.6f</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">s</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="n">head</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">Item</span><span class="w"> </span><span class="o">*</span><span class="n">n</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">head</span><span class="o">-&gt;</span><span class="n">next</span><span class="p">;</span><span class="w"> </span><span class="n">free</span><span class="p">(</span><span class="n">head</span><span class="p">);</span><span class="w"> </span><span class="n">head</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+#include &lt;math.h&gt;
+
+typedef struct Item { double x; struct Item *next; } Item;
+
+int main(void) {
+    Item *head = NULL;
+    for (int i = 0; i &lt; 1000; i++) {            /* build a list of 1000 items */
+        Item *it = malloc(sizeof *it);
+        it-&gt;x = i; it-&gt;next = head; head = it;
+    }
+    #pragma omp parallel
+    #pragma omp single
+    for (Item *p = head; p != NULL; p = p-&gt;next) {
+        #pragma omp task                        /* p is firstprivate: each task keeps its item */
+        p-&gt;x = sqrt(p-&gt;x) * 2.0;
+    }
+    double s = 0;
+    for (Item *p = head; p != NULL; p = p-&gt;next) s += p-&gt;x;
+    printf(&quot;sum = %.6f\n&quot;, s);
+    while (head) { Item *n = head-&gt;next; free(head); head = n; }
+    return 0;
+}</textarea></div>
+<p>Because <code>p</code> is private to the single thread, each task captures the current pointer: exactly what we want. For very cheap per-item work, create one task per <strong>block</strong> of items instead.</p>
+<h2 id="8-6-task-dependences-dataflow"><a class="anchor" href="#8-6-task-dependences-dataflow">#</a>8.6 Task dependences: dataflow</h2>
+<p>The <code>depend</code> clause states what data a task reads and writes; the runtime then orders tasks so that each task starts only after the tasks it depends on have finished, while independent tasks run in parallel. The task graph becomes a <strong>dataflow</strong> graph, built automatically from the order in which tasks are created:</p>
+<table>
+<thead>
+<tr>
+<th>Dependence type</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>depend(in: x)</code></td>
+<td>reads <code>x</code>: waits for previously created tasks with <code>out</code>/<code>inout</code> on <code>x</code></td>
+</tr>
+<tr>
+<td><code>depend(out: x)</code>, <code>depend(inout: x)</code></td>
+<td>writes <code>x</code>: waits for previous tasks with any dependence on <code>x</code></td>
+</tr>
+<tr>
+<td><code>depend(mutexinoutset: x)</code> (5.0)</td>
+<td>like inout, but tasks in the same set may run in any order, one at a time (e.g. accumulating into <code>x</code>)</td>
+</tr>
+<tr>
+<td><code>depend(inoutset: x)</code> (5.1)</td>
+<td>tasks in the set may run concurrently with each other, but after earlier and before later <code>in</code>/<code>out</code> tasks</td>
+</tr>
+<tr>
+<td><code>depend(depobj: d)</code></td>
+<td>a dependence stored in an <code>omp_depend_t</code> object (<code>#pragma omp depobj</code>)</td>
+</tr>
+</tbody>
+</table>
+<p>Dependences are matched by <strong>address</strong> (an lvalue or array section such as <code>a[0:n]</code>), and only among <strong>sibling</strong> tasks (children of the same task).</p>
+<div class="code runnable" data-lang="c" data-mode=""><div class="code-head"><span class="code-label">C · OpenMP</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;unistd.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">c</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">d</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="cp">#pragma omp parallel num_threads(4)</span>
+</span><span class="ln"><span class="w">    </span><span class="cp">#pragma omp single</span>
+</span><span class="ln"><span class="w">    </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="cp">#pragma omp task depend(out: a)</span>
+</span><span class="ln"><span class="w">        </span><span class="p">{</span><span class="w"> </span><span class="n">usleep</span><span class="p">(</span><span class="mi">20000</span><span class="p">);</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">1.0</span><span class="p">;</span><span class="w"> </span><span class="p">}</span><span class="w">                 </span><span class="cm">/* produce a (slowly) */</span>
+</span><span class="ln"><span class="w">        </span><span class="cp">#pragma omp task depend(in: a) depend(out: b)</span>
+</span><span class="ln"><span class="w">        </span><span class="n">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mf">1.0</span><span class="p">;</span><span class="w">                                 </span><span class="cm">/* both consume a ... */</span>
+</span><span class="ln"><span class="w">        </span><span class="cp">#pragma omp task depend(in: a) depend(out: c)</span>
+</span><span class="ln"><span class="w">        </span><span class="n">c</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mf">10.0</span><span class="p">;</span><span class="w">                                </span><span class="cm">/* ... and may run in parallel */</span>
+</span><span class="ln"><span class="w">        </span><span class="cp">#pragma omp task depend(in: b, c) depend(out: d)</span>
+</span><span class="ln"><span class="w">        </span><span class="n">d</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">c</span><span class="p">;</span><span class="w">                                   </span><span class="cm">/* waits for both */</span>
+</span><span class="ln"><span class="w">        </span><span class="cp">#pragma omp taskwait</span>
+</span><span class="ln"><span class="w">        </span><span class="n">printf</span><span class="p">(</span><span class="s">"a = %g, b = %g, c = %g, d = %g</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="n">c</span><span class="p">,</span><span class="w"> </span><span class="n">d</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdio.h&gt;
+#include &lt;unistd.h&gt;
+
+int main(void) {
+    double a = 0, b = 0, c = 0, d = 0;
+    #pragma omp parallel num_threads(4)
+    #pragma omp single
+    {
+        #pragma omp task depend(out: a)
+        { usleep(20000); a = 1.0; }                 /* produce a (slowly) */
+        #pragma omp task depend(in: a) depend(out: b)
+        b = a + 1.0;                                 /* both consume a ... */
+        #pragma omp task depend(in: a) depend(out: c)
+        c = a * 10.0;                                /* ... and may run in parallel */
+        #pragma omp task depend(in: b, c) depend(out: d)
+        d = b + c;                                   /* waits for both */
+        #pragma omp taskwait
+        printf(&quot;a = %g, b = %g, c = %g, d = %g\n&quot;, a, b, c, d);
+    }
+    return 0;
+}</textarea></div>
+<figure class="diagram custom"><div class="svgbox"><svg viewBox="0 0 420 120" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="sans-serif" font-size="13">
+<g fill="#4c8bf5" opacity=".9"><circle cx="50" cy="60" r="22"/><circle cx="210" cy="30" r="22"/><circle cx="210" cy="90" r="22"/><circle cx="370" cy="60" r="22"/></g>
+<g fill="#fff" text-anchor="middle"><text x="50" y="65">a</text><text x="210" y="35">b</text><text x="210" y="95">c</text><text x="370" y="65">d</text></g>
+<g stroke="currentColor" stroke-width="1.5" opacity=".7" marker-end="url(#ar)"><line x1="72" y1="54" x2="186" y2="34"/><line x1="72" y1="66" x2="186" y2="86"/><line x1="232" y1="34" x2="346" y2="54"/><line x1="232" y1="86" x2="346" y2="66"/></g>
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="currentColor"/></marker></defs>
+</svg></div><figcaption>The task graph of the example: a feeds b and c, which run in parallel; d waits for both.</figcaption></figure>
+<p>Dependences enable algorithms whose parallelism is irregular but known locally: blocked matrix factorisations (each block operation depends on a few earlier block operations), wavefronts, and pipelines where stage <em>k</em> of item <em>i</em> depends on stage <em>k</em> of item <em>i − 1</em> and stage <em>k − 1</em> of item <em>i</em>.</p>
+<div class="exercise" data-eid="08-omp-tasks-ex3"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Declare what each task reads</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Task A produces <code>a</code> (slowly); B and C read it; D combines B and C. The starter declares only what B and C <em>write</em>, so the runtime doesn't know they need <code>a</code>, and they run before A has produced it. Add the missing dependences.</p></div><textarea class="ex-starter" hidden>#include &lt;unistd.h&gt;
+double pipeline(void) {
+    double a = 0, b = 0, c = 0, d = 0;
+    #pragma omp parallel num_threads(4)
+    #pragma omp single
+    {
+        #pragma omp task depend(out: a)
+        { usleep(30000); a = 2.0; }
+        #pragma omp task depend(out: b)
+        b = a * 3.0;
+        #pragma omp task depend(out: c)
+        c = a + 4.0;
+        #pragma omp task depend(in: b, c) depend(out: d)
+        d = b + c;
+    }
+    return d;
+}</textarea><textarea class="ex-tests" hidden>int main(void) {
+    CHECK_DBL(pipeline(), 12.0, 1e-12);       /* b = 6, c = 6 */
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with gcc and run on Compiler Explorer (MPI tests run as several processes) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 1 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_DBL(pipeline(), 12.0, 1e-12);       /* b = 6, c = 6 */</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_DBL</span><span class="p">(</span><span class="n">pipeline</span><span class="p">(),</span><span class="w"> </span><span class="mf">12.0</span><span class="p">,</span><span class="w"> </span><span class="mf">1e-12</span><span class="p">);</span><span class="w">       </span><span class="cm">/* b = 6, c = 6 */</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>int main(void) {
+    CHECK_DBL(pipeline(), 12.0, 1e-12);       /* b = 6, c = 6 */
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · OpenMP · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;unistd.h&gt;</span>
+</span><span class="ln"><span class="kt">double</span><span class="w"> </span><span class="nf">pipeline</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">c</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">d</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="cp">#pragma omp parallel num_threads(4)</span>
+</span><span class="ln"><span class="w">    </span><span class="cp">#pragma omp single</span>
+</span><span class="ln"><span class="w">    </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="cp">#pragma omp task depend(out: a)                   </span><span class="cm">/* A writes a */</span>
+</span><span class="ln"><span class="w">        </span><span class="p">{</span><span class="w"> </span><span class="n">usleep</span><span class="p">(</span><span class="mi">30000</span><span class="p">);</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">2.0</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+</span><span class="ln"><span class="w">        </span><span class="cp">#pragma omp task depend(in: a) depend(out: b)     </span><span class="cm">/* B reads a: runs after A */</span>
+</span><span class="ln"><span class="w">        </span><span class="n">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mf">3.0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="cp">#pragma omp task depend(in: a) depend(out: c)     </span><span class="cm">/* C reads a: after A, in parallel with B */</span>
+</span><span class="ln"><span class="w">        </span><span class="n">c</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mf">4.0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="cp">#pragma omp task depend(in: b, c) depend(out: d)  </span><span class="cm">/* D reads b and c: after B and C */</span>
+</span><span class="ln"><span class="w">        </span><span class="n">d</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">c</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span><span class="w">                                                     </span><span class="cm">/* barrier: all tasks finished */</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">d</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;unistd.h&gt;
+double pipeline(void) {
+    double a = 0, b = 0, c = 0, d = 0;
+    #pragma omp parallel num_threads(4)
+    #pragma omp single
+    {
+        #pragma omp task depend(out: a)                   /* A writes a */
+        { usleep(30000); a = 2.0; }
+        #pragma omp task depend(in: a) depend(out: b)     /* B reads a: runs after A */
+        b = a * 3.0;
+        #pragma omp task depend(in: a) depend(out: c)     /* C reads a: after A, in parallel with B */
+        c = a + 4.0;
+        #pragma omp task depend(in: b, c) depend(out: d)  /* D reads b and c: after B and C */
+        d = b + c;
+    }                                                     /* barrier: all tasks finished */
+    return d;
+}</textarea></div><ul>
+<li><strong>L7–L8</strong> A declares that it writes <code>a</code>.</li>
+<li><strong>L9–L12</strong> B and C read <code>a</code>, so they must say <code>depend(in: a)</code>. The runtime only knows what you declare: in the starter, B and C had no dependence on A at all, so idle threads started them immediately while A was still sleeping. They read <code>a = 0</code>, giving b = 0, c = 4 and d = 4. With <code>in: a</code>, both wait for A, and since two <code>in</code> dependences don't conflict, B and C can still run at the same time.</li>
+<li><strong>L13–L14</strong> D waits for B and C (it declares <code>in</code> on both results).</li>
+<li><strong>L15</strong> The barrier at the end of <code>single</code> (and of the region) waits for all tasks, so <code>d</code> is final when it is returned. (The variables are shared in the parallel region, so they are shared in the tasks too.)</li>
+</ul></div></details></div>
+<h2 id="8-7-taskloop"><a class="anchor" href="#8-7-taskloop">#</a>8.7 taskloop</h2>
+<p><code>taskloop</code> divides a loop into tasks, like <code>for</code> divides it among threads, but the chunks become tasks that any thread can execute and that combine with other tasks. Typical use: parallelising a loop <strong>inside</strong> a task-based program, or a loop with irregular iterations where the dynamic execution of tasks gives load balancing.</p>
+<div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · OpenMP · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#pragma omp parallel</span>
+</span><span class="ln"><span class="cp">#pragma omp single</span>
+</span><span class="ln"><span class="cp">#pragma omp taskloop grainsize(1000)      </span><span class="cm">/* tasks of about 1000 iterations */</span>
+</span><span class="ln"><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="n">work</span><span class="p">(</span><span class="n">i</span><span class="p">);</span>
+</span></code></pre><textarea class="raw" hidden>#pragma omp parallel
+#pragma omp single
+#pragma omp taskloop grainsize(1000)      /* tasks of about 1000 iterations */
+for (long i = 0; i &lt; n; i++) work(i);</textarea></div>
+<table>
+<thead>
+<tr>
+<th>Clause</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>grainsize(g)</code></td>
+<td>each task gets between g and 2g iterations (5.1: <code>strict</code> modifier for exactly g)</td>
+</tr>
+<tr>
+<td><code>num_tasks(k)</code></td>
+<td>create k tasks</td>
+</tr>
+<tr>
+<td><code>nogroup</code></td>
+<td>don't wrap the taskloop in an implicit taskgroup (by default it waits for its tasks)</td>
+</tr>
+<tr>
+<td><code>reduction(op: x)</code> (5.0)</td>
+<td>a reduction over the loop's tasks</td>
+</tr>
+<tr>
+<td><code>collapse</code>, <code>private</code>, <code>firstprivate</code>, <code>lastprivate</code>, <code>shared</code>, <code>if</code>, <code>final</code>, <code>priority</code>, <code>untied</code>, <code>mergeable</code></td>
+<td>as for loops and tasks</td>
+</tr>
+</tbody>
+</table>
+<p><code>#pragma omp taskloop simd</code> adds vectorisation of each task's chunk.</p>
+<div class="exercise" data-eid="08-omp-tasks-ex4"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">A taskloop reduction</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p><code>count_multiples(n)</code> counts the numbers 1 … n divisible by 3 or 5 with a taskloop. The starter's clauses give each task a private copy of <code>count</code> and discard it. Use a reduction.</p></div><textarea class="ex-starter" hidden>long count_multiples(long n) {
+    long count = 0;
+    #pragma omp parallel num_threads(4)
+    #pragma omp single
+    #pragma omp taskloop grainsize(500) firstprivate(count)
+    for (long i = 1; i &lt;= n; i++)
+        if (i % 3 == 0 || i % 5 == 0) count++;
+    return count;
+}</textarea><textarea class="ex-tests" hidden>int main(void) {
+    CHECK_INT(count_multiples(15), 7);
+    CHECK_INT(count_multiples(100000), 46667);
+    CHECK_INT(count_multiples(1), 0);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with gcc and run on Compiler Explorer (MPI tests run as several processes) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 3 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(count_multiples(15), 7);</code></li><li><code>CHECK_INT(count_multiples(100000), 46667);</code></li><li><code>CHECK_INT(count_multiples(1), 0);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">count_multiples</span><span class="p">(</span><span class="mi">15</span><span class="p">),</span><span class="w"> </span><span class="mi">7</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">count_multiples</span><span class="p">(</span><span class="mi">100000</span><span class="p">),</span><span class="w"> </span><span class="mi">46667</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">count_multiples</span><span class="p">(</span><span class="mi">1</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>int main(void) {
+    CHECK_INT(count_multiples(15), 7);
+    CHECK_INT(count_multiples(100000), 46667);
+    CHECK_INT(count_multiples(1), 0);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · OpenMP · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">long</span><span class="w"> </span><span class="nf">count_multiples</span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="n">n</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="n">count</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="cp">#pragma omp parallel num_threads(4)</span>
+</span><span class="ln"><span class="w">    </span><span class="cp">#pragma omp single</span>
+</span><span class="ln"><span class="w">    </span><span class="cp">#pragma omp taskloop grainsize(500) reduction(+:count)   </span><span class="cm">/* each task counts privately; summed at the end */</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span>
+</span><span class="ln"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">i</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="mi">3</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="mi">5</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="n">count</span><span class="o">++</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">count</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>long count_multiples(long n) {
+    long count = 0;
+    #pragma omp parallel num_threads(4)
+    #pragma omp single
+    #pragma omp taskloop grainsize(500) reduction(+:count)   /* each task counts privately; summed at the end */
+    for (long i = 1; i &lt;= n; i++)
+        if (i % 3 == 0 || i % 5 == 0) count++;
+    return count;
+}</textarea></div><ul>
+<li><strong>L5</strong> <code>reduction(+:count)</code> on the taskloop (OpenMP 5.0) gives each generated task a private <code>count</code> starting at 0 and adds all of them into the original when the taskloop's implicit taskgroup ends. With <code>firstprivate(count)</code>, each task incremented its own copy, which was discarded; the function returned 0.</li>
+<li><strong>L6–L7</strong> The loop body is unchanged; the taskloop splits the 100 000 iterations into tasks of 500 to 1000 iterations.</li>
+</ul></div></details></div>
+<p><strong>Task reductions</strong> in general (OpenMP 5.0): <code>#pragma omp taskgroup task_reduction(+: s)</code> declares a reduction over all tasks of the group, and each participating task declares <code>in_reduction(+: s)</code>. Inside the task, <code>s</code> refers to a per-thread (or per-task) private copy; the copies are combined when the taskgroup ends. This makes reductions possible in recursive task code.</p>
+<h2 id="8-8-scheduling-priorities-and-other-features"><a class="anchor" href="#8-8-scheduling-priorities-and-other-features">#</a>8.8 Scheduling, priorities and other features</h2>
+<ul>
+<li><strong>Work stealing.</strong> Implementations keep a task queue per thread: a thread pushes the tasks it creates onto its own queue and executes from it (depth-first, good for locality); an idle thread steals tasks from another thread's queue (usually the oldest, which tends to be the largest piece of work). This is why recursive task programs balance load automatically.</li>
+<li><strong><code>priority(p)</code></strong>: a hint (0 … <code>OMP_MAX_TASK_PRIORITY</code>, which defaults to 0, so priorities are ignored unless you set that variable) that tasks with higher priority should run first, e.g. tasks on the critical path of a dependence graph.</li>
+<li><strong><code>untied</code></strong>: the task may resume on a different thread after a scheduling point; useful for long-running task generators, but it breaks thread-identity assumptions (<code>omp_get_thread_num()</code> can change, threadprivate data changes).</li>
+<li><strong><code>taskyield</code></strong>: a hint that the current task can be suspended in favour of others (e.g. while polling).</li>
+<li><strong><code>detach(event)</code></strong> (5.0): the task completes only when <code>omp_fulfill_event(event)</code> is called, typically by an asynchronous operation (MPI request, GPU transfer), so dependences can express asynchronous I/O.</li>
+<li><strong>Tasks and threads</strong>: tasks don't replace thread affinity; a task touching data first-touched by another socket pays the NUMA cost like any thread.</li>
+</ul>
+<div class="quiz" data-qid="08-omp-tasks-q4" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>A thread waiting at a barrier while tasks remain pending will:</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="08-omp-tasks-q4"><span class="opt-text">Sleep until all tasks are finished</span></label><label class="opt" data-correct="1"><input type="radio" name="08-omp-tasks-q4"><span class="opt-text">Execute pending tasks itself</span></label><label class="opt" data-correct="0"><input type="radio" name="08-omp-tasks-q4"><span class="opt-text">Abort the remaining tasks</span></label><label class="opt" data-correct="0"><input type="radio" name="08-omp-tasks-q4"><span class="opt-text">Return an error</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Barriers are task scheduling points: idle threads help execute the outstanding tasks.</p></div></div>
+<div class="quiz" data-qid="08-omp-tasks-q5" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which statements about <code>depend</code> are true?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="08-omp-tasks-q5"><span class="opt-text">Dependences are only enforced among sibling tasks (with the same parent)</span></label><label class="opt" data-correct="1"><input type="checkbox" name="08-omp-tasks-q5"><span class="opt-text">Two tasks with <code>depend(in: x)</code> may run at the same time</span></label><label class="opt" data-correct="0"><input type="checkbox" name="08-omp-tasks-q5"><span class="opt-text">A task with <code>depend(out: x)</code> can start before a previously created task with <code>depend(in: x)</code> finishes</span></label><label class="opt" data-correct="1"><input type="checkbox" name="08-omp-tasks-q5"><span class="opt-text">Dependences are matched by the address of the listed storage</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>An <code>out</code> dependence waits for all previously created tasks that read or write the same location (anti and output dependences are respected too).</p></div></div>
+<h2 id="review-quiz"><a class="anchor" href="#review-quiz">#</a>Review quiz</h2>
+<div class="quiz" data-qid="08-omp-tasks-q6" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>What does the following print? <code>int n = 0; #pragma omp parallel num_threads(4) { #pragma omp task { #pragma omp atomic n++; } } printf("%d", n);</code></p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="08-omp-tasks-q6"><span class="opt-text">1</span></label><label class="opt" data-correct="1"><input type="radio" name="08-omp-tasks-q6"><span class="opt-text">4</span></label><label class="opt" data-correct="0"><input type="radio" name="08-omp-tasks-q6"><span class="opt-text">0</span></label><label class="opt" data-correct="0"><input type="radio" name="08-omp-tasks-q6"><span class="opt-text">Unpredictable</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Without <code>single</code>, each of the 4 threads executes the task construct and creates one task: 4 tasks, all completed at the barrier at the end of the region.</p></div></div>
+<div class="quiz" data-qid="08-omp-tasks-q7" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>Why does a naive task-parallel Fibonacci without a cutoff often run slower than the serial version?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="08-omp-tasks-q7"><span class="opt-text">Tasks can't be nested</span></label><label class="opt" data-correct="1"><input type="radio" name="08-omp-tasks-q7"><span class="opt-text">It creates millions of tasks, each doing far less work than the cost of creating and scheduling a task</span></label><label class="opt" data-correct="0"><input type="radio" name="08-omp-tasks-q7"><span class="opt-text">taskwait is a barrier for the whole team</span></label><label class="opt" data-correct="0"><input type="radio" name="08-omp-tasks-q7"><span class="opt-text">Recursion is not allowed inside tasks</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>The fix is granularity control: serial recursion below a threshold.</p></div></div>
+<div class="quiz" data-qid="08-omp-tasks-q8" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which are good uses of tasks rather than a work-sharing loop?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="08-omp-tasks-q8"><span class="opt-text">Traversing a linked list and processing each element</span></label><label class="opt" data-correct="1"><input type="checkbox" name="08-omp-tasks-q8"><span class="opt-text">A recursive divide-and-conquer algorithm such as merge sort</span></label><label class="opt" data-correct="0"><input type="checkbox" name="08-omp-tasks-q8"><span class="opt-text">Adding two large arrays element by element</span></label><label class="opt" data-correct="1"><input type="checkbox" name="08-omp-tasks-q8"><span class="opt-text">A set of operations whose order is constrained by data dependences</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>A uniform array loop is best served by <code>omp for</code> with a static schedule.</p></div></div>
+<div class="quiz" data-qid="08-omp-tasks-q9" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p><code>#pragma omp task if(0)</code> creates:</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="08-omp-tasks-q9"><span class="opt-text">No task: the block is skipped</span></label><label class="opt" data-correct="1"><input type="radio" name="08-omp-tasks-q9"><span class="opt-text">An undeferred task, executed immediately by the encountering thread</span></label><label class="opt" data-correct="0"><input type="radio" name="08-omp-tasks-q9"><span class="opt-text">A task with the lowest priority</span></label><label class="opt" data-correct="0"><input type="radio" name="08-omp-tasks-q9"><span class="opt-text">A compile error</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>The task still exists (its data environment is set up), but the creator executes it before continuing.</p></div></div>
+<div class="quiz" data-qid="08-omp-tasks-q10" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p><code>#pragma omp taskloop grainsize(100)</code> over 1050 iterations: which task sizes does the specification allow?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="08-omp-tasks-q10"><span class="opt-text">105 iterations per task</span></label><label class="opt" data-correct="1"><input type="checkbox" name="08-omp-tasks-q10"><span class="opt-text">150 iterations per task</span></label><label class="opt" data-correct="0"><input type="checkbox" name="08-omp-tasks-q10"><span class="opt-text">50 iterations per task</span></label><label class="opt" data-correct="0"><input type="checkbox" name="08-omp-tasks-q10"><span class="opt-text">210 iterations per task</span></label><label class="opt" data-correct="1"><input type="checkbox" name="08-omp-tasks-q10"><span class="opt-text">199 iterations per task</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Each task must get at least the grain size (unless the loop is shorter) and fewer than twice the grain size. GCC creates 10 tasks of 105.</p></div></div>
+<div class="quiz" data-qid="08-omp-tasks-q11" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>Which construct waits for all tasks created inside it <strong>including</strong> grandchildren?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="08-omp-tasks-q11"><span class="opt-text"><code>taskwait</code></span></label><label class="opt" data-correct="1"><input type="radio" name="08-omp-tasks-q11"><span class="opt-text"><code>taskgroup</code></span></label><label class="opt" data-correct="0"><input type="radio" name="08-omp-tasks-q11"><span class="opt-text"><code>taskyield</code></span></label><label class="opt" data-correct="0"><input type="radio" name="08-omp-tasks-q11"><span class="opt-text"><code>single nowait</code></span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p><code>taskwait</code> waits only for the current task's children.</p></div></div>
+<div class="quiz" data-qid="08-omp-tasks-q12" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>In <code>#pragma omp parallel</code> → <code>#pragma omp single</code> → <code>for (int i = 0; i &lt; n; i++) { #pragma omp task process(&amp;data[i]); }</code>, which statements are true?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="08-omp-tasks-q12"><span class="opt-text">Each task receives its own copy of <code>i</code> taken when the task was created</span></label><label class="opt" data-correct="1"><input type="checkbox" name="08-omp-tasks-q12"><span class="opt-text"><code>data</code> (declared before the parallel region) is shared by all tasks</span></label><label class="opt" data-correct="0"><input type="checkbox" name="08-omp-tasks-q12"><span class="opt-text">All tasks use the final value of <code>i</code></span></label><label class="opt" data-correct="1"><input type="checkbox" name="08-omp-tasks-q12"><span class="opt-text">The tasks are guaranteed to be complete after the end of the single construct (its barrier)</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p><code>i</code> is private to the single thread, so it is firstprivate in the tasks.</p></div></div>
+<div class="quiz" data-qid="08-omp-tasks-q13" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>Why do work-stealing schedulers let idle threads steal the <strong>oldest</strong> task from another thread's queue?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="08-omp-tasks-q13"><span class="opt-text">Old tasks have the highest priority</span></label><label class="opt" data-correct="1"><input type="radio" name="08-omp-tasks-q13"><span class="opt-text">In recursive programs the oldest tasks are near the root, representing the largest pieces of work, so one steal gives the thief a lot to do</span></label><label class="opt" data-correct="0"><input type="radio" name="08-omp-tasks-q13"><span class="opt-text">Young tasks can't be stolen</span></label><label class="opt" data-correct="0"><input type="radio" name="08-omp-tasks-q13"><span class="opt-text">It's random</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>The owner works depth-first on its youngest tasks (cache-friendly), thieves take big chunks from the other end: few steals, good balance.</p></div></div>
+<h2 id="challenge-questions"><a class="anchor" href="#challenge-questions">#</a>Challenge questions</h2>
+<ol>
+<li><strong>Parallel quicksort.</strong> Why is task-parallel quicksort harder to make efficient than merge sort?</li>
+</ol>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><p>In merge sort the splitting is free and balanced (halves), and the expensive step, the merge, comes after the recursive calls; parallelism is plentiful near the leaves. In quicksort, the partitioning step comes first and is done serially by one task: the top-level partition of n elements is O(n) work on one thread, so the span is at least O(n) (the first levels have little parallelism); with bad pivots the tree is unbalanced and the span grows further. Efficient parallel quicksorts partition in parallel at the top levels (parallel partition via prefix sums, or sample sort with many pivots, Module 28), and use median-of-three or sampling for pivots. Merge sort also has a serial merge at the top (O(n)); a parallel merge (splitting by binary search) removes that bottleneck.</p></div></details>
+<ol start="2">
+<li><strong>Dependences versus barriers.</strong> A code performs a blocked LU factorisation with <code>#pragma omp for</code> loops separated by barriers at each step. Explain why a task-dependence version can be much faster on many cores.</li>
+</ol>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><p>With barriers, each step k waits until <strong>all</strong> updates of step k − 1 are done, although the factorisation of the next panel only needs the updates of its own column of blocks. As the matrix shrinks, each step has less work, so many threads idle at every barrier (and the serial panel factorisation is fully exposed). With dependences, each block operation (factor the panel block, solve the row and column blocks, update the trailing blocks) starts as soon as the specific blocks it reads are ready. Work from step k + 1 (and beyond) overlaps with step k's remaining updates ("lookahead"), the critical path (the chain of panel factorisations) can be prioritised, and idle time collapses. This is the design of libraries such as PLASMA and Chameleon, and of runtime systems such as StarPU and PaRSEC.</p></div></details>
+<ol start="3">
+<li><strong>What is wrong?</strong> <code>#pragma omp parallel for for (i = 0; i &lt; n; i++) { #pragma omp task process(a[i]); }</code></li>
+</ol>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><p>It works, but it is a strange mixture. Each thread creates tasks for its share of iterations, and the tasks are executed by any threads, at the latest at the implicit barrier at the end of the loop. The work-sharing already gives every thread work, and adding a task per iteration only adds overhead (task creation per iteration) unless <code>process</code> has very irregular costs, in which case the tasks rebalance. Clearer alternatives: <code>#pragma omp parallel for schedule(dynamic)</code> if the costs vary, or <code>taskloop</code> from a single thread. (One subtle point: <code>a[i]</code> is evaluated inside the task, and <code>i</code> is firstprivate, so each task uses the right element.)</p></div></details>
+<h2 id="plan-your-project-a-task-parallel-merge-sort"><a class="anchor" href="#plan-your-project-a-task-parallel-merge-sort">#</a>Plan your project: a task-parallel merge sort</h2>
+<p>Sort 2 Mi random integers with a recursive merge sort that creates two tasks per split above a <strong>cutoff</strong> size, and below it sorts serially; below 32 elements, use insertion sort. Measure:</p>
+<ul>
+<li>the serial version (no tasks, one thread);</li>
+<li>the task version with cutoffs of 64, 1 000, 10 000 and 100 000 elements, on all cores;</li>
+<li>for each run, the time (best of 2) and the number of tasks created, and verify that the result is sorted.</li>
+</ul>
+<p><strong>Design decisions</strong></p>
+<ul>
+<li><em>Data environment</em>: the arrays <code>a</code> and <code>tmp</code> are pointers that tasks receive as firstprivate copies pointing to the same shared memory; <code>lo</code>, <code>mid</code>, <code>hi</code> and <code>cutoff</code> are firstprivate values. No results are returned through local variables, so no <code>shared</code> clause is needed.</li>
+<li><em>Synchronisation</em>: a <code>taskwait</code> before each merge, because the merge needs both sorted halves.</li>
+<li><em>Disjoint writes</em>: each task writes only <code>a[lo, hi)</code> and <code>tmp[lo, hi)</code>, its own range, so tasks never conflict.</li>
+<li><em>Counting tasks</em>: an atomic counter incremented by 2 at each split above the cutoff.</li>
+<li><em>Predict</em>: how many tasks does a cutoff of 64 create for 2 Mi elements? (About 2·n/64.) Which cutoff will be fastest?</li>
+</ul>
+<p><strong>Milestones</strong>: (1) serial merge sort with verification; (2) tasks with parallel + single; (3) the cutoff; (4) the measurement table; (5) analysis.</p>
+<p><strong>Extensions</strong>: a parallel merge for the top levels (split the larger half at its midpoint, find the split point in the other half by binary search, merge the two pairs in parallel); <code>final(hi - lo &lt;= cutoff)</code> instead of the explicit if/else; compare with <code>qsort</code> from the C library; sort 64-bit keys with payloads.</p>
+<details class="answer"><summary>Full solution with line-by-line explanation</summary><div class="answer-body"><div class="code runnable" data-lang="c" data-mode="perf"><div class="code-head"><span class="code-label">C · OpenMP</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdlib.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;string.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdint.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;omp.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">tasks_created</span><span class="p">;</span><span class="w">                       </span><span class="cm">/* how many tasks a run created */</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">merge</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="o">*</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">lo</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">mid</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">hi</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="o">*</span><span class="n">tmp</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">lo</span><span class="p">,</span><span class="w"> </span><span class="n">j</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">mid</span><span class="p">,</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">lo</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">mid</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">j</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">hi</span><span class="p">)</span><span class="w"> </span><span class="n">tmp</span><span class="p">[</span><span class="n">k</span><span class="o">++</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">a</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="n">a</span><span class="p">[</span><span class="n">j</span><span class="p">]</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="n">a</span><span class="p">[</span><span class="n">i</span><span class="o">++</span><span class="p">]</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">a</span><span class="p">[</span><span class="n">j</span><span class="o">++</span><span class="p">];</span>
+</span><span class="ln"><span class="w">    </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">mid</span><span class="p">)</span><span class="w"> </span><span class="n">tmp</span><span class="p">[</span><span class="n">k</span><span class="o">++</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">a</span><span class="p">[</span><span class="n">i</span><span class="o">++</span><span class="p">];</span>
+</span><span class="ln"><span class="w">    </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="n">j</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">hi</span><span class="p">)</span><span class="w"> </span><span class="n">tmp</span><span class="p">[</span><span class="n">k</span><span class="o">++</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">a</span><span class="p">[</span><span class="n">j</span><span class="o">++</span><span class="p">];</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="cm">/* sort a[lo, hi) using tmp[lo, hi) as scratch; result ends up in a */</span>
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">msort</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="o">*</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="o">*</span><span class="n">tmp</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">lo</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">hi</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">cutoff</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">hi</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">lo</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">2</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">hi</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">lo</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="mi">32</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w">                         </span><span class="cm">/* insertion sort for tiny ranges */</span>
+</span><span class="ln"><span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">lo</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">hi</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">            </span><span class="kt">int</span><span class="w"> </span><span class="n">v</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">a</span><span class="p">[</span><span class="n">i</span><span class="p">];</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">j</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+</span><span class="ln"><span class="w">            </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="n">j</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="n">lo</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">a</span><span class="p">[</span><span class="n">j</span><span class="p">]</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">v</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">a</span><span class="p">[</span><span class="n">j</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">a</span><span class="p">[</span><span class="n">j</span><span class="p">];</span><span class="w"> </span><span class="n">j</span><span class="o">--</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+</span><span class="ln"><span class="w">            </span><span class="n">a</span><span class="p">[</span><span class="n">j</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">v</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="p">}</span>
+</span><span class="ln"><span class="w">        </span><span class="k">return</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="n">mid</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">lo</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="p">(</span><span class="n">hi</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">lo</span><span class="p">)</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mi">2</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">hi</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">lo</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">cutoff</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w">                      </span><span class="cm">/* big enough: sort the halves as two tasks */</span>
+</span><span class="ln"><span class="w">        </span><span class="cp">#pragma omp atomic</span>
+</span><span class="ln"><span class="w">        </span><span class="n">tasks_created</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="mi">2</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="cp">#pragma omp task                         </span><span class="cm">/* a, tmp, lo, mid, cutoff are firstprivate */</span>
+</span><span class="ln"><span class="w">        </span><span class="n">msort</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">tmp</span><span class="p">,</span><span class="w"> </span><span class="n">lo</span><span class="p">,</span><span class="w"> </span><span class="n">mid</span><span class="p">,</span><span class="w"> </span><span class="n">cutoff</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="cp">#pragma omp task</span>
+</span><span class="ln"><span class="w">        </span><span class="n">msort</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">tmp</span><span class="p">,</span><span class="w"> </span><span class="n">mid</span><span class="p">,</span><span class="w"> </span><span class="n">hi</span><span class="p">,</span><span class="w"> </span><span class="n">cutoff</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="cp">#pragma omp taskwait                     </span><span class="cm">/* both halves must be sorted before merging */</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="p">{</span><span class="w">                                     </span><span class="cm">/* small: sort serially in this task */</span>
+</span><span class="ln"><span class="w">        </span><span class="n">msort</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">tmp</span><span class="p">,</span><span class="w"> </span><span class="n">lo</span><span class="p">,</span><span class="w"> </span><span class="n">mid</span><span class="p">,</span><span class="w"> </span><span class="n">cutoff</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="n">msort</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">tmp</span><span class="p">,</span><span class="w"> </span><span class="n">mid</span><span class="p">,</span><span class="w"> </span><span class="n">hi</span><span class="p">,</span><span class="w"> </span><span class="n">cutoff</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="n">merge</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">lo</span><span class="p">,</span><span class="w"> </span><span class="n">mid</span><span class="p">,</span><span class="w"> </span><span class="n">hi</span><span class="p">,</span><span class="w"> </span><span class="n">tmp</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">memcpy</span><span class="p">(</span><span class="n">a</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">lo</span><span class="p">,</span><span class="w"> </span><span class="n">tmp</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">lo</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="n">hi</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">lo</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="k">sizeof</span><span class="p">(</span><span class="kt">int</span><span class="p">));</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="nf">sort_run</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="o">*</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="o">*</span><span class="n">orig</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="o">*</span><span class="n">tmp</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">cutoff</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">threads</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">memcpy</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">orig</span><span class="p">,</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="k">sizeof</span><span class="p">(</span><span class="kt">int</span><span class="p">));</span>
+</span><span class="ln"><span class="w">    </span><span class="n">tasks_created</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">t0</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">omp_get_wtime</span><span class="p">();</span>
+</span><span class="ln"><span class="w">    </span><span class="cp">#pragma omp parallel num_threads(threads)</span>
+</span><span class="ln"><span class="w">    </span><span class="cp">#pragma omp single                           </span><span class="cm">/* one thread starts the recursion; all execute tasks */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">msort</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">tmp</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="n">cutoff</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">omp_get_wtime</span><span class="p">()</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">t0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="mi">21</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="o">*</span><span class="n">orig</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">malloc</span><span class="p">(</span><span class="n">n</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="k">sizeof</span><span class="p">(</span><span class="kt">int</span><span class="p">)),</span><span class="w"> </span><span class="o">*</span><span class="n">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">malloc</span><span class="p">(</span><span class="n">n</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="k">sizeof</span><span class="p">(</span><span class="kt">int</span><span class="p">)),</span><span class="w"> </span><span class="o">*</span><span class="n">tmp</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">malloc</span><span class="p">(</span><span class="n">n</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="k">sizeof</span><span class="p">(</span><span class="kt">int</span><span class="p">));</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">uint32_t</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">12345</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">1664525u</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1013904223u</span><span class="p">;</span><span class="w"> </span><span class="n">orig</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="p">)(</span><span class="n">s</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span><span class="w"> </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">P</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">omp_get_num_procs</span><span class="p">();</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="n">cutoffs</span><span class="p">[]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="mi">64</span><span class="p">,</span><span class="w"> </span><span class="mi">1000</span><span class="p">,</span><span class="w"> </span><span class="mi">10000</span><span class="p">,</span><span class="w"> </span><span class="mi">100000</span><span class="p">};</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"%ld integers, up to %d threads</span><span class="se">\n</span><span class="s">%-22s %8s %10s %10s</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="n">P</span><span class="p">,</span><span class="w"> </span><span class="s">"version"</span><span class="p">,</span><span class="w"> </span><span class="s">"threads"</span><span class="p">,</span><span class="w"> </span><span class="s">"tasks"</span><span class="p">,</span><span class="w"> </span><span class="s">"time (ms)"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">c</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">c</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">5</span><span class="p">;</span><span class="w"> </span><span class="n">c</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">int</span><span class="w"> </span><span class="n">threads</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">c</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">P</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">double</span><span class="w"> </span><span class="n">best</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">1e30</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">r</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">r</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">2</span><span class="p">;</span><span class="w"> </span><span class="n">r</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">t</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sort_run</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">orig</span><span class="p">,</span><span class="w"> </span><span class="n">tmp</span><span class="p">,</span><span class="w"> </span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="n">cutoffs</span><span class="p">[</span><span class="n">c</span><span class="p">],</span><span class="w"> </span><span class="n">threads</span><span class="p">);</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">t</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">best</span><span class="p">)</span><span class="w"> </span><span class="n">best</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">t</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+</span><span class="ln"><span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">a</span><span class="p">[</span><span class="n">i</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">]</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">a</span><span class="p">[</span><span class="n">i</span><span class="p">])</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">printf</span><span class="p">(</span><span class="s">"NOT SORTED at %ld</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">i</span><span class="p">);</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">char</span><span class="w"> </span><span class="n">name</span><span class="p">[</span><span class="mi">32</span><span class="p">];</span>
+</span><span class="ln"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">c</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="n">snprintf</span><span class="p">(</span><span class="n">name</span><span class="p">,</span><span class="w"> </span><span class="k">sizeof</span><span class="w"> </span><span class="n">name</span><span class="p">,</span><span class="w"> </span><span class="s">"serial (no tasks)"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="k">else</span><span class="w"> </span><span class="n">snprintf</span><span class="p">(</span><span class="n">name</span><span class="p">,</span><span class="w"> </span><span class="k">sizeof</span><span class="w"> </span><span class="n">name</span><span class="p">,</span><span class="w"> </span><span class="s">"tasks, cutoff %ld"</span><span class="p">,</span><span class="w"> </span><span class="n">cutoffs</span><span class="p">[</span><span class="n">c</span><span class="p">]);</span>
+</span><span class="ln"><span class="w">        </span><span class="n">printf</span><span class="p">(</span><span class="s">"%-22s %8d %10ld %10.1f</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">name</span><span class="p">,</span><span class="w"> </span><span class="n">threads</span><span class="p">,</span><span class="w"> </span><span class="n">tasks_created</span><span class="p">,</span><span class="w"> </span><span class="n">best</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mf">1e3</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"all results verified sorted</span><span class="se">\n</span><span class="s">"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">free</span><span class="p">(</span><span class="n">orig</span><span class="p">);</span><span class="w"> </span><span class="n">free</span><span class="p">(</span><span class="n">a</span><span class="p">);</span><span class="w"> </span><span class="n">free</span><span class="p">(</span><span class="n">tmp</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+#include &lt;string.h&gt;
+#include &lt;stdint.h&gt;
+#include &lt;omp.h&gt;
+
+static long tasks_created;                       /* how many tasks a run created */
+
+static void merge(const int *a, long lo, long mid, long hi, int *tmp) {
+    long i = lo, j = mid, k = lo;
+    while (i &lt; mid &amp;&amp; j &lt; hi) tmp[k++] = a[i] &lt;= a[j] ? a[i++] : a[j++];
+    while (i &lt; mid) tmp[k++] = a[i++];
+    while (j &lt; hi) tmp[k++] = a[j++];
+}
+
+/* sort a[lo, hi) using tmp[lo, hi) as scratch; result ends up in a */
+static void msort(int *a, int *tmp, long lo, long hi, long cutoff) {
+    if (hi - lo &lt; 2) return;
+    if (hi - lo &lt;= 32) {                         /* insertion sort for tiny ranges */
+        for (long i = lo + 1; i &lt; hi; i++) {
+            int v = a[i]; long j = i - 1;
+            while (j &gt;= lo &amp;&amp; a[j] &gt; v) { a[j + 1] = a[j]; j--; }
+            a[j + 1] = v;
+        }
+        return;
+    }
+    long mid = lo + (hi - lo) / 2;
+    if (hi - lo &gt; cutoff) {                      /* big enough: sort the halves as two tasks */
+        #pragma omp atomic
+        tasks_created += 2;
+        #pragma omp task                         /* a, tmp, lo, mid, cutoff are firstprivate */
+        msort(a, tmp, lo, mid, cutoff);
+        #pragma omp task
+        msort(a, tmp, mid, hi, cutoff);
+        #pragma omp taskwait                     /* both halves must be sorted before merging */
+    } else {                                     /* small: sort serially in this task */
+        msort(a, tmp, lo, mid, cutoff);
+        msort(a, tmp, mid, hi, cutoff);
+    }
+    merge(a, lo, mid, hi, tmp);
+    memcpy(a + lo, tmp + lo, (hi - lo) * sizeof(int));
+}
+
+static double sort_run(int *a, const int *orig, int *tmp, long n, long cutoff, int threads) {
+    memcpy(a, orig, n * sizeof(int));
+    tasks_created = 0;
+    double t0 = omp_get_wtime();
+    #pragma omp parallel num_threads(threads)
+    #pragma omp single                           /* one thread starts the recursion; all execute tasks */
+    msort(a, tmp, 0, n, cutoff);
+    return omp_get_wtime() - t0;
+}
+
+int main(void) {
+    const long n = 1 &lt;&lt; 21;
+    int *orig = malloc(n * sizeof(int)), *a = malloc(n * sizeof(int)), *tmp = malloc(n * sizeof(int));
+    uint32_t s = 12345;
+    for (long i = 0; i &lt; n; i++) { s = s * 1664525u + 1013904223u; orig[i] = (int)(s &gt;&gt; 1); }
+    int P = omp_get_num_procs();
+    long cutoffs[] = {n, 64, 1000, 10000, 100000};
+    printf(&quot;%ld integers, up to %d threads\n%-22s %8s %10s %10s\n&quot;, n, P, &quot;version&quot;, &quot;threads&quot;, &quot;tasks&quot;, &quot;time (ms)&quot;);
+    for (int c = 0; c &lt; 5; c++) {
+        int threads = c == 0 ? 1 : P;
+        double best = 1e30;
+        for (int r = 0; r &lt; 2; r++) { double t = sort_run(a, orig, tmp, n, cutoffs[c], threads); if (t &lt; best) best = t; }
+        for (long i = 1; i &lt; n; i++) if (a[i - 1] &gt; a[i]) { printf(&quot;NOT SORTED at %ld\n&quot;, i); return 1; }
+        char name[32];
+        if (c == 0) snprintf(name, sizeof name, &quot;serial (no tasks)&quot;);
+        else snprintf(name, sizeof name, &quot;tasks, cutoff %ld&quot;, cutoffs[c]);
+        printf(&quot;%-22s %8d %10ld %10.1f\n&quot;, name, threads, tasks_created, best * 1e3);
+    }
+    printf(&quot;all results verified sorted\n&quot;);
+    free(orig); free(a); free(tmp);
+    return 0;
+}</textarea></div>
+<ul>
+<li><strong>L7</strong> The task counter, shared by all tasks and updated atomically.</li>
+<li><strong>L9–L14</strong> Merge two sorted runs <code>a[lo, mid)</code> and <code>a[mid, hi)</code> into <code>tmp[lo, hi)</code>.</li>
+<li><strong>L18–L26</strong> Ranges of fewer than 2 elements are already sorted; ranges of up to 32 elements are sorted by insertion sort: fast for tiny arrays, and it ends the recursion.</li>
+<li><strong>L27</strong> Split point.</li>
+<li><strong>L28–L35</strong> Above the cutoff: count two tasks, create a task for each half (both get firstprivate copies of <code>a</code>, <code>tmp</code>, <code>lo</code>, <code>mid</code>, <code>hi</code> and <code>cutoff</code>), then wait for both. The tasks work on disjoint ranges of the same arrays.</li>
+<li><strong>L36–L39</strong> Below the cutoff: plain recursive calls, no task overhead.</li>
+<li><strong>L40–L41</strong> Merge the sorted halves into <code>tmp</code> and copy back.</li>
+<li><strong>L44–L52</strong> One timed sort: restore the unsorted input, reset the counter, start a team, and let one thread start the recursion inside <code>single</code>; the other threads execute tasks as soon as they are created.</li>
+<li><strong>L55–L58</strong> Allocate, and fill the input with a linear congruential generator.</li>
+<li><strong>L59–L60</strong> Thread count and the cutoffs; <code>n</code> as the first "cutoff" means no tasks at all (and that run uses one thread).</li>
+<li><strong>L62–L71</strong> For each configuration: best of 2 runs, verification that the array is sorted, and a table row.</li>
+</ul>
+<p>Output on the course's runner:</p>
+<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">@@OUT08@@
+</span></code></pre><textarea class="raw" hidden>@@OUT08@@</textarea></div>
+<p>@@INTERP08@@</p></div></details>
+  <div class="module-done"><button class="btn" id="mark-done" data-mod="08-omp-tasks">Mark module as completed ✓</button></div>
+  <nav class="prevnext"><a class="prev" href="07-omp-sync.html">← 07. OpenMP III: Synchronisation, Reductions and the Memory Model</a><a class="next" href="../progress.html">See your progress →</a></nav>
+</article></main>
+</div>
+<div id="toast" class="toast" hidden></div>
+<script src="../assets/search-index.js?v=468eb0f991" defer></script>
+<script src="../assets/memviz.js?v=468eb0f991" defer></script>
+<script src="../assets/widgets.js?v=468eb0f991" defer></script>
+<script src="../assets/app.js?v=468eb0f991" defer></script>
+</body>
+</html>
