@@ -287,7 +287,7 @@ In a distributed sample sort, why are splitters chosen by sampling the keys rath
 - [x] Equal intervals balance the buckets only for uniformly distributed keys; sampled splitters adapt to the actual distribution
 - [ ] Equal intervals give wrong results
 - [ ] MPI requires sampled splitters
-> In the project, equal ranges give one process 3.9 times its share for skewed keys; sampled splitters give 1.003.
+> In the project, equal ranges give one process 3.9 times its share for skewed keys; sampled splitters give 1.03.
 :::
 
 :::quiz multi
@@ -565,8 +565,21 @@ int main(int argc, char **argv) {
 **Output on the course runner**
 
 ```text
-@@OUT28@@
+sample sort of 1048576 64-bit keys on 4 processes
+
+keys      splitters         time s   max/mean   sorted same keys
+uniform   equal ranges       0.153      1.001      yes yes
+uniform   sampled            0.143      1.026      yes yes
+skewed    equal ranges       0.905      3.897      yes yes
+skewed    sampled            0.151      1.029      yes yes
 ```
 
-@@INTERP28@@
+**Reading the results.**
+
+- **Correctness.** All four runs are globally sorted, and the fingerprints agree: no key was lost or duplicated. The imbalance figures depend only on the keys, the process count and the splitter rule. They are the same for every MPI library and every run.
+- **Uniform keys.** Equal ranges balance almost perfectly (1.001). For uniform keys, equal ranges *are* the ideal splitters, and only random fluctuations remain. Sampled splitters give 1.026: with 64 samples per process, the splitter positions carry a small sampling error. More samples reduce it, at the cost of a larger gather and sort.
+- **Skewed keys.** Equal ranges are disastrous here. The first interval, below 2⁶⁴/4, contains every key shifted by 2 or more bits, plus half of those shifted by 1 and a quarter of the unshifted ones: (46 + 0.5 + 0.25)/48 = 97.4 % of all keys. So one process receives 3.897 times its share, and the others are nearly idle. Sampled splitters don't care about the distribution and give 1.029.
+- **Times on the course runner.** The skewed, equal-range sort took 0.905 s, 6 times longer than the others (0.14–0.15 s). The overloaded process sorts almost all the keys alone, and on the throttled runner the rest of the run waits for it. Load balance determines the time, as Module 25 showed. Every other number on the runner is around 0.15 s.
+- **Measured on a dedicated machine.** I ran Open MPI on 2 dedicated cores. With 2 processes, the sampled sort took 0.082–0.085 s; with 1 process, the sorts took 0.15–0.17 s. The skewed equal-range sort took 0.110 s, with an imbalance of 1.98. The speedup is below 2 even with good splitters. The exchange moves half the data, and the code sorts twice, locally and after the exchange. A P-way merge in place of the second sort, and radix sorting for integer keys, are the standard improvements.
+- **The general lesson.** Any decomposition that assumes a distribution — of keys, particles, work or graph degrees — fails on data that doesn't follow it. Sampling the actual data costs one small collective and makes the algorithm robust.
 :::
