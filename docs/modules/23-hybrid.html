@@ -7,8 +7,8 @@
 <meta name="description" content="Learn parallel programming with OpenMP and MPI, from your first parallel loop to hybrid codes that scale on supercomputers: shared and distributed memory, performance, parallel algorithms and real scientific applications">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23b4412f'/><text x='50' y='68' text-anchor='middle' fill='white' font-family='monospace' font-weight='bold' font-size='40'>HPC</text></svg>">
 <script>try{var t=localStorage.getItem('hpc-theme');if(t)document.documentElement.dataset.theme=t;else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark';}catch(e){}</script>
-<link rel="stylesheet" href="../assets/style.css?v=3df6094edd">
-<link rel="stylesheet" href="../assets/pygments.css?v=3df6094edd">
+<link rel="stylesheet" href="../assets/style.css?v=b9e34f0756">
+<link rel="stylesheet" href="../assets/pygments.css?v=b9e34f0756">
 
 </head>
 <body data-page="module" data-root="../">
@@ -760,17 +760,40 @@ int main(int argc, char **argv) {
 <li><strong>L89–L94</strong> The times and checksums.</li>
 </ul>
 <p><strong>Output on the course runner</strong></p>
-<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">@@OUT23@@
-</span></code></pre><textarea class="raw" hidden>@@OUT23@@</textarea></div>
-<p>@@INTERP23@@</p></div></details>
+<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">thread level provided: 1 (FUNNELED = 1), 2 processes
+</span><span class="ln">  rank 0 (node-local 0 of 2): thread 1 on cpu 1 thread 0 on cpu 1
+</span><span class="ln">  rank 1 (node-local 1 of 2): thread 1 on cpu 1 thread 0 on cpu 1
+</span><span class="ln">2 cores on the node, 2 processes on it -&gt; 1 thread(s) per process
+</span><span class="ln">2 x 1 thread(s): 0.251 s, checksum 10499.9409268332
+</span><span class="ln">2 x 1 thread(s): 0.756 s, checksum 10499.9409268332
+</span><span class="ln">2 x 2 thread(s): 1.006 s, checksum 10499.9409268332  (oversubscribed)
+</span></code></pre><textarea class="raw" hidden>thread level provided: 1 (FUNNELED = 1), 2 processes
+  rank 0 (node-local 0 of 2): thread 1 on cpu 1 thread 0 on cpu 1
+  rank 1 (node-local 1 of 2): thread 1 on cpu 1 thread 0 on cpu 1
+2 cores on the node, 2 processes on it -&gt; 1 thread(s) per process
+2 x 1 thread(s): 0.251 s, checksum 10499.9409268332
+2 x 1 thread(s): 0.756 s, checksum 10499.9409268332
+2 x 2 thread(s): 1.006 s, checksum 10499.9409268332  (oversubscribed)</textarea></div>
+<p><strong>Correctness.</strong> All three runs give the same checksum, to the last digit, and so do runs with 1 process: the threads divide the rows of each process, but every point is computed from the same four values in the same order, whatever the configuration.</p>
+<p><strong>Placement.</strong> The runner reports 2 cores, so with 2 processes each gets 1 thread. The placement report is revealing: at the moment it was taken, <strong>all four threads of both processes ran on CPU 1</strong>. Nothing binds them, so the operating system is free to put them anywhere, and on this shared sandbox it sometimes gives the whole job a single CPU. That also explains the timings: the two identical "2 × 1" runs took 0.25 s and 0.76 s. On a real system, this is exactly what <code>--bind-to</code> / <code>OMP_PROC_BIND</code> prevent, and what the placement printout lets you check.</p>
+<p><strong>Oversubscription.</strong> On the dedicated 2-core test machine, the same program gives:</p>
+<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">2 cores on the node, 2 processes on it -&gt; 1 thread(s) per process
+</span><span class="ln">2 x 1 thread(s): 0.062 s, checksum 10499.9409268332
+</span><span class="ln">2 x 1 thread(s): 0.058 s, checksum 10499.9409268332
+</span><span class="ln">2 x 2 thread(s): 0.753 s, checksum 10499.9409268332  (oversubscribed)
+</span></code></pre><textarea class="raw" hidden>2 cores on the node, 2 processes on it -&gt; 1 thread(s) per process
+2 x 1 thread(s): 0.062 s, checksum 10499.9409268332
+2 x 1 thread(s): 0.058 s, checksum 10499.9409268332
+2 x 2 thread(s): 0.753 s, checksum 10499.9409268332  (oversubscribed)</textarea></div>
+<p>Running 2 threads per process, i.e. 4 threads on 2 cores, is <strong>13 times slower</strong>. The reason is waiting: an OpenMP thread that reaches the barrier at the end of a parallel loop spins, burning its core, while the thread it waits for may be descheduled on the same core, and the MPI process waiting in <code>MPI_Sendrecv</code> spins too. With <code>OMP_WAIT_POLICY=passive</code> (waiting threads sleep), the oversubscribed run takes 0.08–0.09 s, about the same as 2 × 1: the extra threads no longer hurt, but they don't help either, because there are no free cores. With one process, the automatic choice gives 1 × 2 threads: 0.049 s against 0.122 s with 1 thread, a speedup of 2.5 (super-linear, because each thread's half of the grid fits better in the cache). The rules that follow: processes × threads = cores, bind them, and check the placement.</p></div></details>
   <div class="module-done"><button class="btn" id="mark-done" data-mod="23-hybrid">Mark module as completed ✓</button></div>
   <nav class="prevnext"><a class="prev" href="22-mpi-advanced.html">← 22. MPI IX: Threads, Errors, Tools and the Rest of the Standard</a><a class="next" href="../progress.html">See your progress →</a></nav>
 </article></main>
 </div>
 <div id="toast" class="toast" hidden></div>
-<script src="../assets/search-index.js?v=3df6094edd" defer></script>
-<script src="../assets/memviz.js?v=3df6094edd" defer></script>
-<script src="../assets/widgets.js?v=3df6094edd" defer></script>
-<script src="../assets/app.js?v=3df6094edd" defer></script>
+<script src="../assets/search-index.js?v=b9e34f0756" defer></script>
+<script src="../assets/memviz.js?v=b9e34f0756" defer></script>
+<script src="../assets/widgets.js?v=b9e34f0756" defer></script>
+<script src="../assets/app.js?v=b9e34f0756" defer></script>
 </body>
 </html>
