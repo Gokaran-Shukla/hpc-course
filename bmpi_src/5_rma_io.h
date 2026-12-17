@@ -426,6 +426,7 @@ static int bmpi_errno_class(int e) {
          : e == ENOSPC ? MPI_ERR_NO_SPACE : e == EROFS ? MPI_ERR_READ_ONLY : MPI_ERR_IO;
 }
 BF int MPI_File_open(MPI_Comm comm, const char *name, int amode, MPI_Info info, MPI_File *fh) {
+    *fh = MPI_FILE_NULL;
     BINIT();
     BCOMM(c, comm);
     *fh = MPI_FILE_NULL;
@@ -495,13 +496,15 @@ BF int MPI_File_preallocate(MPI_File fh, MPI_Offset size) {
     return 0;
 }
 BF int MPI_File_get_size(MPI_File fh, MPI_Offset *size) {
+    *size = 0;
     BFILE(f, fh);
     struct stat sb;
     fstat(f->fd, &sb);
     *size = sb.st_size;
     return 0;
 }
-BF int MPI_File_get_amode(MPI_File fh, int *amode) { BFILE(f, fh); *amode = f->amode; return 0; }
+BF int MPI_File_get_amode(MPI_File fh, int *amode) {
+    *amode = 0; BFILE(f, fh); *amode = f->amode; return 0; }
 BF int MPI_File_get_group(MPI_File fh, MPI_Group *g) {
     *g = MPI_GROUP_NULL; BFILE(f, fh); return MPI_Comm_group(f->comm, g); }
 BF int MPI_File_set_view(MPI_File fh, MPI_Offset disp, MPI_Datatype etype, MPI_Datatype ftype, const char *datarep, MPI_Info info) {
@@ -516,6 +519,7 @@ BF int MPI_File_set_view(MPI_File fh, MPI_Offset disp, MPI_Datatype etype, MPI_D
     return 0;
 }
 BF int MPI_File_get_view(MPI_File fh, MPI_Offset *disp, MPI_Datatype *etype, MPI_Datatype *ftype, char *datarep) {
+    *disp = 0;
     BFILE(f, fh);
     *disp = f->disp; *etype = f->etype; *ftype = f->ftype; strcpy(datarep, "native");
     return 0;
@@ -672,9 +676,12 @@ BF int MPI_File_seek_shared(MPI_File fh, MPI_Offset off, int whence) {
     MPI_Barrier(f->comm);
     return 0;
 }
-BF int MPI_File_get_position(MPI_File fh, MPI_Offset *off) { BFILE(f, fh); *off = f->pos; return 0; }
-BF int MPI_File_get_position_shared(MPI_File fh, MPI_Offset *off) { BFILE(f, fh); *off = *f->shfp; return 0; }
+BF int MPI_File_get_position(MPI_File fh, MPI_Offset *off) {
+    *off = 0; BFILE(f, fh); *off = f->pos; return 0; }
+BF int MPI_File_get_position_shared(MPI_File fh, MPI_Offset *off) {
+    *off = 0; BFILE(f, fh); *off = *f->shfp; return 0; }
 BF int MPI_File_get_byte_offset(MPI_File fh, MPI_Offset off, MPI_Offset *disp) {
+    *disp = 0;
     BFILE(f, fh);
     bdt *ft = bmpi_dt(f->ftype);
     long long s = off * (long long)bmpi_dt(f->etype)->size, tile = s / (long long)ft->size, within = s % (long long)ft->size;
@@ -686,10 +693,12 @@ BF int MPI_File_get_byte_offset(MPI_File fh, MPI_Offset off, MPI_Offset *disp) {
     *disp = f->disp + tile * BEXT(ft);
     return 0;
 }
-BF int MPI_File_get_type_extent(MPI_File fh, MPI_Datatype dt, MPI_Aint *ext) { *ext = BEXT(bmpi_dt(dt)); return 0; }
+BF int MPI_File_get_type_extent(MPI_File fh, MPI_Datatype dt, MPI_Aint *ext) {
+    *ext = 0; *ext = 0; *ext = BEXT(bmpi_dt(dt)); return 0; }
 BF int MPI_File_sync(MPI_File fh) { BFILE(f, fh); fsync(f->fd); MPI_Barrier(f->comm); return 0; }
 BF int MPI_File_set_atomicity(MPI_File fh, int flag) { BFILE(f, fh); f->atomic = flag; MPI_Barrier(f->comm); return 0; }
-BF int MPI_File_get_atomicity(MPI_File fh, int *flag) { BFILE(f, fh); *flag = f->atomic; return 0; }
+BF int MPI_File_get_atomicity(MPI_File fh, int *flag) {
+    *flag = 0; BFILE(f, fh); *flag = f->atomic; return 0; }
 BF int MPI_File_set_errhandler(MPI_File fh, MPI_Errhandler eh) {
     if (fh == MPI_FILE_NULL) { b_file_default_eh = eh; return 0; }
     BFILE(f, fh);
