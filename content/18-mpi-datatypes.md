@@ -823,8 +823,15 @@ int main(int argc, char **argv) {
 **Output on the course runner**
 
 ```text
-@@OUT18@@
+800 x 800 grid on a 2 x 2 process grid, 200 Jacobi iterations
+derived types    checksum 17816.5211863167  total 0.105 s, exchange 0.061 s
+manual packing   checksum 17816.5211863167  total 0.099 s, exchange 0.053 s
+results identical
 ```
 
-@@INTERP18@@
+**Correctness.** Both exchanges produce exactly the same checksum, so the vector type moves exactly the values the packing loop moves. On 1, 2 or 3 processes (process grids 1 × 1, 1 × 2 and 1 × 3) the checksum is 17816.5211863188: equal in the first 12 significant digits. The difference in the last digits comes only from the final `MPI_Allreduce`, which adds the per-process partial sums in a different grouping; the grid values themselves are identical, because every point is updated from the same four values in the same order whatever the decomposition.
+
+**Time.** The exchange appears to take more than half of the total time. That isn't the cost of moving 4 × 400 doubles per process per iteration (about 13 kB, a few microseconds): the measured "exchange" time also contains **waiting** for neighbours that are still computing. On the runner the four processes share less than two cores, so at any moment some of them are descheduled and their neighbours wait in `MPI_Waitall`. On the dedicated test machine (4 processes on 2 cores, also oversubscribed) the picture is similar: 0.076 s and 0.072 s in total, 0.047 s and 0.044 s "exchange". With 2 processes on 2 cores (grid 1 × 2), the total drops to 0.053 s and the exchange to 0.008 s; with one process (no exchange at all) the run takes 0.109 s. That's the general lesson about timing communication: time spent in an MPI call = transfer + waiting for the partner, and the waiting part reflects load imbalance and scheduling, not the network.
+
+**Datatypes versus packing.** Within the noise, the two versions are equally fast (on the dedicated machine with Open MPI: 0.090 s versus 0.106 s for 4 processes; with the course's MPI, 0.076 s versus 0.072 s). A column here is 400 doubles with a stride of 402: a simple layout that every implementation handles efficiently. So the datatype version, with less code and nothing to get wrong in the unpacking, is the better choice.
 :::

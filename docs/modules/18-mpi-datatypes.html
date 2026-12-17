@@ -7,8 +7,8 @@
 <meta name="description" content="Learn parallel programming with OpenMP and MPI, from your first parallel loop to hybrid codes that scale on supercomputers: shared and distributed memory, performance, parallel algorithms and real scientific applications">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23b4412f'/><text x='50' y='68' text-anchor='middle' fill='white' font-family='monospace' font-weight='bold' font-size='40'>HPC</text></svg>">
 <script>try{var t=localStorage.getItem('hpc-theme');if(t)document.documentElement.dataset.theme=t;else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark';}catch(e){}</script>
-<link rel="stylesheet" href="../assets/style.css?v=5ee8aa9c0c">
-<link rel="stylesheet" href="../assets/pygments.css?v=5ee8aa9c0c">
+<link rel="stylesheet" href="../assets/style.css?v=53ac470f5e">
+<link rel="stylesheet" href="../assets/pygments.css?v=53ac470f5e">
 
 </head>
 <body data-page="module" data-root="../">
@@ -1121,17 +1121,25 @@ int main(int argc, char **argv) {
 <li><strong>L111–L112</strong> Free the datatypes.</li>
 </ul>
 <p><strong>Output on the course runner</strong></p>
-<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">@@OUT18@@
-</span></code></pre><textarea class="raw" hidden>@@OUT18@@</textarea></div>
-<p>@@INTERP18@@</p></div></details>
+<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">800 x 800 grid on a 2 x 2 process grid, 200 Jacobi iterations
+</span><span class="ln">derived types    checksum 17816.5211863167  total 0.105 s, exchange 0.061 s
+</span><span class="ln">manual packing   checksum 17816.5211863167  total 0.099 s, exchange 0.053 s
+</span><span class="ln">results identical
+</span></code></pre><textarea class="raw" hidden>800 x 800 grid on a 2 x 2 process grid, 200 Jacobi iterations
+derived types    checksum 17816.5211863167  total 0.105 s, exchange 0.061 s
+manual packing   checksum 17816.5211863167  total 0.099 s, exchange 0.053 s
+results identical</textarea></div>
+<p><strong>Correctness.</strong> Both exchanges produce exactly the same checksum, so the vector type moves exactly the values the packing loop moves. On 1, 2 or 3 processes (process grids 1 × 1, 1 × 2 and 1 × 3) the checksum is 17816.5211863188: equal in the first 12 significant digits. The difference in the last digits comes only from the final <code>MPI_Allreduce</code>, which adds the per-process partial sums in a different grouping; the grid values themselves are identical, because every point is updated from the same four values in the same order whatever the decomposition.</p>
+<p><strong>Time.</strong> The exchange appears to take more than half of the total time. That isn't the cost of moving 4 × 400 doubles per process per iteration (about 13 kB, a few microseconds): the measured "exchange" time also contains <strong>waiting</strong> for neighbours that are still computing. On the runner the four processes share less than two cores, so at any moment some of them are descheduled and their neighbours wait in <code>MPI_Waitall</code>. On the dedicated test machine (4 processes on 2 cores, also oversubscribed) the picture is similar: 0.076 s and 0.072 s in total, 0.047 s and 0.044 s "exchange". With 2 processes on 2 cores (grid 1 × 2), the total drops to 0.053 s and the exchange to 0.008 s; with one process (no exchange at all) the run takes 0.109 s. That's the general lesson about timing communication: time spent in an MPI call = transfer + waiting for the partner, and the waiting part reflects load imbalance and scheduling, not the network.</p>
+<p><strong>Datatypes versus packing.</strong> Within the noise, the two versions are equally fast (on the dedicated machine with Open MPI: 0.090 s versus 0.106 s for 4 processes; with the course's MPI, 0.076 s versus 0.072 s). A column here is 400 doubles with a stride of 402: a simple layout that every implementation handles efficiently. So the datatype version, with less code and nothing to get wrong in the unpacking, is the better choice.</p></div></details>
   <div class="module-done"><button class="btn" id="mark-done" data-mod="18-mpi-datatypes">Mark module as completed ✓</button></div>
   <nav class="prevnext"><a class="prev" href="17-mpi-collectives.html">← 17. MPI IV: Collective Communication</a><a class="next" href="../progress.html">See your progress →</a></nav>
 </article></main>
 </div>
 <div id="toast" class="toast" hidden></div>
-<script src="../assets/search-index.js?v=5ee8aa9c0c" defer></script>
-<script src="../assets/memviz.js?v=5ee8aa9c0c" defer></script>
-<script src="../assets/widgets.js?v=5ee8aa9c0c" defer></script>
-<script src="../assets/app.js?v=5ee8aa9c0c" defer></script>
+<script src="../assets/search-index.js?v=53ac470f5e" defer></script>
+<script src="../assets/memviz.js?v=53ac470f5e" defer></script>
+<script src="../assets/widgets.js?v=53ac470f5e" defer></script>
+<script src="../assets/app.js?v=53ac470f5e" defer></script>
 </body>
 </html>
