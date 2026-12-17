@@ -555,7 +555,7 @@ class Renderer:
         for need in ("starter", "solution", "tests"):
             if need not in parts:
                 raise SyntaxError(f"{eid}: exercise missing ```c {need} block")
-        checks = [l.strip() for l in parts["tests"] if re.match(r"^\s*CHECK", l)]
+        checks = [l.strip() for l in parts["tests"] if re.search(r"\bCHECK(?:_INT|_DBL)?\s*\(", l)]
         test_list = "".join(f"<li><code>{esc(t[:160])}</code></li>" for t in checks)
         sol = self.code_block("\n".join(parts["solution"]), "c", "norun")
         walk_html = self.sub_render(walk) if any(l.strip() for l in walk) else ""
@@ -570,7 +570,7 @@ class Renderer:
                 f'<button class="btn ghost ex-reset">↺ Reset</button>'
                 f'<span class="hint">Ctrl+Enter runs the tests · compiled with gcc and run on Compiler Explorer (MPI tests run as several processes) · your code is saved in this browser</span></div>'
                 f'<div class="ex-results" hidden></div>'
-                f'<details class="answer"><summary>The {len(checks)} checks your code must pass</summary>'
+                (f'<details class="answer"><summary>The check your code must pass</summary>' if len(checks) == 1 else f'<details class="answer"><summary>The {len(checks)} checks your code must pass</summary>')
                 f'<div class="answer-body"><ul>{test_list}</ul>'
                 f'{self.code_block(chr(10).join(parts["tests"]), "c", "norun")}</div></details>'
                 f'<details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary>'

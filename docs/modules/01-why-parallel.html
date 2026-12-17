@@ -7,8 +7,8 @@
 <meta name="description" content="Learn parallel programming with OpenMP and MPI, from your first parallel loop to hybrid codes that scale on supercomputers: shared and distributed memory, performance, parallel algorithms and real scientific applications">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23b4412f'/><text x='50' y='68' text-anchor='middle' fill='white' font-family='monospace' font-weight='bold' font-size='40'>HPC</text></svg>">
 <script>try{var t=localStorage.getItem('hpc-theme');if(t)document.documentElement.dataset.theme=t;else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark';}catch(e){}</script>
-<link rel="stylesheet" href="../assets/style.css?v=f2505c2936">
-<link rel="stylesheet" href="../assets/pygments.css?v=f2505c2936">
+<link rel="stylesheet" href="../assets/style.css?v=145d8365d9">
+<link rel="stylesheet" href="../assets/pygments.css?v=145d8365d9">
 
 </head>
 <body data-page="module" data-root="../">
@@ -494,7 +494,7 @@ int main(int argc, char **argv) {
     for (int r = 0; r &lt; 7; r++) { block_range(1000003, 7, r, &amp;lo, &amp;hi); covered += hi - lo; }
     CHECK_INT(covered, 1000003);
     return CM_DONE();
-}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with gcc and run on Compiler Explorer (MPI tests run as several processes) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 1 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(covered, 1000003);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with gcc and run on Compiler Explorer (MPI tests run as several processes) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 6 checks your code must pass</summary><div class="answer-body"><ul><li><code>block_range(10, 3, 0, &amp;lo, &amp;hi); CHECK_INT(lo, 0); CHECK_INT(hi, 4);</code></li><li><code>block_range(10, 3, 1, &amp;lo, &amp;hi); CHECK_INT(lo, 4); CHECK_INT(hi, 7);</code></li><li><code>block_range(10, 3, 2, &amp;lo, &amp;hi); CHECK_INT(lo, 7); CHECK_INT(hi, 10);</code></li><li><code>block_range(12, 4, 3, &amp;lo, &amp;hi); CHECK_INT(lo, 9); CHECK_INT(hi, 12);</code></li><li><code>block_range(2, 4, 3, &amp;lo, &amp;hi); CHECK_INT(hi - lo, 0);          /* more workers than items */</code></li><li><code>CHECK_INT(covered, 1000003);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
 </span><span class="ln"><span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="n">lo</span><span class="p">,</span><span class="w"> </span><span class="n">hi</span><span class="p">;</span>
 </span><span class="ln"><span class="w">    </span><span class="n">block_range</span><span class="p">(</span><span class="mi">10</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">lo</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">hi</span><span class="p">);</span><span class="w"> </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">lo</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span><span class="w"> </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">hi</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">);</span>
 </span><span class="ln"><span class="w">    </span><span class="n">block_range</span><span class="p">(</span><span class="mi">10</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">lo</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">hi</span><span class="p">);</span><span class="w"> </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">lo</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">);</span><span class="w"> </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">hi</span><span class="p">,</span><span class="w"> </span><span class="mi">7</span><span class="p">);</span>
@@ -562,9 +562,11 @@ int main(int argc, char **argv) {
 <ol start="4">
 <li><strong>Latency or bandwidth?</strong> An MPI program sends 1 000 000 messages of 8 bytes each between two nodes over a network with 1.5 µs latency and 25 GB/s bandwidth. Estimate the communication time, then the time if the same data were sent as one message.</li>
 </ol>
-<details class="answer"><summary>Answer</summary><div class="answer-body"><p>With the model <em>T(n) = α + n/β</em>:
-- Many small messages: 10⁶ × (1.5 µs + 8 B / 25 GB/s) = 10⁶ × (1.5 µs + 0.00032 µs) ≈ <strong>1.5 s</strong>, almost all of it latency.
-- One message of 8 MB: 1.5 µs + 8·10⁶ / 25·10⁹ s = 1.5 µs + 320 µs ≈ <strong>0.32 ms</strong>.</p>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><p>With the model <em>T(n) = α + n/β</em>:</p>
+<ul>
+<li>Many small messages: 10⁶ × (1.5 µs + 8 B / 25 GB/s) = 10⁶ × (1.5 µs + 0.00032 µs) ≈ <strong>1.5 s</strong>, almost all of it latency.</li>
+<li>One message of 8 MB: 1.5 µs + 8·10⁶ / 25·10⁹ s = 1.5 µs + 320 µs ≈ <strong>0.32 ms</strong>.</li>
+</ul>
 <p>Aggregating the data into one message is about <strong>4700 times faster</strong>. Real systems have some optimisations for small messages, but the lesson holds: avoid many small messages; batch them. The <code>alphabeta</code> widget in the playground and Module 15 explore this model.</p></div></details>
 <div class="widget" data-widget="alphabeta" data-args=""><div class="widget-loading muted">Loading interactive widget…</div></div>
 <h2 id="plan-your-project-know-your-machine"><a class="anchor" href="#plan-your-project-know-your-machine">#</a>Plan your project: know your machine</h2>
@@ -860,9 +862,9 @@ memory bandwidth with threads (64 MiB array):
 </article></main>
 </div>
 <div id="toast" class="toast" hidden></div>
-<script src="../assets/search-index.js?v=f2505c2936" defer></script>
-<script src="../assets/memviz.js?v=f2505c2936" defer></script>
-<script src="../assets/widgets.js?v=f2505c2936" defer></script>
-<script src="../assets/app.js?v=f2505c2936" defer></script>
+<script src="../assets/search-index.js?v=145d8365d9" defer></script>
+<script src="../assets/memviz.js?v=145d8365d9" defer></script>
+<script src="../assets/widgets.js?v=145d8365d9" defer></script>
+<script src="../assets/app.js?v=145d8365d9" defer></script>
 </body>
 </html>

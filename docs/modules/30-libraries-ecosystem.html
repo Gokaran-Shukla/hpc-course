@@ -7,8 +7,8 @@
 <meta name="description" content="Learn parallel programming with OpenMP and MPI, from your first parallel loop to hybrid codes that scale on supercomputers: shared and distributed memory, performance, parallel algorithms and real scientific applications">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23b4412f'/><text x='50' y='68' text-anchor='middle' fill='white' font-family='monospace' font-weight='bold' font-size='40'>HPC</text></svg>">
 <script>try{var t=localStorage.getItem('hpc-theme');if(t)document.documentElement.dataset.theme=t;else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark';}catch(e){}</script>
-<link rel="stylesheet" href="../assets/style.css?v=f2505c2936">
-<link rel="stylesheet" href="../assets/pygments.css?v=f2505c2936">
+<link rel="stylesheet" href="../assets/style.css?v=145d8365d9">
+<link rel="stylesheet" href="../assets/pygments.css?v=145d8365d9">
 
 </head>
 <body data-page="module" data-root="../">
@@ -50,24 +50,32 @@
 </ul>
 <p>The <a href="https://xsdk.info">xSDK</a> and <a href="https://e4s.io">E4S</a> projects maintain collections of interoperable, tested HPC libraries.</p>
 <h2 id="30-2-numerical-libraries"><a class="anchor" href="#30-2-numerical-libraries">#</a>30.2 Numerical libraries</h2>
-<p><strong>Dense linear algebra</strong> (Module 27)
-- BLAS: OpenBLAS, BLIS, Intel MKL, AMD AOCL; cuBLAS and rocBLAS on GPUs.
-- LAPACK, ScaLAPACK.
-- ELPA and SLATE for distributed eigenproblems and factorisations; MAGMA for hybrid CPU+GPU.</p>
-<p><strong>Sparse solvers and solver frameworks</strong>
-- <strong>PETSc</strong> (Argonne): distributed vectors and matrices; Krylov solvers (KSP) and preconditioners (PC), including algebraic multigrid; nonlinear solvers (SNES); time integrators (TS); optimisation (TAO). It runs from laptops to exascale, with GPU back ends (CUDA, HIP, Kokkos). Its command-line options (<code>-ksp_type cg -pc_type gamg -ksp_monitor</code>) let you switch solvers without recompiling. <strong>SLEPc</strong> adds eigensolvers on top.
-- <strong>Trilinos</strong> (Sandia): a federation of C++ packages, including Tpetra (distributed objects), Belos (Krylov), MueLu (multigrid), Ifpack2 (preconditioners), Amesos2 (direct solvers) and Zoltan2 (partitioning). It is built on Kokkos for performance portability.
-- <strong>hypre</strong> (LLNL): scalable preconditioners, above all BoomerAMG (algebraic multigrid) and structured-grid multigrid. It is often used through PETSc.
-- <strong>Sparse direct solvers</strong>: MUMPS, SuperLU_DIST, STRUMPACK, PARDISO.
-- <strong>SUNDIALS</strong> (LLNL): ODE and DAE integrators (CVODE, IDA, ARKODE) and nonlinear solvers (KINSOL), with parallel vectors.</p>
-<p><strong>Discretisation frameworks</strong>
-- Finite elements: deal.II, MFEM, FEniCS/DOLFINx, Firedrake, libMesh, DUNE, MOOSE.
-- Adaptive mesh refinement (AMR): AMReX, p4est/p8est (forests of octrees), Chombo, SAMRAI.</p>
-<p><strong>Other building blocks</strong>
-- FFTs: FFTW (including FFTW-MPI), heFFTe, P3DFFT, cuFFT.
-- Partitioners: METIS/ParMETIS, Scotch/PT-Scotch, KaHIP, Zoltan.
-- Random numbers: Random123, cuRAND.
-- Mixed-precision and batched linear algebra: MAGMA, Ginkgo.</p>
+<p><strong>Dense linear algebra</strong> (Module 27)</p>
+<ul>
+<li>BLAS: OpenBLAS, BLIS, Intel MKL, AMD AOCL; cuBLAS and rocBLAS on GPUs.</li>
+<li>LAPACK, ScaLAPACK.</li>
+<li>ELPA and SLATE for distributed eigenproblems and factorisations; MAGMA for hybrid CPU+GPU.</li>
+</ul>
+<p><strong>Sparse solvers and solver frameworks</strong></p>
+<ul>
+<li><strong>PETSc</strong> (Argonne): distributed vectors and matrices; Krylov solvers (KSP) and preconditioners (PC), including algebraic multigrid; nonlinear solvers (SNES); time integrators (TS); optimisation (TAO). It runs from laptops to exascale, with GPU back ends (CUDA, HIP, Kokkos). Its command-line options (<code>-ksp_type cg -pc_type gamg -ksp_monitor</code>) let you switch solvers without recompiling. <strong>SLEPc</strong> adds eigensolvers on top.</li>
+<li><strong>Trilinos</strong> (Sandia): a federation of C++ packages, including Tpetra (distributed objects), Belos (Krylov), MueLu (multigrid), Ifpack2 (preconditioners), Amesos2 (direct solvers) and Zoltan2 (partitioning). It is built on Kokkos for performance portability.</li>
+<li><strong>hypre</strong> (LLNL): scalable preconditioners, above all BoomerAMG (algebraic multigrid) and structured-grid multigrid. It is often used through PETSc.</li>
+<li><strong>Sparse direct solvers</strong>: MUMPS, SuperLU_DIST, STRUMPACK, PARDISO.</li>
+<li><strong>SUNDIALS</strong> (LLNL): ODE and DAE integrators (CVODE, IDA, ARKODE) and nonlinear solvers (KINSOL), with parallel vectors.</li>
+</ul>
+<p><strong>Discretisation frameworks</strong></p>
+<ul>
+<li>Finite elements: deal.II, MFEM, FEniCS/DOLFINx, Firedrake, libMesh, DUNE, MOOSE.</li>
+<li>Adaptive mesh refinement (AMR): AMReX, p4est/p8est (forests of octrees), Chombo, SAMRAI.</li>
+</ul>
+<p><strong>Other building blocks</strong></p>
+<ul>
+<li>FFTs: FFTW (including FFTW-MPI), heFFTe, P3DFFT, cuFFT.</li>
+<li>Partitioners: METIS/ParMETIS, Scotch/PT-Scotch, KaHIP, Zoltan.</li>
+<li>Random numbers: Random123, cuRAND.</li>
+<li>Mixed-precision and batched linear algebra: MAGMA, Ginkgo.</li>
+</ul>
 <p>Using a framework like PETSc changes your role. You describe the problem (the matrix or a residual function, the vector layout, the communicator), and the framework provides the algorithms, the parallel data structures and the profiling (<code>-log_view</code>).</p>
 <h2 id="30-3-data-io-and-visualisation"><a class="anchor" href="#30-3-data-io-and-visualisation">#</a>30.3 Data, I/O and visualisation</h2>
 <p>MPI-IO (Module 21) is the foundation. Most codes, however, use a higher-level library built on it, which adds self-describing files and portable formats:</p>
@@ -78,24 +86,30 @@
 <li><strong>In-situ analysis and visualisation</strong>: ParaView Catalyst, VisIt Libsim and Ascent analyse or render data while the simulation runs. This avoids writing data that would only be looked at once.</li>
 </ul>
 <h2 id="30-4-programming-models-beyond-mpi-openmp"><a class="anchor" href="#30-4-programming-models-beyond-mpi-openmp">#</a>30.4 Programming models beyond MPI + OpenMP</h2>
-<p><strong>Performance portability</strong>: write a loop once and run it on CPUs and on NVIDIA, AMD or Intel GPUs.
-- <strong>Kokkos</strong> (C++; execution and memory spaces, views with layouts chosen per architecture; used by Trilinos and LAMMPS).
-- <strong>RAJA</strong> (C++, LLNL).
-- <strong>SYCL</strong>/oneAPI (Khronos standard C++).
-- <strong>OpenACC</strong> and OpenMP target offload (Module 12; directives for C, C++ and Fortran).
-- alpaka.
-- C++17 parallel algorithms with <code>std::execution::par_unseq</code>, which nvc++ runs on GPUs.</p>
-<p><strong>PGAS</strong> (partitioned global address space) models give every process direct access to remote memory, like MPI RMA (Module 20) but with language support:
-- OpenSHMEM.
-- UPC++.
-- Coarray Fortran (part of Fortran 2008: <code>a(:)[img]</code>).
-- Chapel, a whole language for parallel programming with global-view arrays.
-- GASNet, the communication layer underneath several of these.</p>
+<p><strong>Performance portability</strong>: write a loop once and run it on CPUs and on NVIDIA, AMD or Intel GPUs.</p>
+<ul>
+<li><strong>Kokkos</strong> (C++; execution and memory spaces, views with layouts chosen per architecture; used by Trilinos and LAMMPS).</li>
+<li><strong>RAJA</strong> (C++, LLNL).</li>
+<li><strong>SYCL</strong>/oneAPI (Khronos standard C++).</li>
+<li><strong>OpenACC</strong> and OpenMP target offload (Module 12; directives for C, C++ and Fortran).</li>
+<li>alpaka.</li>
+<li>C++17 parallel algorithms with <code>std::execution::par_unseq</code>, which nvc++ runs on GPUs.</li>
+</ul>
+<p><strong>PGAS</strong> (partitioned global address space) models give every process direct access to remote memory, like MPI RMA (Module 20) but with language support:</p>
+<ul>
+<li>OpenSHMEM.</li>
+<li>UPC++.</li>
+<li>Coarray Fortran (part of Fortran 2008: <code>a(:)[img]</code>).</li>
+<li>Chapel, a whole language for parallel programming with global-view arrays.</li>
+<li>GASNet, the communication layer underneath several of these.</li>
+</ul>
 <p><strong>Asynchronous many-task runtimes</strong> (Module 25): Charm++, HPX, Legion/Regent, StarPU, PaRSEC. They over-decompose the work into tasks with dependences and migrate them for load balance.</p>
-<p><strong>GPU communication</strong>:
-- <strong>GPU-aware MPI</strong>: pass device pointers directly to MPI calls.
-- <strong>NCCL/RCCL</strong>: collectives tuned for GPUs, the backbone of distributed deep learning.
-- <strong>NVSHMEM/rocSHMEM</strong>: one-sided GPU-initiated communication.</p>
+<p><strong>GPU communication</strong>:</p>
+<ul>
+<li><strong>GPU-aware MPI</strong>: pass device pointers directly to MPI calls.</li>
+<li><strong>NCCL/RCCL</strong>: collectives tuned for GPUs, the backbone of distributed deep learning.</li>
+<li><strong>NVSHMEM/rocSHMEM</strong>: one-sided GPU-initiated communication.</li>
+</ul>
 <p><strong>Machine learning at scale</strong> uses data parallelism (gradient allreduce with NCCL), model and pipeline parallelism, and frameworks such as PyTorch DDP/FSDP, DeepSpeed, Horovod and JAX. The algorithms are the ones from Module 17: ring and tree allreduce.</p>
 <h2 id="30-5-hpc-from-python-and-julia"><a class="anchor" href="#30-5-hpc-from-python-and-julia">#</a>30.5 HPC from Python and Julia</h2>
 <ul>
@@ -110,17 +124,25 @@
 <li><strong>Environment modules</strong> (Lmod, Environment Modules) select compilers, MPI and libraries on clusters: <code>module load gcc/13 openmpi/5 hdf5/1.14</code>. Libraries must be built with the same compiler and MPI as your code.</li>
 <li><strong>Spack</strong> builds HPC software from source with all its dependencies, in any combination of compilers and options: <code>spack install petsc +hypre ^openmpi</code>. It is also the basis of E4S. <strong>EasyBuild</strong> fills the same role at many European centres.</li>
 <li><strong>CMake</strong> is the de facto build system. <code>find_package(MPI REQUIRED)</code> and <code>target_link_libraries(app PRIVATE MPI::MPI_C OpenMP::OpenMP_C)</code> handle flags portably; most libraries ship CMake package configs or pkg-config files.</li>
-<li><strong>Containers</strong> (Apptainer/Singularity, Podman, Charliecloud) package an application with its user-space dependencies. For MPI across nodes, the MPI inside the container must work with the host's network and launcher. The usual approaches:</li>
+<li>
+<p><strong>Containers</strong> (Apptainer/Singularity, Podman, Charliecloud) package an application with its user-space dependencies. For MPI across nodes, the MPI inside the container must work with the host's network and launcher. The usual approaches:</p>
+<ul>
 <li>an ABI-compatible MPI bound from the host (MPICH ABI: Cray MPICH, Intel MPI and MVAPICH are interchangeable at run time);</li>
 <li>the same Open MPI version inside and out.</li>
 </ul>
-<p>MPI 5.0 defines a standard ABI, which will make the swap work across implementations.
-- <strong>Reproducibility</strong>: record the versions of all software (Spack environments and lockfiles, containers), the compiler flags, and the run configuration with every result.</p>
+<p>MPI 5.0 defines a standard ABI, which will make the swap work across implementations.</p>
+</li>
+<li>
+<p><strong>Reproducibility</strong>: record the versions of all software (Spack environments and lockfiles, containers), the compiler flags, and the run configuration with every result.</p>
+</li>
+</ul>
 <h2 id="30-7-calling-libraries-correctly-storage-order-and-leading-dimensions"><a class="anchor" href="#30-7-calling-libraries-correctly-storage-order-and-leading-dimensions">#</a>30.7 Calling libraries correctly: storage order and leading dimensions</h2>
-<p>BLAS and LAPACK follow Fortran conventions:
-- matrices are <strong>column-major</strong> (element (i, j) at <code>A[i + j*lda]</code>);
-- arguments are passed by reference;
-- every matrix comes with a <strong>leading dimension</strong> <code>lda</code> ≥ the number of rows: the distance in memory between consecutive columns.</p>
+<p>BLAS and LAPACK follow Fortran conventions:</p>
+<ul>
+<li>matrices are <strong>column-major</strong> (element (i, j) at <code>A[i + j*lda]</code>);</li>
+<li>arguments are passed by reference;</li>
+<li>every matrix comes with a <strong>leading dimension</strong> <code>lda</code> ≥ the number of rows: the distance in memory between consecutive columns.</li>
+</ul>
 <p>The leading dimension lets you operate on a submatrix without copying it: the top-left m × n block of a larger matrix with ld rows is simply <code>(A, lda = ld)</code>. CBLAS and LAPACKE accept a layout flag (<code>CblasRowMajor</code>) for C arrays. Getting <code>lda</code> or the storage order wrong is the most common bug in calling these libraries: the result is plausible-looking garbage, not a crash.</p>
 <div class="exercise" data-eid="30-libraries-ecosystem-ex1"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Row-major to column-major</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p><code>to_colmajor(A, m, n, B)</code> copies the m × n row-major matrix A (element (i, j) at <code>A[i*n + j]</code>) into B in column-major order (element (i, j) at <code>B[i + j*m]</code>), for passing to a Fortran-style library. The starter copies the memory unchanged. Fix it.</p></div><textarea class="ex-starter" hidden>#include &lt;string.h&gt;
 void to_colmajor(const double *A, int m, int n, double *B) {
@@ -133,7 +155,7 @@ void to_colmajor(const double *A, int m, int n, double *B) {
     double want[6] = {1, 4, 2, 5, 3, 6};        /* columns (1,4), (2,5), (3,6) */
     for (int k = 0; k &lt; 6; k++) CHECK_DBL(B[k], want[k], 0);
     return CM_DONE();
-}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with gcc and run on Compiler Explorer (MPI tests run as several processes) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 0 checks your code must pass</summary><div class="answer-body"><ul></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with gcc and run on Compiler Explorer (MPI tests run as several processes) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 1 checks your code must pass</summary><div class="answer-body"><ul><li><code>for (int k = 0; k &lt; 6; k++) CHECK_DBL(B[k], want[k], 0);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
 </span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">A</span><span class="p">[</span><span class="mi">6</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span>
 </span><span class="ln"><span class="w">                   </span><span class="mi">4</span><span class="p">,</span><span class="w"> </span><span class="mi">5</span><span class="p">,</span><span class="w"> </span><span class="mi">6</span><span class="p">};</span><span class="w">                    </span><span class="cm">/* 2 x 3, row-major */</span>
 </span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">B</span><span class="p">[</span><span class="mi">6</span><span class="p">];</span>
@@ -404,30 +426,36 @@ int lib_check_threads(int required) {
 <ol start="2">
 <li><strong>Choose the stack.</strong> You are starting a new 3-D incompressible flow solver (finite volumes on a structured grid, implicit pressure solve) that must run on CPU clusters and GPU machines. Sketch a sensible software stack and justify each choice.</li>
 </ol>
-<details class="answer"><summary>Answer</summary><div class="answer-body"><p>One reasonable stack:
-- <strong>Language and portability</strong>: C++17 with Kokkos (or SYCL) for the node-level kernels, so the same source runs on CPUs and on NVIDIA, AMD and Intel GPUs.
-- <strong>Distribution</strong>: MPI with a 3-D Cartesian decomposition (Module 19) and halo exchanges using GPU-aware MPI.
-- <strong>Pressure Poisson solve</strong>: PETSc or hypre. Use structured-grid multigrid (hypre's PFMG/SMG, or PETSc's DMDA with geometric multigrid or GAMG) as the preconditioner for CG, because the pressure solve dominates the run time and multigrid gives mesh-independent iteration counts (Module 26). Both libraries have GPU back ends.
-- <strong>I/O</strong>: HDF5 with XDMF (or ADIOS2) for checkpoints and visualisation in ParaView, and optionally Catalyst for in-situ analysis.
-- <strong>Build and deployment</strong>: CMake for the build and Spack for dependencies, with a container for portability, CI tests at small scale, and Python (mpi4py, h5py) for pre- and post-processing.</p>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><p>One reasonable stack:</p>
+<ul>
+<li><strong>Language and portability</strong>: C++17 with Kokkos (or SYCL) for the node-level kernels, so the same source runs on CPUs and on NVIDIA, AMD and Intel GPUs.</li>
+<li><strong>Distribution</strong>: MPI with a 3-D Cartesian decomposition (Module 19) and halo exchanges using GPU-aware MPI.</li>
+<li><strong>Pressure Poisson solve</strong>: PETSc or hypre. Use structured-grid multigrid (hypre's PFMG/SMG, or PETSc's DMDA with geometric multigrid or GAMG) as the preconditioner for CG, because the pressure solve dominates the run time and multigrid gives mesh-independent iteration counts (Module 26). Both libraries have GPU back ends.</li>
+<li><strong>I/O</strong>: HDF5 with XDMF (or ADIOS2) for checkpoints and visualisation in ParaView, and optionally Catalyst for in-situ analysis.</li>
+<li><strong>Build and deployment</strong>: CMake for the build and Spack for dependencies, with a container for portability, CI tests at small scale, and Python (mpi4py, h5py) for pre- and post-processing.</li>
+</ul>
 <p>The guiding principle: write the physics yourself, and take everything generic — solvers, I/O, portability — from libraries that are already tuned and maintained.</p></div></details>
 <ol start="3">
 <li><strong>A library that hangs.</strong> A user reports that your library hangs in <code>mylib_solve</code> when called on a sub-communicator of half the processes, while the other half call something else. You find that <code>mylib_solve</code> calls <code>MPI_Allreduce</code> on <code>MPI_COMM_WORLD</code> to check convergence. Explain, and fix.</li>
 </ol>
 <details class="answer"><summary>Answer</summary><div class="answer-body"><p>Collectives must be called by <strong>all</strong> processes of the communicator. The library performs an <code>MPI_Allreduce</code> on <code>MPI_COMM_WORLD</code>, but only half of the processes are inside <code>mylib_solve</code>. The other half never call it, so the first half wait forever. (Worse, if the other half happen to call some unrelated collective on <code>MPI_COMM_WORLD</code>, the two might even match each other and silently mix up data.)</p>
-<p>The fix is the library rules of Section 30.8:
-- Accept the communicator as an argument (or take it from the solver object).
-- Duplicate it once at creation.
-- Perform every collective on the duplicate.
-- Never use <code>MPI_COMM_WORLD</code> inside a library.</p>
+<p>The fix is the library rules of Section 30.8:</p>
+<ul>
+<li>Accept the communicator as an argument (or take it from the solver object).</li>
+<li>Duplicate it once at creation.</li>
+<li>Perform every collective on the duplicate.</li>
+<li>Never use <code>MPI_COMM_WORLD</code> inside a library.</li>
+</ul>
 <p>A test that runs the library on a subcommunicator (<code>MPI_Comm_split</code> into two halves running different things) belongs in the library's test suite.</p></div></details>
 <h2 id="plan-your-project-a-well-behaved-parallel-library"><a class="anchor" href="#plan-your-project-a-well-behaved-parallel-library">#</a>Plan your project: a well-behaved parallel library</h2>
-<p>Write a tiny distributed-vector library, <code>dvec</code>, with:
-- a create function (collective; computes a block distribution; reports errors such as more processes than elements);
-- a destroy function;
-- a fill function (by global index);
-- a dot product (<code>MPI_Allreduce</code>);
-- a cyclic shift (y_i = x_{i−1}, each process passing its last element to the right with <code>MPI_Sendrecv</code>).</p>
+<p>Write a tiny distributed-vector library, <code>dvec</code>, with:</p>
+<ul>
+<li>a create function (collective; computes a block distribution; reports errors such as more processes than elements);</li>
+<li>a destroy function;</li>
+<li>a fill function (by global index);</li>
+<li>a dot product (<code>MPI_Allreduce</code>);</li>
+<li>a cyclic shift (y_i = x_{i−1}, each process passing its last element to the right with <code>MPI_Sendrecv</code>).</li>
+</ul>
 <p>Then write an application that uses it on <code>MPI_COMM_WORLD</code> while doing some point-to-point communication of its own with the same tag: rank 1 waits for a message from any source that rank 0 sends right after the library call. Run the experiment twice: once with the library using a private duplicate of the communicator, once using the caller's communicator directly. Check both the library's result (the dot product of x and its shift, known in closed form) and the application's message.</p>
 <p><strong>Design decisions</strong></p>
 <ul>
@@ -437,18 +465,22 @@ int lib_check_threads(int required) {
 <li>The <code>isolate</code> flag exists only to demonstrate the failure; a real library always duplicates.</li>
 <li>Choose the test data so the right answer is exact: x_i = i + 1 makes x·shift(x) = (n − 1)n(n + 1)/3 + n, an integer computed exactly in double precision.</li>
 </ul>
-<p><strong>Milestones</strong>
-1. Create, fill and dot, checking the dot product of x with itself.
-2. The shift.
-3. The error case.
-4. The application's interfering receive, with and without duplication.
-5. Run with 1, 2 and 4 processes. With 1 process, nothing can go wrong. Why?</p>
-<p><strong>Extensions</strong>
-- Cache the duplicate as an attribute of the user's communicator (<code>MPI_Comm_create_keyval</code> with a delete callback), so that many vectors share it.
-- Add <code>dvec_axpy</code> and <code>dvec_norm</code>, and write a CG solver on top for a tridiagonal matrix (Module 26).
-- Make the shift nonblocking (<code>dvec_shift_begin</code>/<code>dvec_shift_end</code>, like PETSc's <code>VecScatterBegin</code>/<code>End</code>).
-- Add a Fortran interface with <code>MPI_Comm_f2c</code>.
-- Initialise the library with MPI Sessions instead of a communicator.</p>
+<p><strong>Milestones</strong></p>
+<ol>
+<li>Create, fill and dot, checking the dot product of x with itself.</li>
+<li>The shift.</li>
+<li>The error case.</li>
+<li>The application's interfering receive, with and without duplication.</li>
+<li>Run with 1, 2 and 4 processes. With 1 process, nothing can go wrong. Why?</li>
+</ol>
+<p><strong>Extensions</strong></p>
+<ul>
+<li>Cache the duplicate as an attribute of the user's communicator (<code>MPI_Comm_create_keyval</code> with a delete callback), so that many vectors share it.</li>
+<li>Add <code>dvec_axpy</code> and <code>dvec_norm</code>, and write a CG solver on top for a tridiagonal matrix (Module 26).</li>
+<li>Make the shift nonblocking (<code>dvec_shift_begin</code>/<code>dvec_shift_end</code>, like PETSc's <code>VecScatterBegin</code>/<code>End</code>).</li>
+<li>Add a Fortran interface with <code>MPI_Comm_f2c</code>.</li>
+<li>Initialise the library with MPI Sessions instead of a communicator.</li>
+</ul>
 <details class="answer"><summary>Full solution with line-by-line explanation</summary><div class="answer-body"><div class="code runnable" data-lang="c" data-mode="perf"><div class="code-head"><span class="code-label">C · MPI · 4 processes</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="c1">// mpirun -np 4</span>
 </span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
 </span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdlib.h&gt;</span>
@@ -669,22 +701,26 @@ int main(int argc, char **argv) {
 <ul>
 <li><strong>L8–L13</strong> The library's object. It holds its own communicator and everything derived from it: no global state, so any number of vectors on any communicators can coexist.</li>
 <li><strong>L15</strong> Library error codes, independent of MPI's.</li>
-<li><strong>L18–L37</strong> Creation. It is <strong>collective</strong> over <code>comm</code>: every process must call it, because <code>MPI_Comm_dup</code> is collective.</li>
+<li><strong>L18–L37</strong> Creation. It is <strong>collective</strong> over <code>comm</code>: every process must call it, because <code>MPI_Comm_dup</code> is collective.<ul>
 <li><strong>L19–L22</strong>: validate the arguments first. Every process computes the same condition, so all of them return the error together, and none is left waiting in a collective. The output pointer is set to NULL, so the caller can't use a half-built object.</li>
 <li><strong>L24–L26</strong>: the private duplicate, with errors returned instead of aborting.</li>
 <li><strong>L27–L28</strong>: the demonstration-only alternative: reuse the caller's communicator.</li>
 <li><strong>L29–L34</strong>: block distribution of n elements (Module 14) and zeroed storage.</li>
+</ul>
+</li>
 <li><strong>L38–L42</strong> Destruction, also collective: free the duplicate (never the caller's communicator!) and the memory, and NULL the caller's pointer.</li>
 <li><strong>L43–L45</strong> Fill by global index. The contents don't depend on the number of processes.</li>
 <li><strong>L46–L51</strong> The dot product: a local sum, then one <code>MPI_Allreduce</code> on the vector's communicator.</li>
 <li><strong>L53–L61</strong> The cyclic shift. Each process sends its last element to the right neighbour and receives the left neighbour's last element as its own first, with one <code>MPI_Sendrecv</code> with tag 0. Then the local elements move up by one. The MPI return code is checked and turned into a library error.</li>
 <li><strong>L73–L77</strong> An impossible vector (fewer elements than processes) is reported as error 1 on every process, and the program continues. Without the check, some process would own zero elements, and <code>dvec_shift</code> would read <code>a[-1]</code>.</li>
-<li><strong>L79–L105</strong> The experiment, with and without isolation:</li>
+<li><strong>L79–L105</strong> The experiment, with and without isolation:<ul>
 <li><strong>L83</strong>: x = 1, 2, …, n.</li>
 <li><strong>L87–L92</strong>: the application's own traffic on <code>MPI_COMM_WORLD</code>. Rank 1 posts a wildcard-source receive with tag 0 <em>before</em> calling the library. Rank 0 sends the value 12345 <em>after</em> the library call returns.</li>
 <li><strong>L95</strong>: the dot product x·shift(x), with its exact value Σᵢ₌₂ⁿ i(i − 1) + n·1 = (n − 1)n(n + 1)/3 + n. With n = 1000 that is 333 334 000, exactly representable in double precision.</li>
 <li><strong>L96–L97</strong>: the application's message is correct only if rank 1 received 12345. The result is combined over all processes with a logical AND.</li>
 <li><strong>L98–L104</strong>: report, and destroy the vectors collectively.</li>
+</ul>
+</li>
 </ul>
 <p><strong>Output on the course runner</strong></p>
 <div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">dvec_create with n = 3 on 4 processes: error 1 (too few elements, as expected)
@@ -709,22 +745,28 @@ shared (no dup) communicator:
 <ul>
 <li><strong>Error handling.</strong> The impossible vector (3 elements for 4 processes) is rejected on every process with the library's error code, and the program carries on. Every process evaluates the same condition, so no process is left waiting in a collective that the others skipped.</li>
 <li><strong>With a private communicator</strong>, the library and the application share the same processes, the same tag 0 and a wildcard receive, and nothing goes wrong. The library's messages travel on the duplicate's context, and the application's wildcard receive on <code>MPI_COMM_WORLD</code> can't see them.</li>
-<li><strong>Without it</strong>, both go wrong at once, and silently:</li>
+<li>
+<p><strong>Without it</strong>, both go wrong at once, and silently:</p>
+<ul>
 <li>The application's pending wildcard receive on rank 1 was posted first, so it takes the library's message from rank 0. That message is element 250, the last one rank 0 owns.</li>
 <li>The library's receive then gets the application's 12345.</li>
 <li>The dot product is off by 251 · (12345 − 250) = 3 035 845.</li>
 </ul>
-<p>Nothing crashes, and no error is reported. In a real code, a corrupted value like this would propagate into the physics. With different timing or message sizes, the same mistake can become a deadlock or work correctly on most runs, which makes it very hard to debug.
-- <strong>Process counts.</strong> The result is the same under the course's MPI and under Open MPI, and with 2 processes. With 1 process the program only checks error handling and the library result: there is no rank 1 to send an application message to, so nothing can be stolen.
-- <strong>The general rule.</strong> Any code that may be called by someone else's code — a library, a solver module, a coupling layer — communicates only on a communicator it created itself. MPI's matching rules guarantee isolation only between different communicators: tags and wildcards don't provide it.</p></div></details>
+<p>Nothing crashes, and no error is reported. In a real code, a corrupted value like this would propagate into the physics. With different timing or message sizes, the same mistake can become a deadlock or work correctly on most runs, which makes it very hard to debug.</p>
+</li>
+<li>
+<p><strong>Process counts.</strong> The result is the same under the course's MPI and under Open MPI, and with 2 processes. With 1 process the program only checks error handling and the library result: there is no rank 1 to send an application message to, so nothing can be stolen.</p>
+</li>
+<li><strong>The general rule.</strong> Any code that may be called by someone else's code — a library, a solver module, a coupling layer — communicates only on a communicator it created itself. MPI's matching rules guarantee isolation only between different communicators: tags and wildcards don't provide it.</li>
+</ul></div></details>
   <div class="module-done"><button class="btn" id="mark-done" data-mod="30-libraries-ecosystem">Mark module as completed ✓</button></div>
   <nav class="prevnext"><a class="prev" href="29-particles-nbody-md.html">← 29. Particles, N-Body Methods and Molecular Dynamics</a><a class="next" href="31-hpc-in-practice.html">31. HPC in Practice: Running, Testing, Reproducing and Surviving at Scale →</a></nav>
 </article></main>
 </div>
 <div id="toast" class="toast" hidden></div>
-<script src="../assets/search-index.js?v=f2505c2936" defer></script>
-<script src="../assets/memviz.js?v=f2505c2936" defer></script>
-<script src="../assets/widgets.js?v=f2505c2936" defer></script>
-<script src="../assets/app.js?v=f2505c2936" defer></script>
+<script src="../assets/search-index.js?v=145d8365d9" defer></script>
+<script src="../assets/memviz.js?v=145d8365d9" defer></script>
+<script src="../assets/widgets.js?v=145d8365d9" defer></script>
+<script src="../assets/app.js?v=145d8365d9" defer></script>
 </body>
 </html>

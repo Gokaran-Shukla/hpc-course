@@ -7,8 +7,8 @@
 <meta name="description" content="Learn parallel programming with OpenMP and MPI, from your first parallel loop to hybrid codes that scale on supercomputers: shared and distributed memory, performance, parallel algorithms and real scientific applications">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23b4412f'/><text x='50' y='68' text-anchor='middle' fill='white' font-family='monospace' font-weight='bold' font-size='40'>HPC</text></svg>">
 <script>try{var t=localStorage.getItem('hpc-theme');if(t)document.documentElement.dataset.theme=t;else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark';}catch(e){}</script>
-<link rel="stylesheet" href="../assets/style.css?v=f2505c2936">
-<link rel="stylesheet" href="../assets/pygments.css?v=f2505c2936">
+<link rel="stylesheet" href="../assets/style.css?v=145d8365d9">
+<link rel="stylesheet" href="../assets/pygments.css?v=145d8365d9">
 
 </head>
 <body data-page="module" data-root="../">
@@ -138,7 +138,7 @@ int main(int argc, char **argv) {
     if (rank == 1) { CHECK_INT(out[0], 10); CHECK_INT(out[3], 13); }   /* in order of the sender */
     MPI_Finalize();
     return CM_DONE();
-}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with gcc and run on Compiler Explorer (MPI tests run as several processes) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 2 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(got, want[rank]);</code></li><li><code>CHECK_INT(s, ws[rank]);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="c1">// mpirun -np 4</span>
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with gcc and run on Compiler Explorer (MPI tests run as several processes) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 3 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(got, want[rank]);</code></li><li><code>CHECK_INT(s, ws[rank]);</code></li><li><code>if (rank == 1) { CHECK_INT(out[0], 10); CHECK_INT(out[3], 13); }   /* in order of the sender */</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="c1">// mpirun -np 4</span>
 </span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">argc</span><span class="p">,</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">**</span><span class="n">argv</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
 </span><span class="ln"><span class="w">    </span><span class="n">MPI_Init</span><span class="p">(</span><span class="o">&amp;</span><span class="n">argc</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">argv</span><span class="p">);</span>
 </span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">rank</span><span class="p">;</span>
@@ -689,11 +689,13 @@ int main(int argc, char **argv) {
 <li><strong>L50–L55</strong> The imbalance: the largest part divided by the average NTOTAL/P. The input array is freed, and the new array and its length are returned.</li>
 <li><strong>L59–L71</strong> The global sortedness check. Locally, every adjacent pair must be in order. Across processes, a running maximum is passed down the line of ranks: each process checks its first key against the largest key to its left, and forwards its own last key, or the received value if its part is empty. This is a sequential chain of P messages: fine for a check, but it shows why <code>MPI_Scan</code> exists (a scan with <code>MPI_MAX</code> would compute the same in O(log P) steps).</li>
 <li><strong>L78</strong> This process generates global keys <code>lo</code> to <code>hi − 1</code>: the block distribution of Module 14.</li>
-<li><strong>L81–L104</strong> The four experiments:</li>
+<li><strong>L81–L104</strong> The four experiments:<ul>
 <li><strong>L85–L88</strong>: generate the keys and add them to the fingerprints. Unsigned overflow makes these sums mod 2⁶⁴, which doesn't depend on the order of the additions.</li>
 <li><strong>L90–L94</strong>: time the sort; the slowest process's time is reported.</li>
 <li><strong>L95–L98</strong>: recompute the fingerprints after the sort and check sortedness.</li>
 <li><strong>L99–L102</strong>: report.</li>
+</ul>
+</li>
 </ul>
 <p><strong>Output on the course runner</strong></p>
 <div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">sample sort of 1048576 64-bit keys on 4 processes
@@ -724,9 +726,9 @@ skewed    sampled            0.151      1.029      yes yes</textarea></div>
 </article></main>
 </div>
 <div id="toast" class="toast" hidden></div>
-<script src="../assets/search-index.js?v=f2505c2936" defer></script>
-<script src="../assets/memviz.js?v=f2505c2936" defer></script>
-<script src="../assets/widgets.js?v=f2505c2936" defer></script>
-<script src="../assets/app.js?v=f2505c2936" defer></script>
+<script src="../assets/search-index.js?v=145d8365d9" defer></script>
+<script src="../assets/memviz.js?v=145d8365d9" defer></script>
+<script src="../assets/widgets.js?v=145d8365d9" defer></script>
+<script src="../assets/app.js?v=145d8365d9" defer></script>
 </body>
 </html>

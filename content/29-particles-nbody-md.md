@@ -534,22 +534,22 @@ int main(int argc, char **argv) {
 - **L24–L38** The interaction kernel. For each of my bodies, sum the softened accelerations from a block of `m` source bodies: aᵢ = Σⱼ mⱼ (xⱼ − xᵢ) / (r² + ε²)^{3/2}. The potential −mᵢmⱼ/√(r² + ε²) is accumulated with the factor ½ because every pair appears twice in total. The self-term (j = i) has dx = 0, so it adds no force, only the constant −1/ε to the potential. The three accumulators stay in registers; the mass is applied once per body.
 - **L41–L47** Replicated data: one `MPI_Allgather` of 3n doubles per process gives everyone all N positions, then my bodies interact with all of them.
 - **L50–L61** The ring:
-  - Start with my own block in the travelling buffer.
-  - For P steps, interact with the visiting block, then pass it to the right and receive the next one from the left.
-  - `MPI_Sendrecv_replace` sends and receives in the same buffer, which MPI handles safely, so only one block-sized buffer is needed.
-  - After P − 1 shifts every block has visited every process. The last shift would only bring back my own block, so it is skipped.
+    - Start with my own block in the travelling buffer.
+    - For P steps, interact with the visiting block, then pass it to the right and receive the next one from the left.
+    - `MPI_Sendrecv_replace` sends and receives in the same buffer, which MPI handles safely, so only one block-sized buffer is needed.
+    - After P − 1 shifts every block has visited every process. The last shift would only bring back my own block, so it is skipped.
 - **L63–L69** The total energy: kinetic (each body has mass 1/N) plus potential, both summed over all processes in one `MPI_Allreduce` of two values.
 - **L76–L83** Block distribution, and initial positions uniform in the unit ball: radius ∛u (uniform in volume), cos θ uniform in [−1, 1], φ uniform in [0, 2π). Each body uses the four counters 4i … 4i + 3, so its position depends only on its global index i.
 - **L86–L105** Compute the forces both ways, time each, and compare:
-  - The largest difference is relative to the largest force.
-  - Both algorithms add the same terms in a different order (the ring starts with its own block), so they may differ in the last bits.
-  - The energy at the start is all potential (the bodies are at rest).
+    - The largest difference is relative to the largest force.
+    - Both algorithms add the same terms in a different order (the ring starts with its own block), so they may differ in the last bits.
+    - The energy at the start is all potential (the bodies are at rest).
 - **L108–L113** Start timing the simulation, and print the initial rms radius.
 - **L114–L131** Velocity Verlet:
-  - **L115–L118**: half kick and drift.
-  - **L119**: new forces with the ring algorithm.
-  - **L120–L122**: second half kick.
-  - **L123–L130**: the energy is computed every step, which is cheap compared with the forces. The rms radius is printed every 25 steps, and the relative energy change at the end.
+    - **L115–L118**: half kick and drift.
+    - **L119**: new forces with the ring algorithm.
+    - **L120–L122**: second half kick.
+    - **L123–L130**: the energy is computed every step, which is cheap compared with the forces. The rms radius is printed every 25 steps, and the relative energy change at the end.
 - **L132–L135** The time of the slowest process, and the interaction rate, N² per step.
 
 **Output on the course runner**
@@ -578,11 +578,12 @@ relative energy change 2.6e-06
 - **Times on the course runner.** One force evaluation took 17–20 ms on the runner, and 100 steps took 1.9 s: 56 million interactions per second. With 4 processes on 2 shared cores, the ring's 3 shifts per evaluation also cost a context switch each.
 - **Measured on a dedicated machine.** I ran Open MPI on 2 dedicated cores, three times each:
 
-  | Processes | Time for 100 steps | Interactions per second |
-  |---|---|---|
-  | 1 | 0.36–0.47 s | 220–290 million |
-  | 2 | 0.19–0.34 s | 310–550 million |
+    | Processes | Time for 100 steps | Interactions per second |
+    |---|---|---|
+    | 1 | 0.36–0.47 s | 220–290 million |
+    | 2 | 0.19–0.34 s | 310–550 million |
 
-  The force loop is compute-bound, about 20 flops per pair, so it scales almost perfectly once the machine is quiet. One evaluation is 1M interactions in a few ms, while the ring moves only a few KB per shift (6–12 KB).
+    The force loop is compute-bound, about 20 flops per pair, so it scales almost perfectly once the machine is quiet. One evaluation is 1M interactions in a few ms, while the ring moves only a few KB per shift (6–12 KB).
+
 - **Room for improvement.** About 300 million interactions per second per core is far from the hardware limit. A structure-of-arrays layout with `#pragma omp simd` and single-precision reciprocal square roots, the standard tricks, reaches several billion per core. Newton's third law (challenge 1) halves the arithmetic again. On a GPU, the same N² algorithm runs at hundreds of billions of interactions per second.
 :::

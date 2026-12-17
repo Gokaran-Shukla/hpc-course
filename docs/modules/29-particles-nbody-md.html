@@ -7,8 +7,8 @@
 <meta name="description" content="Learn parallel programming with OpenMP and MPI, from your first parallel loop to hybrid codes that scale on supercomputers: shared and distributed memory, performance, parallel algorithms and real scientific applications">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23b4412f'/><text x='50' y='68' text-anchor='middle' fill='white' font-family='monospace' font-weight='bold' font-size='40'>HPC</text></svg>">
 <script>try{var t=localStorage.getItem('hpc-theme');if(t)document.documentElement.dataset.theme=t;else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark';}catch(e){}</script>
-<link rel="stylesheet" href="../assets/style.css?v=f2505c2936">
-<link rel="stylesheet" href="../assets/pygments.css?v=f2505c2936">
+<link rel="stylesheet" href="../assets/style.css?v=145d8365d9">
+<link rel="stylesheet" href="../assets/pygments.css?v=145d8365d9">
 
 </head>
 <body data-page="module" data-root="../">
@@ -658,23 +658,29 @@ int main(int argc, char **argv) {
 <li><strong>L16–L21</strong> A counter-based uniform random number in [0, 1): splitmix64 of the counter, with the top 53 bits scaled by 2⁻⁵³.</li>
 <li><strong>L24–L38</strong> The interaction kernel. For each of my bodies, sum the softened accelerations from a block of <code>m</code> source bodies: aᵢ = Σⱼ mⱼ (xⱼ − xᵢ) / (r² + ε²)^{3/2}. The potential −mᵢmⱼ/√(r² + ε²) is accumulated with the factor ½ because every pair appears twice in total. The self-term (j = i) has dx = 0, so it adds no force, only the constant −1/ε to the potential. The three accumulators stay in registers; the mass is applied once per body.</li>
 <li><strong>L41–L47</strong> Replicated data: one <code>MPI_Allgather</code> of 3n doubles per process gives everyone all N positions, then my bodies interact with all of them.</li>
-<li><strong>L50–L61</strong> The ring:</li>
+<li><strong>L50–L61</strong> The ring:<ul>
 <li>Start with my own block in the travelling buffer.</li>
 <li>For P steps, interact with the visiting block, then pass it to the right and receive the next one from the left.</li>
 <li><code>MPI_Sendrecv_replace</code> sends and receives in the same buffer, which MPI handles safely, so only one block-sized buffer is needed.</li>
 <li>After P − 1 shifts every block has visited every process. The last shift would only bring back my own block, so it is skipped.</li>
+</ul>
+</li>
 <li><strong>L63–L69</strong> The total energy: kinetic (each body has mass 1/N) plus potential, both summed over all processes in one <code>MPI_Allreduce</code> of two values.</li>
 <li><strong>L76–L83</strong> Block distribution, and initial positions uniform in the unit ball: radius ∛u (uniform in volume), cos θ uniform in [−1, 1], φ uniform in [0, 2π). Each body uses the four counters 4i … 4i + 3, so its position depends only on its global index i.</li>
-<li><strong>L86–L105</strong> Compute the forces both ways, time each, and compare:</li>
+<li><strong>L86–L105</strong> Compute the forces both ways, time each, and compare:<ul>
 <li>The largest difference is relative to the largest force.</li>
 <li>Both algorithms add the same terms in a different order (the ring starts with its own block), so they may differ in the last bits.</li>
 <li>The energy at the start is all potential (the bodies are at rest).</li>
+</ul>
+</li>
 <li><strong>L108–L113</strong> Start timing the simulation, and print the initial rms radius.</li>
-<li><strong>L114–L131</strong> Velocity Verlet:</li>
+<li><strong>L114–L131</strong> Velocity Verlet:<ul>
 <li><strong>L115–L118</strong>: half kick and drift.</li>
 <li><strong>L119</strong>: new forces with the ring algorithm.</li>
 <li><strong>L120–L122</strong>: second half kick.</li>
 <li><strong>L123–L130</strong>: the energy is computed every step, which is cheap compared with the forces. The rms radius is printed every 25 steps, and the relative energy change at the end.</li>
+</ul>
+</li>
 <li><strong>L132–L135</strong> The time of the slowest process, and the interaction rate, N² per step.</li>
 </ul>
 <p><strong>Output on the course runner</strong></p>
@@ -710,8 +716,8 @@ relative energy change 2.6e-06
 <li><strong>Physics.</strong> The cold sphere starts to collapse under its own gravity: the rms radius shrinks from 0.773 to 0.674 in 0.5 time units, and potential energy turns into kinetic energy. The total energy stays constant to 2.6·10⁻⁶, and the error grows as the system contracts and the bodies speed up. Halving the time step (Δt = 0.0025, 200 steps) reduces the change to 6.6·10⁻⁷, a factor of 3.9. That is the second-order behaviour of velocity Verlet, and a useful test: if the energy error does <em>not</em> fall like Δt², the forces are inconsistent with the potential (a bug).</li>
 <li><strong>Reproducibility.</strong> The energies and radii are identical with 1, 2 or 4 processes, and with Open MPI, to all printed digits. The initial conditions depend only on global indices.</li>
 <li><strong>Times on the course runner.</strong> One force evaluation took 17–20 ms on the runner, and 100 steps took 1.9 s: 56 million interactions per second. With 4 processes on 2 shared cores, the ring's 3 shifts per evaluation also cost a context switch each.</li>
-<li><strong>Measured on a dedicated machine.</strong> I ran Open MPI on 2 dedicated cores, three times each:</li>
-</ul>
+<li>
+<p><strong>Measured on a dedicated machine.</strong> I ran Open MPI on 2 dedicated cores, three times each:</p>
 <table>
 <thead>
 <tr>
@@ -733,16 +739,20 @@ relative energy change 2.6e-06
 </tr>
 </tbody>
 </table>
-<p>The force loop is compute-bound, about 20 flops per pair, so it scales almost perfectly once the machine is quiet. One evaluation is 1M interactions in a few ms, while the ring moves only a few KB per shift (6–12 KB).
-- <strong>Room for improvement.</strong> About 300 million interactions per second per core is far from the hardware limit. A structure-of-arrays layout with <code>#pragma omp simd</code> and single-precision reciprocal square roots, the standard tricks, reaches several billion per core. Newton's third law (challenge 1) halves the arithmetic again. On a GPU, the same N² algorithm runs at hundreds of billions of interactions per second.</p></div></details>
+<p>The force loop is compute-bound, about 20 flops per pair, so it scales almost perfectly once the machine is quiet. One evaluation is 1M interactions in a few ms, while the ring moves only a few KB per shift (6–12 KB).</p>
+</li>
+<li>
+<p><strong>Room for improvement.</strong> About 300 million interactions per second per core is far from the hardware limit. A structure-of-arrays layout with <code>#pragma omp simd</code> and single-precision reciprocal square roots, the standard tricks, reaches several billion per core. Newton's third law (challenge 1) halves the arithmetic again. On a GPU, the same N² algorithm runs at hundreds of billions of interactions per second.</p>
+</li>
+</ul></div></details>
   <div class="module-done"><button class="btn" id="mark-done" data-mod="29-particles-nbody-md">Mark module as completed ✓</button></div>
   <nav class="prevnext"><a class="prev" href="28-sort-graph-fft-mc.html">← 28. Sorting, Graphs, FFTs and Monte Carlo</a><a class="next" href="30-libraries-ecosystem.html">30. Libraries and the HPC Software Ecosystem →</a></nav>
 </article></main>
 </div>
 <div id="toast" class="toast" hidden></div>
-<script src="../assets/search-index.js?v=f2505c2936" defer></script>
-<script src="../assets/memviz.js?v=f2505c2936" defer></script>
-<script src="../assets/widgets.js?v=f2505c2936" defer></script>
-<script src="../assets/app.js?v=f2505c2936" defer></script>
+<script src="../assets/search-index.js?v=145d8365d9" defer></script>
+<script src="../assets/memviz.js?v=145d8365d9" defer></script>
+<script src="../assets/widgets.js?v=145d8365d9" defer></script>
+<script src="../assets/app.js?v=145d8365d9" defer></script>
 </body>
 </html>

@@ -7,8 +7,8 @@
 <meta name="description" content="Learn parallel programming with OpenMP and MPI, from your first parallel loop to hybrid codes that scale on supercomputers: shared and distributed memory, performance, parallel algorithms and real scientific applications">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23b4412f'/><text x='50' y='68' text-anchor='middle' fill='white' font-family='monospace' font-weight='bold' font-size='40'>HPC</text></svg>">
 <script>try{var t=localStorage.getItem('hpc-theme');if(t)document.documentElement.dataset.theme=t;else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark';}catch(e){}</script>
-<link rel="stylesheet" href="assets/style.css?v=f2505c2936">
-<link rel="stylesheet" href="assets/pygments.css?v=f2505c2936">
+<link rel="stylesheet" href="assets/style.css?v=145d8365d9">
+<link rel="stylesheet" href="assets/pygments.css?v=145d8365d9">
 
 </head>
 <body data-page="home" data-root="">
@@ -146,29 +146,37 @@
 <p><strong>The method that works</strong></p>
 <ol>
 <li><strong>Predict, then run.</strong> Before pressing ▶ Run, write down what you expect: the output, the deadlock, the speedup. Wrong predictions are where learning happens, and predictions about parallel performance are wrong more often than anything else.</li>
-<li><strong>Think in costs.</strong> For every parallel loop or message, estimate:
-   - the work per thread or process;
-   - the bytes it must move: from memory, between caches, or over the network (α + n/β);
-   - how often everyone must synchronise.</li>
+<li>
+<p><strong>Think in costs.</strong> For every parallel loop or message, estimate:</p>
+<ul>
+<li>the work per thread or process;</li>
+<li>the bytes it must move: from memory, between caches, or over the network (α + n/β);</li>
+<li>how often everyone must synchronise.</li>
+</ul>
+<p>Then compare with the measurement (Modules 2 and 24). That habit separates people who guess from people who know.</p>
+</li>
+<li>
+<p><strong>Break things on purpose.</strong> Remove a <code>private</code> clause, a barrier or a <code>MPI_Wait</code>. Swap the order of a send and a receive. Run with 3 processes instead of 4. See what happens, and what the deadlock detector and the correctness tools report.</p>
+</li>
+<li><strong>Use the widgets</strong> (loop schedules, false sharing, collectives step by step, domain decomposition, α–β message costs, Amdahl and Gustafson, the roofline) until you can predict what they'll show.</li>
+<li><strong>Solve every auto-graded exercise.</strong> Press ▶ Run tests until all pass, then read the line-by-line walkthrough even if you passed: each starter contains a classic bug, and the explanation says why it is a bug. MPI exercises run as real processes; test them in your head with other process counts too.</li>
+<li><strong>Quizzes are not optional.</strong> Retry until you are correct <em>and</em> can explain why each wrong option is wrong.</li>
+<li><strong>Build each module project yourself first.</strong> Open the solution only to compare. Then run it, change one thing, and measure again. The outputs in the solutions come from the playground's shared runner, alongside numbers measured on a dedicated machine. Trust the correctness of the runner's outputs, not its timings.</li>
+<li><strong>Work on a real machine too.</strong><ul>
+<li>Install a compiler with OpenMP (GCC or Clang) and an MPI library (Open MPI or MPICH) on your own computer.</li>
+<li>If you can, get an account on a cluster.</li>
+<li>Repeat the projects with more cores and more processes. The scaling plots in Modules 23–25 and 32 only become meaningful there.</li>
+</ul>
+</li>
+<li><strong>Spaced repetition.</strong> Once a week, do 20 questions in the <a href="arena.html">Practice Arena</a>, drawn from your review deck.</li>
 </ol>
-<p>Then compare with the measurement (Modules 2 and 24). That habit separates people who guess from people who know.
-3. <strong>Break things on purpose.</strong> Remove a <code>private</code> clause, a barrier or a <code>MPI_Wait</code>. Swap the order of a send and a receive. Run with 3 processes instead of 4. See what happens, and what the deadlock detector and the correctness tools report.
-4. <strong>Use the widgets</strong> (loop schedules, false sharing, collectives step by step, domain decomposition, α–β message costs, Amdahl and Gustafson, the roofline) until you can predict what they'll show.
-5. <strong>Solve every auto-graded exercise.</strong> Press ▶ Run tests until all pass, then read the line-by-line walkthrough even if you passed: each starter contains a classic bug, and the explanation says why it is a bug. MPI exercises run as real processes; test them in your head with other process counts too.
-6. <strong>Quizzes are not optional.</strong> Retry until you are correct <em>and</em> can explain why each wrong option is wrong.
-7. <strong>Build each module project yourself first.</strong> Open the solution only to compare. Then run it, change one thing, and measure again. The outputs in the solutions come from the playground's shared runner, alongside numbers measured on a dedicated machine. Trust the correctness of the runner's outputs, not its timings.
-8. <strong>Work on a real machine too.</strong>
-   - Install a compiler with OpenMP (GCC or Clang) and an MPI library (Open MPI or MPICH) on your own computer.
-   - If you can, get an account on a cluster.
-   - Repeat the projects with more cores and more processes. The scaling plots in Modules 23–25 and 32 only become meaningful there.
-9. <strong>Spaced repetition.</strong> Once a week, do 20 questions in the <a href="arena.html">Practice Arena</a>, drawn from your review deck.</p>
 <p><strong>Prerequisites:</strong> C at the level of functions, pointers, arrays, structs and dynamic memory. The companion <a href="https://gokaran-shukla.github.io/c-course/">C course</a> covers it. You also need enough mathematics to follow vectors, matrices and simple differential equations. Module 12 (GPU offload) is easier after the <a href="https://gokaran-shukla.github.io/cuda-course/">CUDA course</a>, though it doesn't require it. Parts IV–VI assume Parts II and III.</p></section>
 </main>
 </div>
 <div id="toast" class="toast" hidden></div>
-<script src="assets/search-index.js?v=f2505c2936" defer></script>
-<script src="assets/memviz.js?v=f2505c2936" defer></script>
-<script src="assets/widgets.js?v=f2505c2936" defer></script>
-<script src="assets/app.js?v=f2505c2936" defer></script>
+<script src="assets/search-index.js?v=145d8365d9" defer></script>
+<script src="assets/memviz.js?v=145d8365d9" defer></script>
+<script src="assets/widgets.js?v=145d8365d9" defer></script>
+<script src="assets/app.js?v=145d8365d9" defer></script>
 </body>
 </html>

@@ -7,8 +7,8 @@
 <meta name="description" content="Learn parallel programming with OpenMP and MPI, from your first parallel loop to hybrid codes that scale on supercomputers: shared and distributed memory, performance, parallel algorithms and real scientific applications">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23b4412f'/><text x='50' y='68' text-anchor='middle' fill='white' font-family='monospace' font-weight='bold' font-size='40'>HPC</text></svg>">
 <script>try{var t=localStorage.getItem('hpc-theme');if(t)document.documentElement.dataset.theme=t;else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark';}catch(e){}</script>
-<link rel="stylesheet" href="../assets/style.css?v=f2505c2936">
-<link rel="stylesheet" href="../assets/pygments.css?v=f2505c2936">
+<link rel="stylesheet" href="../assets/style.css?v=145d8365d9">
+<link rel="stylesheet" href="../assets/pygments.css?v=145d8365d9">
 
 </head>
 <body data-page="module" data-root="../">
@@ -85,9 +85,11 @@ srun --cpu-bind=cores ./heat3d input.toml</textarea></div>
 <ul>
 <li><strong><code>srun</code> versus <code>mpirun</code>.</strong> Inside a Slurm allocation, <code>srun</code> launches the MPI processes with the scheduler's knowledge of the allocation: binding, accounting and clean-up. Most sites recommend it. <code>mpirun</code> from Open MPI or MPICH also works when the MPI was built with Slurm support.</li>
 <li><strong>Layout.</strong> The number of ranks per node times the cores per rank should equal the cores per node. On NUMA nodes, use at least one rank per NUMA domain (or per socket), or one rank per GPU (Module 23).</li>
-<li><strong>Binding</strong> keeps processes and threads where you put them, which preserves cache and NUMA locality.</li>
+<li><strong>Binding</strong> keeps processes and threads where you put them, which preserves cache and NUMA locality.<ul>
 <li>Check it: print <code>sched_getcpu()</code> per rank and thread, or use <code>srun --cpu-bind=verbose</code>, <code>OMP_DISPLAY_AFFINITY=true</code>, or tools like <code>xthi</code>.</li>
 <li>An unbound or wrongly bound hybrid job can easily be 2–10 times slower, as Module 23 showed with oversubscription.</li>
+</ul>
+</li>
 <li><strong>GPU jobs.</strong> Request them with <code>--gpus-per-node</code> or <code>--gpus-per-task</code>, and give each rank its own GPU (<code>CUDA_VISIBLE_DEVICES</code> or the site's wrapper).</li>
 <li><strong>Time limits and backfill.</strong> The scheduler fills gaps in the schedule with jobs whose time limit fits into them. An honest, tight limit often starts sooner than a generous one. Use <code>sacct -j &lt;id&gt; --format=JobID,Elapsed,MaxRSS,State</code> to see what past jobs actually needed.</li>
 <li><strong>Job arrays</strong> (<code>--array=0-99</code>, with <code>$SLURM_ARRAY_TASK_ID</code> choosing the input) run parameter sweeps as one submission. <strong>Dependencies</strong> (<code>--dependency=afterok:&lt;id&gt;</code>) chain jobs: preprocessing → simulation → analysis, or a restart chain for runs longer than the time limit.</li>
@@ -355,12 +357,14 @@ int is_close(double a, double b, double rtol, double atol) {
 <p>Measure energy rather than guessing: RAPL counters (<code>perf stat -e power/energy-pkg/</code>), LIKWID's energy groups, <code>nvidia-smi</code> or DCGM for GPUs, or Slurm's <code>sacct --format=ConsumedEnergy</code> where it is configured. Report <strong>energy to solution</strong> next to time to solution.</p>
 <p>Efficiency also determines how much science fits into an allocation. Running at 50 % parallel efficiency doubles the core-hours used per result. The right node count is usually not the one that gives the shortest time: it is the one beyond which efficiency drops sharply (Module 24).</p>
 <p><strong>Allocation proposals</strong> ask for evidence: strong- and weak-scaling plots on the target machine, a justification of the job sizes and their number, I/O volumes, and a plan for checkpointing and data management.</p>
-<p><strong>Reporting performance honestly</strong> (following Hoefler and Belli's "Scientific benchmarking of parallel computing systems"):
-- state the hardware, software versions, flags and configuration;
-- report variability (repetitions, medians, confidence intervals), not single best runs;
-- use a meaningful baseline, such as the best serial implementation rather than the parallel code on one process;
-- show absolute numbers along with speedups;
-- don't hide the configurations where things go badly.</p>
+<p><strong>Reporting performance honestly</strong> (following Hoefler and Belli's "Scientific benchmarking of parallel computing systems"):</p>
+<ul>
+<li>state the hardware, software versions, flags and configuration;</li>
+<li>report variability (repetitions, medians, confidence intervals), not single best runs;</li>
+<li>use a meaningful baseline, such as the best serial implementation rather than the parallel code on one process;</li>
+<li>show absolute numbers along with speedups;</li>
+<li>don't hide the configurations where things go badly.</li>
+</ul>
 <h2 id="review-quiz"><a class="anchor" href="#review-quiz">#</a>Review quiz</h2>
 <div class="quiz" data-qid="31-hpc-in-practice-q1" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>In a Slurm job with <code>--ntasks-per-node=8</code> and <code>--cpus-per-task=16</code>, what should OMP_NUM_THREADS be, and how many cores per node are used?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="31-hpc-in-practice-q1"><span class="opt-text">8; 16</span></label><label class="opt" data-correct="1"><input type="radio" name="31-hpc-in-practice-q1"><span class="opt-text">16; 128</span></label><label class="opt" data-correct="0"><input type="radio" name="31-hpc-in-practice-q1"><span class="opt-text">128; 128</span></label><label class="opt" data-correct="0"><input type="radio" name="31-hpc-in-practice-q1"><span class="opt-text">1; 8</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Each of the 8 ranks gets 16 cores for its 16 threads.</p></div></div>
 <div class="quiz" data-qid="31-hpc-in-practice-q2" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Why can a job with an accurate, short time limit start earlier than one asking for the maximum?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="31-hpc-in-practice-q2"><span class="opt-text">The scheduler backfills gaps in the schedule with jobs that fit into them</span></label><label class="opt" data-correct="1"><input type="checkbox" name="31-hpc-in-practice-q2"><span class="opt-text">Shorter jobs fit into more gaps</span></label><label class="opt" data-correct="0"><input type="checkbox" name="31-hpc-in-practice-q2"><span class="opt-text">Short jobs get a higher priority by definition</span></label><label class="opt" data-correct="0"><input type="checkbox" name="31-hpc-in-practice-q2"><span class="opt-text">Long jobs are always rejected</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Backfilling is why accurate limits pay off; check past jobs with sacct.</p></div></div>
@@ -378,29 +382,35 @@ int is_close(double a, double b, double rtol, double atol) {
 <ol>
 <li><strong>How often will it fail?</strong> A job uses 5000 nodes for 48 hours. Each node's MTBF is 20 years. What is the job's expected MTBF, the probability that it runs to completion without a failure, and the optimal checkpoint interval if a checkpoint takes 3 minutes?</li>
 </ol>
-<details class="answer"><summary>Answer</summary><div class="answer-body"><p>Assuming independent, exponentially distributed failures:
-- <strong>Job MTBF.</strong> The node MTBF is 20 × 8766 h = 175 320 h, so the job's MTBF is M = 175 320 / 5000 = 35 h.
-- <strong>Probability of no failure in 48 h.</strong> exp(−48/35) = exp(−1.37) ≈ 0.25. Without checkpoints, the job has only a 25 % chance of finishing.
-- <strong>Young's interval.</strong> τ = √(2 · 0.05 h · 35 h) = √3.5 ≈ 1.87 h, so about 26 checkpoints over the run, costing 1.3 h.
-- <strong>Expected loss.</strong> About 48/35 ≈ 1.4 failures, each losing on average τ/2 ≈ 0.9 h plus the restart time.</p>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><p>Assuming independent, exponentially distributed failures:</p>
+<ul>
+<li><strong>Job MTBF.</strong> The node MTBF is 20 × 8766 h = 175 320 h, so the job's MTBF is M = 175 320 / 5000 = 35 h.</li>
+<li><strong>Probability of no failure in 48 h.</strong> exp(−48/35) = exp(−1.37) ≈ 0.25. Without checkpoints, the job has only a 25 % chance of finishing.</li>
+<li><strong>Young's interval.</strong> τ = √(2 · 0.05 h · 35 h) = √3.5 ≈ 1.87 h, so about 26 checkpoints over the run, costing 1.3 h.</li>
+<li><strong>Expected loss.</strong> About 48/35 ≈ 1.4 failures, each losing on average τ/2 ≈ 0.9 h plus the restart time.</li>
+</ul>
 <p>Total expected overhead: about 2.6 h plus restarts, or 5–6 %, instead of a 75 % chance of losing up to 48 hours.</p></div></details>
 <ol start="2">
 <li><strong>Different answers on Tuesday.</strong> A colleague's CFD code gives a drag coefficient of 0.31274 on 64 processes and 0.31281 on 128. Is this a bug? How would you find out?</li>
 </ol>
 <details class="answer"><summary>Answer</summary><div class="answer-body"><p>Not necessarily. The relative difference is 2·10⁻⁴. Changing P changes the summation order in every reduction, and in some solvers also the preconditioner: block Jacobi or additive Schwarz preconditioners depend on the decomposition (Module 26). With an iterative solver converged to a tolerance of 10⁻⁴, differences of that size are expected. For turbulent (chaotic) flows, instantaneous values diverge completely between runs, and only time-averaged quantities with error bars are comparable.</p>
-<p>To decide:
-1. Tighten the solver tolerance. The difference should shrink with it if it comes from the solver, and stay at rounding level if it comes from summation order.
-2. Run the same P twice. With deterministic settings the results should be bitwise identical; if they aren't, there's nondeterminism, such as atomics or dynamic schedules.
-3. Check conservation and the convergence history.
-4. Test a third P. A bug at process boundaries usually produces differences that don't shrink with the tolerance, and often grow with P.</p></div></details>
+<p>To decide:</p>
+<ol>
+<li>Tighten the solver tolerance. The difference should shrink with it if it comes from the solver, and stay at rounding level if it comes from summation order.</li>
+<li>Run the same P twice. With deterministic settings the results should be bitwise identical; if they aren't, there's nondeterminism, such as atomics or dynamic schedules.</li>
+<li>Check conservation and the convergence history.</li>
+<li>Test a third P. A bug at process boundaries usually produces differences that don't shrink with the tolerance, and often grow with P.</li>
+</ol></div></details>
 <ol start="3">
 <li><strong>Fast math.</strong> Turning on <code>-ffast-math</code> makes a code 15 % faster, and the results change in the 6th digit. Should you use it?</li>
 </ol>
-<details class="answer"><summary>Answer</summary><div class="answer-body"><p>It depends on what changed, and why:
-- <code>-ffast-math</code> allows reassociation (it can break Kahan summation and change reduction orders), assumes no NaNs or infinities (so <code>isnan</code> checks may be optimised away), flushes denormals to zero, and may use less accurate math functions.
-- Find the part of the speedup you need. Often it is vectorised reductions, which <code>-fassociative-math</code> or <code>#pragma omp simd reduction</code> enable alone. The other parts of fast-math can stay off.
-- Then validate: run the regression suite with tolerances derived from the physics. Check conserved quantities and whether the 6th-digit change exceeds the model's real uncertainty. For a weather model, it doesn't. For a code that subtracts large, nearly equal numbers, it may signal real trouble.
-- Never apply it to code that relies on exact IEEE behaviour: compensated summation, interval arithmetic, NaN-based error handling.</p>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><p>It depends on what changed, and why:</p>
+<ul>
+<li><code>-ffast-math</code> allows reassociation (it can break Kahan summation and change reduction orders), assumes no NaNs or infinities (so <code>isnan</code> checks may be optimised away), flushes denormals to zero, and may use less accurate math functions.</li>
+<li>Find the part of the speedup you need. Often it is vectorised reductions, which <code>-fassociative-math</code> or <code>#pragma omp simd reduction</code> enable alone. The other parts of fast-math can stay off.</li>
+<li>Then validate: run the regression suite with tolerances derived from the physics. Check conserved quantities and whether the 6th-digit change exceeds the model's real uncertainty. For a weather model, it doesn't. For a code that subtracts large, nearly equal numbers, it may signal real trouble.</li>
+<li>Never apply it to code that relies on exact IEEE behaviour: compensated summation, interval arithmetic, NaN-based error handling.</li>
+</ul>
 <p>A common compromise is to compile the hot kernels with selected fast-math flags, and everything else without.</p></div></details>
 <h2 id="plan-your-project-reproducible-summation"><a class="anchor" href="#plan-your-project-reproducible-summation">#</a>Plan your project: reproducible summation</h2>
 <p>Sum 10⁶ values with random signs and magnitudes spread over 16 orders of magnitude (10⁻⁸ to 10⁸), distributed in blocks over 1, 2 and 4 processes (subcommunicators of the first k ranks, made with <code>MPI_Comm_split</code>). Compare two methods:</p>
@@ -412,24 +422,30 @@ int is_close(double a, double b, double rtol, double atol) {
 <p><strong>Design decisions</strong></p>
 <ul>
 <li>Generate value i from i alone, with a counter-based generator (Module 28), so the data are identical for every process count.</li>
-<li>Fixed point with 2⁻⁶⁰ units:</li>
+<li>Fixed point with 2⁻⁶⁰ units:<ul>
 <li>the largest values (about 10⁸ ≈ 2²⁷) become about 2⁸⁷, and the sum of 10⁶ of them stays below 2¹⁰⁷, far from overflowing a signed 128-bit integer;</li>
 <li>the smallest (about 10⁻⁸) keep about 33 significant bits;</li>
 <li><code>ldexp(x, 60)</code> scales by a power of two exactly, and the conversion to an integer truncates deterministically.</li>
+</ul>
+</li>
 <li>The 128-bit type isn't an MPI type. Describe it as two <code>MPI_INT64_T</code> (<code>MPI_Type_contiguous</code>), and create a commutative operation that adds the values as <code>__int128</code> (<code>MPI_Op_create</code>). The operation is exact, so the reduction's order and tree don't matter.</li>
 <li>The plain sums are deterministic for a given process count and MPI implementation, but may differ between implementations, because their reduction trees differ.</li>
 </ul>
-<p><strong>Milestones</strong>
-1. Data generation and the plain sum on 1 process, forwards and backwards.
-2. The plain sum on 1, 2 and 4 processes with sub-communicators.
-3. The fixed-point conversion and the local exact sum.
-4. The user-defined type and operation, and the exact reduction.
-5. Verify that the exact sums are bitwise identical in every configuration, and with both MPI implementations if available.</p>
-<p><strong>Extensions</strong>
-- Add Kahan summation (this module's exercise) as a third method, and show that it is much closer to the exact sum but still P-dependent.
-- Implement a superaccumulator that covers the whole double range with several 64-bit bins.
-- Measure the cost of exact summation against the plain sum.
-- Use the exact reduction for the dot products of a CG solver (Module 26), and check that the iteration counts become independent of P.</p>
+<p><strong>Milestones</strong></p>
+<ol>
+<li>Data generation and the plain sum on 1 process, forwards and backwards.</li>
+<li>The plain sum on 1, 2 and 4 processes with sub-communicators.</li>
+<li>The fixed-point conversion and the local exact sum.</li>
+<li>The user-defined type and operation, and the exact reduction.</li>
+<li>Verify that the exact sums are bitwise identical in every configuration, and with both MPI implementations if available.</li>
+</ol>
+<p><strong>Extensions</strong></p>
+<ul>
+<li>Add Kahan summation (this module's exercise) as a third method, and show that it is much closer to the exact sum but still P-dependent.</li>
+<li>Implement a superaccumulator that covers the whole double range with several 64-bit bins.</li>
+<li>Measure the cost of exact summation against the plain sum.</li>
+<li>Use the exact reduction for the dot products of a CG solver (Module 26), and check that the iteration counts become independent of P.</li>
+</ul>
 <details class="answer"><summary>Full solution with line-by-line explanation</summary><div class="answer-body"><div class="code runnable" data-lang="c" data-mode="perf"><div class="code-head"><span class="code-label">C · MPI · 4 processes</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="c1">// mpirun -np 4</span>
 </span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
 </span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdlib.h&gt;</span>
@@ -587,9 +603,11 @@ int main(int argc, char **argv) {
 <li><strong>L25–L29</strong> The user-defined reduction. MPI calls it with an input vector and an in-out vector of <code>*len</code> elements, and it must combine them elementwise into <code>inout</code>. Here each element is a 128-bit integer, and the operation is exact integer addition.</li>
 <li><strong>L36–L40</strong> The MPI side of the 128-bit type: a contiguous type of two 64-bit integers, which has the right size and alignment for the <code>__int128</code> buffers. The operation is created as commutative (the second argument is 1), which allows MPI to use any reduction order. That freedom is harmless, because the operation is exact.</li>
 <li><strong>L46–L48</strong> For k = 1, 2, 4, …, the first k processes form a sub-communicator. The others get <code>MPI_COMM_NULL</code> (from <code>MPI_UNDEFINED</code>) and skip this round.</li>
-<li><strong>L50–L57</strong> Each member of the sub-communicator sums its block of the global index range in two ways:</li>
+<li><strong>L50–L57</strong> Each member of the sub-communicator sums its block of the global index range in two ways:<ul>
 <li><strong>L55</strong>: the plain sum. Each addition rounds, so the result depends on the order and grouping.</li>
 <li><strong>L56</strong>: the fixed-point sum. <code>ldexp(x, 60)</code> multiplies by 2⁶⁰ exactly, being only a change of exponent. The cast to <code>__int128</code> truncates towards zero, the same way every time for a given x. Integer addition is exact: the magnitudes stay far below 2¹²⁷.</li>
+</ul>
+</li>
 <li><strong>L58–L59</strong> The two reductions over the sub-communicator: the built-in <code>MPI_SUM</code> for the doubles, and the custom type and operation for the integers.</li>
 <li><strong>L60</strong> The only rounding of the exact method: one conversion of the 128-bit total to double, which rounds to nearest, and an exact rescaling by 2⁻⁶⁰.</li>
 <li><strong>L61–L62</strong> Report both sums with 17 significant digits, which is enough to distinguish any two doubles, and their difference. Then free the sub-communicator.</li>
@@ -625,9 +643,9 @@ processes  plain double sum         exact fixed-point sum    plain - exact
 </article></main>
 </div>
 <div id="toast" class="toast" hidden></div>
-<script src="../assets/search-index.js?v=f2505c2936" defer></script>
-<script src="../assets/memviz.js?v=f2505c2936" defer></script>
-<script src="../assets/widgets.js?v=f2505c2936" defer></script>
-<script src="../assets/app.js?v=f2505c2936" defer></script>
+<script src="../assets/search-index.js?v=145d8365d9" defer></script>
+<script src="../assets/memviz.js?v=145d8365d9" defer></script>
+<script src="../assets/widgets.js?v=145d8365d9" defer></script>
+<script src="../assets/app.js?v=145d8365d9" defer></script>
 </body>
 </html>

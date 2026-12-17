@@ -557,10 +557,10 @@ int main(int argc, char **argv) {
 - **L59–L71** The global sortedness check. Locally, every adjacent pair must be in order. Across processes, a running maximum is passed down the line of ranks: each process checks its first key against the largest key to its left, and forwards its own last key, or the received value if its part is empty. This is a sequential chain of P messages: fine for a check, but it shows why `MPI_Scan` exists (a scan with `MPI_MAX` would compute the same in O(log P) steps).
 - **L78** This process generates global keys `lo` to `hi − 1`: the block distribution of Module 14.
 - **L81–L104** The four experiments:
-  - **L85–L88**: generate the keys and add them to the fingerprints. Unsigned overflow makes these sums mod 2⁶⁴, which doesn't depend on the order of the additions.
-  - **L90–L94**: time the sort; the slowest process's time is reported.
-  - **L95–L98**: recompute the fingerprints after the sort and check sortedness.
-  - **L99–L102**: report.
+    - **L85–L88**: generate the keys and add them to the fingerprints. Unsigned overflow makes these sums mod 2⁶⁴, which doesn't depend on the order of the additions.
+    - **L90–L94**: time the sort; the slowest process's time is reported.
+    - **L95–L98**: recompute the fingerprints after the sort and check sortedness.
+    - **L99–L102**: report.
 
 **Output on the course runner**
 
