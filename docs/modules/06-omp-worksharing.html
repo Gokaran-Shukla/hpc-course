@@ -7,8 +7,8 @@
 <meta name="description" content="Learn parallel programming with OpenMP and MPI, from your first parallel loop to hybrid codes that scale on supercomputers: shared and distributed memory, performance, parallel algorithms and real scientific applications">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23b4412f'/><text x='50' y='68' text-anchor='middle' fill='white' font-family='monospace' font-weight='bold' font-size='40'>HPC</text></svg>">
 <script>try{var t=localStorage.getItem('hpc-theme');if(t)document.documentElement.dataset.theme=t;else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark';}catch(e){}</script>
-<link rel="stylesheet" href="../assets/style.css?v=3fb31d5c7c">
-<link rel="stylesheet" href="../assets/pygments.css?v=3fb31d5c7c">
+<link rel="stylesheet" href="../assets/style.css?v=c36235b071">
+<link rel="stylesheet" href="../assets/pygments.css?v=c36235b071">
 
 </head>
 <body data-page="module" data-root="../">
@@ -32,7 +32,7 @@
   <main class="content" id="main">
 <article class="module" data-module="06-omp-worksharing">
   <div class="module-hero">
-    <div class="kicker">Module 06 <span class="pill focus">★★★ Core</span><span class="pill">⏱ 12 h</span><span class="pill">13 quizzes</span><span class="pill">3 exercises</span></div>
+    <div class="kicker">Module 06 <span class="pill focus">★★★ Core</span><span class="pill">⏱ 12 h</span><span class="pill">13 quizzes</span><span class="pill">4 exercises</span></div>
     <h1>OpenMP II: Work-Sharing Constructs and Loop Scheduling</h1>
     <p class="lede">How OpenMP divides work among the threads of a team. The loop construct (omp for, parallel for) and the canonical loop form; implicit barriers and nowait; every schedule (static with and without chunk, dynamic, guided, auto, runtime, the monotonic modifiers) with their costs and when to use each; collapse for nested loops; the ordered clause and doacross loops; sections, single (with copyprivate) and masked; the loop construct of OpenMP 5; several loops in one parallel region; load imbalance and chunk-size trade-offs. Project - a Mandelbrot renderer that measures the load balance of six schedules.</p>
     <div class="mod-score" data-mod="06-omp-worksharing"></div>
@@ -227,6 +227,52 @@ int main(void) {
 <li><strong>L4</strong> The first <code>r(q + 1)</code> iterations lie in the larger blocks: divide by the block size.</li>
 <li><strong>L5</strong> Past them, count blocks of size q, offset by the <code>r</code> threads already used. The starter's <code>i / (n / T)</code> ignores the remainder: with n = 10 and T = 4 it maps iteration 9 to thread 4, which doesn't exist. And when n &lt; T (the last test, n = 5 with 4 threads gives q = 1, r = 1), it must still work: iterations 0–1 go to thread 0 and 2, 3, 4 to threads 1, 2, 3.</li>
 </ul></div></details></div>
+<div class="exercise" data-eid="06-omp-worksharing-ex2"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">A triangular loop</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p><code>coprime_pairs(n)</code> counts the pairs 1 ≤ i &lt; j ≤ n with gcd(i, j) = 1. The inner loop length grows with <code>i</code>, so the work is triangular. The starter's clauses lose the count and balance the work badly. Give the loop a correct reduction and a cyclic schedule.</p></div><textarea class="ex-starter" hidden>static int gcd(int a, int b) { while (b) { int t = a % b; a = b; b = t; } return a; }
+long coprime_pairs(int n) {
+    long count = 0;
+    #pragma omp parallel for private(count) schedule(static) num_threads(4)
+    for (int j = 2; j &lt;= n; j++)
+        for (int i = 1; i &lt; j; i++)
+            if (gcd(i, j) == 1) count++;
+    return count;
+}</textarea><textarea class="ex-tests" hidden>int main(void) {
+    CHECK_INT(coprime_pairs(10), 31);
+    CHECK_INT(coprime_pairs(1000), 304191);
+    CHECK_INT(coprime_pairs(1), 0);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with gcc and run on Compiler Explorer (MPI tests run as several processes) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 3 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(coprime_pairs(10), 31);</code></li><li><code>CHECK_INT(coprime_pairs(1000), 304191);</code></li><li><code>CHECK_INT(coprime_pairs(1), 0);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">coprime_pairs</span><span class="p">(</span><span class="mi">10</span><span class="p">),</span><span class="w"> </span><span class="mi">31</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">coprime_pairs</span><span class="p">(</span><span class="mi">1000</span><span class="p">),</span><span class="w"> </span><span class="mi">304191</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">coprime_pairs</span><span class="p">(</span><span class="mi">1</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>int main(void) {
+    CHECK_INT(coprime_pairs(10), 31);
+    CHECK_INT(coprime_pairs(1000), 304191);
+    CHECK_INT(coprime_pairs(1), 0);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · OpenMP · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="nf">gcd</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">b</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="n">b</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">t</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="n">b</span><span class="p">;</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">b</span><span class="p">;</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">t</span><span class="p">;</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">a</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+</span><span class="ln"><span class="kt">long</span><span class="w"> </span><span class="nf">coprime_pairs</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">n</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="n">count</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="cp">#pragma omp parallel for reduction(+:count) schedule(static, 1) num_threads(4)</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">j</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">2</span><span class="p">;</span><span class="w"> </span><span class="n">j</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="n">j</span><span class="o">++</span><span class="p">)</span><span class="w">            </span><span class="cm">/* iteration j does j-1 gcd computations */</span>
+</span><span class="ln"><span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">j</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span>
+</span><span class="ln"><span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">gcd</span><span class="p">(</span><span class="n">i</span><span class="p">,</span><span class="w"> </span><span class="n">j</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="n">count</span><span class="o">++</span><span class="p">;</span><span class="w">    </span><span class="cm">/* each thread counts in its own private copy */</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">count</span><span class="p">;</span><span class="w">                           </span><span class="cm">/* the copies were added into count at the end */</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>static int gcd(int a, int b) { while (b) { int t = a % b; a = b; b = t; } return a; }
+long coprime_pairs(int n) {
+    long count = 0;
+    #pragma omp parallel for reduction(+:count) schedule(static, 1) num_threads(4)
+    for (int j = 2; j &lt;= n; j++)            /* iteration j does j-1 gcd computations */
+        for (int i = 1; i &lt; j; i++)
+            if (gcd(i, j) == 1) count++;    /* each thread counts in its own private copy */
+    return count;                           /* the copies were added into count at the end */
+}</textarea></div><ul>
+<li><strong>L4</strong> <code>reduction(+:count)</code> gives every thread a private <code>count</code> starting at 0 and adds all of them into the original when the loop ends (Module 7 covers reductions in depth). With <code>private(count)</code> the per-thread counts were thrown away and the function returned 0; with a plain shared <code>count</code>, the increments would race.</li>
+<li><strong>L4</strong> <code>schedule(static, 1)</code> deals the values of <code>j</code> round-robin, so every thread gets short and long inner loops alike. With plain <code>static</code>, the last thread would get the largest <code>j</code> values and almost half of the work (section 6.2).</li>
+<li><strong>L5–L7</strong> The loop body is unchanged: for each <code>j</code>, count the <code>i &lt; j</code> coprime with it. The counts are integers, so the result is exact whatever the order of combination.</li>
+</ul></div></details></div>
 <h2 id="6-3-several-loops-in-one-region-and-nowait"><a class="anchor" href="#6-3-several-loops-in-one-region-and-nowait">#</a>6.3 Several loops in one region, and nowait</h2>
 <p>Opening one parallel region and putting several work-sharing loops inside it creates the team once:</p>
 <div class="code runnable" data-lang="c" data-mode=""><div class="code-head"><span class="code-label">C · OpenMP</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
@@ -317,7 +363,7 @@ int main(void) {
     return 0;
 }</textarea></div>
 <p>The loops must be <strong>perfectly nested</strong> (no code between the loop headers) and, before OpenMP 5.0, <strong>rectangular</strong> (inner bounds independent of the outer variable); 5.0 allows inner bounds that are linear in outer variables (triangular loops). The fused loop variable is computed from the combined index, which costs a few integer operations per iteration; for very cheap bodies that can matter.</p>
-<div class="exercise" data-eid="06-omp-worksharing-ex2"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Not enough outer iterations</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p><code>fill(m)</code> initialises a 3 × 1000 array with 8 threads and records which threads worked. Because the outer loop has only 3 iterations, only 3 of the 8 threads get work. Make all 8 threads share the work, without changing the loop bodies.</p></div><textarea class="ex-starter" hidden>#include &lt;omp.h&gt;
+<div class="exercise" data-eid="06-omp-worksharing-ex3"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Not enough outer iterations</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p><code>fill(m)</code> initialises a 3 × 1000 array with 8 threads and records which threads worked. Because the outer loop has only 3 iterations, only 3 of the 8 threads get work. Make all 8 threads share the work, without changing the loop bodies.</p></div><textarea class="ex-starter" hidden>#include &lt;omp.h&gt;
 int fill(double m[3][1000]) {
     int used[8] = {0};
     #pragma omp parallel for num_threads(8)
@@ -505,7 +551,7 @@ int main(void) {
 </tbody>
 </table>
 <div class="quiz" data-qid="06-omp-worksharing-q5" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which statements about <code>single</code> and <code>masked</code> are true?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="06-omp-worksharing-q5"><span class="opt-text"><code>single</code> has an implicit barrier at its end; <code>masked</code> has none</span></label><label class="opt" data-correct="1"><input type="checkbox" name="06-omp-worksharing-q5"><span class="opt-text">With <code>masked</code>, other threads may run ahead and read data the primary thread hasn't written yet</span></label><label class="opt" data-correct="0"><input type="checkbox" name="06-omp-worksharing-q5"><span class="opt-text"><code>single</code> is always executed by thread 0</span></label><label class="opt" data-correct="1"><input type="checkbox" name="06-omp-worksharing-q5"><span class="opt-text"><code>copyprivate</code> can only be used with <code>single</code></span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p><code>single</code> is executed by whichever thread arrives first, not necessarily thread 0.</p></div></div>
-<div class="exercise" data-eid="06-omp-worksharing-ex3"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Broadcast with copyprivate</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Inside a parallel region of 4 threads, one thread must "read" a configuration value (here simply <code>value</code>), and then every thread must have it in its private variable <code>cfg</code>. The starter lets only one thread set its own <code>cfg</code>. Fix it so every thread's <code>cfg</code> holds the value.</p></div><textarea class="ex-starter" hidden>#include &lt;omp.h&gt;
+<div class="exercise" data-eid="06-omp-worksharing-ex4"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Broadcast with copyprivate</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Inside a parallel region of 4 threads, one thread must "read" a configuration value (here simply <code>value</code>), and then every thread must have it in its private variable <code>cfg</code>. The starter lets only one thread set its own <code>cfg</code>. Fix it so every thread's <code>cfg</code> holds the value.</p></div><textarea class="ex-starter" hidden>#include &lt;omp.h&gt;
 void spread(int value, int out[4]) {
     #pragma omp parallel num_threads(4)
     {
@@ -832,9 +878,9 @@ guided          0.052     18.3   18.0                                   1%</text
 </article></main>
 </div>
 <div id="toast" class="toast" hidden></div>
-<script src="../assets/search-index.js?v=3fb31d5c7c" defer></script>
-<script src="../assets/memviz.js?v=3fb31d5c7c" defer></script>
-<script src="../assets/widgets.js?v=3fb31d5c7c" defer></script>
-<script src="../assets/app.js?v=3fb31d5c7c" defer></script>
+<script src="../assets/search-index.js?v=c36235b071" defer></script>
+<script src="../assets/memviz.js?v=c36235b071" defer></script>
+<script src="../assets/widgets.js?v=c36235b071" defer></script>
+<script src="../assets/app.js?v=c36235b071" defer></script>
 </body>
 </html>

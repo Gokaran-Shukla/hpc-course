@@ -139,6 +139,43 @@ int main(void) {
 - **L5** Past them, count blocks of size q, offset by the `r` threads already used. The starter's `i / (n / T)` ignores the remainder: with n = 10 and T = 4 it maps iteration 9 to thread 4, which doesn't exist. And when n < T (the last test, n = 5 with 4 threads gives q = 1, r = 1), it must still work: iterations 0–1 go to thread 0 and 2, 3, 4 to threads 1, 2, 3.
 :::
 
+:::exercise A triangular loop
+`coprime_pairs(n)` counts the pairs 1 ≤ i < j ≤ n with gcd(i, j) = 1. The inner loop length grows with `i`, so the work is triangular. The starter's clauses lose the count and balance the work badly. Give the loop a correct reduction and a cyclic schedule.
+```c starter
+static int gcd(int a, int b) { while (b) { int t = a % b; a = b; b = t; } return a; }
+long coprime_pairs(int n) {
+    long count = 0;
+    #pragma omp parallel for private(count) schedule(static) num_threads(4)
+    for (int j = 2; j <= n; j++)
+        for (int i = 1; i < j; i++)
+            if (gcd(i, j) == 1) count++;
+    return count;
+}
+```
+```c solution
+static int gcd(int a, int b) { while (b) { int t = a % b; a = b; b = t; } return a; }
+long coprime_pairs(int n) {
+    long count = 0;
+    #pragma omp parallel for reduction(+:count) schedule(static, 1) num_threads(4)
+    for (int j = 2; j <= n; j++)            /* iteration j does j-1 gcd computations */
+        for (int i = 1; i < j; i++)
+            if (gcd(i, j) == 1) count++;    /* each thread counts in its own private copy */
+    return count;                           /* the copies were added into count at the end */
+}
+```
+```c tests
+int main(void) {
+    CHECK_INT(coprime_pairs(10), 31);
+    CHECK_INT(coprime_pairs(1000), 304191);
+    CHECK_INT(coprime_pairs(1), 0);
+    return CM_DONE();
+}
+```
+- **L4** `reduction(+:count)` gives every thread a private `count` starting at 0 and adds all of them into the original when the loop ends (Module 7 covers reductions in depth). With `private(count)` the per-thread counts were thrown away and the function returned 0; with a plain shared `count`, the increments would race.
+- **L4** `schedule(static, 1)` deals the values of `j` round-robin, so every thread gets short and long inner loops alike. With plain `static`, the last thread would get the largest `j` values and almost half of the work (section 6.2).
+- **L5–L7** The loop body is unchanged: for each `j`, count the `i < j` coprime with it. The counts are integers, so the result is exact whatever the order of combination.
+:::
+
 ## 6.3 Several loops in one region, and nowait
 
 Opening one parallel region and putting several work-sharing loops inside it creates the team once:
