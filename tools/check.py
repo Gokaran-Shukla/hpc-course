@@ -33,7 +33,7 @@ USE_OMPI = "--no-ompi" not in sys.argv
 ENV = dict(os.environ, OMP_NUM_THREADS=os.environ.get("OMP_NUM_THREADS", "2"), OMPI_MCA_rmaps_base_oversubscribe="1")
 SAFE = re.compile(r"^(-O[0-3s]|-Ofast|-march=native|-mavx2|-mavx512f|-mfma|-ffast-math|-fno-tree-vectorize|"
                   r"-fopt-info-vec(-missed|-all)?|-fsanitize=(thread|address|undefined)|-g|-D[A-Za-z_]\w*(=[\w.]+)?|-lm|"
-                  r"-funroll-loops|-fno-openmp|-Wextra)$")
+                  r"-funroll-loops|-fno-openmp|-Wextra|-lmvec)$")
 
 
 def is_mpi(src: str) -> bool:

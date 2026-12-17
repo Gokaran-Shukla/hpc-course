@@ -7,8 +7,8 @@
 <meta name="description" content="Learn parallel programming with OpenMP and MPI, from your first parallel loop to hybrid codes that scale on supercomputers: shared and distributed memory, performance, parallel algorithms and real scientific applications">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23b4412f'/><text x='50' y='68' text-anchor='middle' fill='white' font-family='monospace' font-weight='bold' font-size='40'>HPC</text></svg>">
 <script>try{var t=localStorage.getItem('hpc-theme');if(t)document.documentElement.dataset.theme=t;else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark';}catch(e){}</script>
-<link rel="stylesheet" href="../assets/style.css?v=55d1442db8">
-<link rel="stylesheet" href="../assets/pygments.css?v=55d1442db8">
+<link rel="stylesheet" href="../assets/style.css?v=6ca7c4ca19">
+<link rel="stylesheet" href="../assets/pygments.css?v=6ca7c4ca19">
 
 </head>
 <body data-page="module" data-root="../">
@@ -521,7 +521,7 @@ double total_mass(const double *m, int n) {
 </ol>
 <p><strong>Design decisions</strong></p>
 <ul>
-<li>Compile the whole file with <code>-O3 -march=native -ffast-math</code> (the first line <code>// gcc-flags: …</code> does this on the course's runner) and produce the scalar versions with the function attribute <code>optimize("no-tree-vectorize")</code>, so both versions are compiled by the same compiler with the same flags except vectorisation.</li>
+<li>Compile the whole file with <code>-O3 -march=native -ffast-math -lmvec</code> (the first line <code>// gcc-flags: …</code> does this on the course's runner) and produce the scalar versions with the function attribute <code>optimize("no-tree-vectorize")</code>, so both versions are compiled by the same compiler with the same flags except vectorisation.</li>
 <li>Mark all kernels <code>noinline</code>, so the compiler can't merge them into the timing loop.</li>
 <li>Make the arrays global (not <code>static</code>), or the compiler may notice that some results are never read and delete the work.</li>
 <li>Repeat each kernel 20 000 times, take the best of 3, and report nanoseconds per element.</li>
@@ -529,7 +529,7 @@ double total_mass(const double *m, int n) {
 </ul>
 <p><strong>Milestones</strong>: (1) kernels and timing harness; (2) scalar versions; (3) vectorised versions with <code>omp simd</code>; (4) the table; (5) look at the assembly of one kernel with the Assembly button.</p>
 <p><strong>Extensions</strong>: the same with <code>float</code>; compile without <code>-march=native</code> (SSE2 only) and without <code>-ffast-math</code> and see which kernels lose their vectorisation; vary N from 1000 to 10 million and watch the speedup collapse when the data leaves the caches (memory-bound); write the dot product with vector extensions and compare.</p>
-<details class="answer"><summary>Full solution with line-by-line explanation</summary><div class="answer-body"><div class="code runnable" data-lang="c" data-mode="perf"><div class="code-head"><span class="code-label">C · OpenMP</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="c1">// gcc-flags: -O3 -march=native -ffast-math</span>
+<details class="answer"><summary>Full solution with line-by-line explanation</summary><div class="answer-body"><div class="code runnable" data-lang="c" data-mode="perf"><div class="code-head"><span class="code-label">C · OpenMP</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="c1">// gcc-flags: -O3 -march=native -ffast-math -lmvec</span>
 </span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
 </span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdlib.h&gt;</span>
 </span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;math.h&gt;</span>
@@ -605,7 +605,7 @@ double total_mass(const double *m, int n) {
 </span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"</span><span class="se">\n</span><span class="s">dot products agree to %.1e (relative): different summation order</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">fabs</span><span class="p">(</span><span class="n">d1</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">d2</span><span class="p">)</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">fabs</span><span class="p">(</span><span class="n">d1</span><span class="p">));</span>
 </span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">sink</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mf">42.0</span><span class="p">;</span>
 </span><span class="ln"><span class="p">}</span>
-</span></code></pre><textarea class="raw" hidden>// gcc-flags: -O3 -march=native -ffast-math
+</span></code></pre><textarea class="raw" hidden>// gcc-flags: -O3 -march=native -ffast-math -lmvec
 #include &lt;stdio.h&gt;
 #include &lt;stdlib.h&gt;
 #include &lt;math.h&gt;
@@ -682,7 +682,7 @@ int main(void) {
     return sink == 42.0;
 }</textarea></div>
 <ul>
-<li><strong>L1</strong> On the course's runner, this comment adds compiler flags: <code>-O3</code>, the host CPU's full instruction set, and fast-math (needed to use vector versions of <code>exp</code> and <code>sin</code>, and to reassociate reductions).</li>
+<li><strong>L1</strong> On the course's runner, this comment adds compiler flags: <code>-O3</code>, the host CPU's full instruction set, fast-math (needed to use vector versions of <code>exp</code> and <code>sin</code>, and to reassociate reductions), and <code>-lmvec</code>, glibc's vector math library (on most Linux systems <code>-lm</code> pulls it in automatically).</li>
 <li><strong>L7–L10</strong> Small arrays (32 KiB each), many repetitions, and two attributes: <code>NOVEC</code> disables the vectoriser for one function, <code>VEC</code> only prevents inlining.</li>
 <li><strong>L12–L14</strong> The data: four global arrays (global so the compiler must keep all stores), and an array of 3-D points as AoS.</li>
 <li><strong>L16–L20</strong> saxpy, scalar and with <code>omp simd</code>.</li>
@@ -705,9 +705,9 @@ int main(void) {
 </article></main>
 </div>
 <div id="toast" class="toast" hidden></div>
-<script src="../assets/search-index.js?v=55d1442db8" defer></script>
-<script src="../assets/memviz.js?v=55d1442db8" defer></script>
-<script src="../assets/widgets.js?v=55d1442db8" defer></script>
-<script src="../assets/app.js?v=55d1442db8" defer></script>
+<script src="../assets/search-index.js?v=6ca7c4ca19" defer></script>
+<script src="../assets/memviz.js?v=6ca7c4ca19" defer></script>
+<script src="../assets/widgets.js?v=6ca7c4ca19" defer></script>
+<script src="../assets/app.js?v=6ca7c4ca19" defer></script>
 </body>
 </html>
