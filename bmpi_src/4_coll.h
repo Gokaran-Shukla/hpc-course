@@ -461,23 +461,25 @@ static int bmpi_group_rank_of(bgroup *g, int world) {
     return MPI_UNDEFINED;
 }
 BF int MPI_Comm_group(MPI_Comm comm, MPI_Group *g) {
+    *g = MPI_GROUP_NULL;
     BINIT();
     BCOMM(c, comm);
     *g = bmpi_group_new(c->size, c->w);
     return MPI_SUCCESS;
 }
 BF int MPI_Comm_remote_group(MPI_Comm comm, MPI_Group *g) {
+    *g = MPI_GROUP_NULL;
     BCOMM(c, comm);
     *g = bmpi_group_new(c->rsize, c->rw);
     return MPI_SUCCESS;
 }
-BF int MPI_Group_size(MPI_Group g, int *size) {
+BF int MPI_Group_size(MPI_Group g, int *size) { *size = 0;
     bgroup *x = bmpi_g(g);
     if (!x) BRAISE(MPI_COMM_WORLD, MPI_ERR_GROUP, "invalid group");
     *size = x->size;
     return MPI_SUCCESS;
 }
-BF int MPI_Group_rank(MPI_Group g, int *rank) {
+BF int MPI_Group_rank(MPI_Group g, int *rank) { *rank = 0;
     bgroup *x = bmpi_g(g);
     if (!x) BRAISE(MPI_COMM_WORLD, MPI_ERR_GROUP, "invalid group");
     *rank = bmpi_group_rank_of(x, bme);
@@ -497,7 +499,7 @@ BF int MPI_Group_translate_ranks(MPI_Group g1, int n, const int *r1, MPI_Group g
         r2[i] = r1[i] == MPI_PROC_NULL ? MPI_PROC_NULL : bmpi_group_rank_of(b, a->w[r1[i]]);
     return MPI_SUCCESS;
 }
-BF int MPI_Group_compare(MPI_Group g1, MPI_Group g2, int *res) {
+BF int MPI_Group_compare(MPI_Group g1, MPI_Group g2, int *res) { *res = 0;
     bgroup *a = bmpi_g(g1), *b = bmpi_g(g2);
     if (a->size != b->size) { *res = MPI_UNEQUAL; return 0; }
     int same = 1, sim = 1;
@@ -509,6 +511,7 @@ BF int MPI_Group_compare(MPI_Group g1, MPI_Group g2, int *res) {
     return MPI_SUCCESS;
 }
 BF int MPI_Group_incl(MPI_Group g, int n, const int *ranks, MPI_Group *out) {
+    *out = MPI_GROUP_NULL;
     bgroup *a = bmpi_g(g);
     int *w = (int *)malloc(sizeof(int) * (n ? n : 1));
     for (int i = 0; i < n; i++) {
@@ -520,6 +523,7 @@ BF int MPI_Group_incl(MPI_Group g, int n, const int *ranks, MPI_Group *out) {
     return MPI_SUCCESS;
 }
 BF int MPI_Group_excl(MPI_Group g, int n, const int *ranks, MPI_Group *out) {
+    *out = MPI_GROUP_NULL;
     bgroup *a = bmpi_g(g);
     int *w = (int *)malloc(sizeof(int) * (a->size + 1)), k = 0;
     for (int i = 0; i < a->size; i++) {
@@ -532,6 +536,7 @@ BF int MPI_Group_excl(MPI_Group g, int n, const int *ranks, MPI_Group *out) {
     return MPI_SUCCESS;
 }
 BF int MPI_Group_range_incl(MPI_Group g, int n, int ranges[][3], MPI_Group *out) {
+    *out = MPI_GROUP_NULL;
     bgroup *a = bmpi_g(g);
     int *w = (int *)malloc(sizeof(int) * (a->size * 4 + 1)), k = 0;
     for (int j = 0; j < n; j++) {
@@ -543,6 +548,7 @@ BF int MPI_Group_range_incl(MPI_Group g, int n, int ranges[][3], MPI_Group *out)
     return MPI_SUCCESS;
 }
 BF int MPI_Group_range_excl(MPI_Group g, int n, int ranges[][3], MPI_Group *out) {
+    *out = MPI_GROUP_NULL;
     bgroup *a = bmpi_g(g);
     int *ex = (int *)calloc(a->size + 1, sizeof(int)), *v = (int *)malloc(sizeof(int) * (a->size + 1)), k = 0;
     for (int j = 0; j < n; j++) {
@@ -569,9 +575,12 @@ static int bmpi_group_setop(MPI_Group g1, MPI_Group g2, int kind, MPI_Group *out
     free(w);
     return MPI_SUCCESS;
 }
-BF int MPI_Group_union(MPI_Group a, MPI_Group b, MPI_Group *o) { return bmpi_group_setop(a, b, 0, o); }
-BF int MPI_Group_intersection(MPI_Group a, MPI_Group b, MPI_Group *o) { return bmpi_group_setop(a, b, 1, o); }
-BF int MPI_Group_difference(MPI_Group a, MPI_Group b, MPI_Group *o) { return bmpi_group_setop(a, b, 2, o); }
+BF int MPI_Group_union(MPI_Group a, MPI_Group b, MPI_Group *o) {
+    *o = MPI_GROUP_NULL; return bmpi_group_setop(a, b, 0, o); }
+BF int MPI_Group_intersection(MPI_Group a, MPI_Group b, MPI_Group *o) {
+    *o = MPI_GROUP_NULL; return bmpi_group_setop(a, b, 1, o); }
+BF int MPI_Group_difference(MPI_Group a, MPI_Group b, MPI_Group *o) {
+    *o = MPI_GROUP_NULL; return bmpi_group_setop(a, b, 2, o); }
 
 /* ------------------------------------------------------------------ communicator management */
 static int bmpi_new_cids(bcomm *c, int n) {      /* collective over c: a block of n fresh context ids */
@@ -610,6 +619,7 @@ static void bmpi_copy_topo(bcomm *to, bcomm *from) {
     to->dsts = (int *)malloc(sizeof(int) * (from->outdeg + 1)); memcpy(to->dsts, from->dsts ? from->dsts : to->dsts, sizeof(int) * from->outdeg);
 }
 BF int MPI_Comm_dup(MPI_Comm comm, MPI_Comm *out) {
+    *out = MPI_COMM_NULL;
     BINIT();
     BCOMM(c, comm);
     BLOCK();
@@ -624,8 +634,10 @@ BF int MPI_Comm_dup(MPI_Comm comm, MPI_Comm *out) {
     BUNLOCK();
     return MPI_SUCCESS;
 }
-BF int MPI_Comm_dup_with_info(MPI_Comm comm, MPI_Info info, MPI_Comm *out) { return MPI_Comm_dup(comm, out); }
+BF int MPI_Comm_dup_with_info(MPI_Comm comm, MPI_Info info, MPI_Comm *out) {
+    *out = MPI_COMM_NULL; return MPI_Comm_dup(comm, out); }
 BF int MPI_Comm_idup(MPI_Comm comm, MPI_Comm *out, MPI_Request *req) {
+    *out = MPI_COMM_NULL;
     int e = MPI_Comm_dup(comm, out);
     BLOCK();
     breq *r = bmpi_req_new(RQ_GEN);
@@ -635,6 +647,7 @@ BF int MPI_Comm_idup(MPI_Comm comm, MPI_Comm *out, MPI_Request *req) {
     return e;
 }
 BF int MPI_Comm_split(MPI_Comm comm, int color, int key, MPI_Comm *out) {
+    *out = MPI_COMM_NULL;
     BINIT();
     BCOMM(c, comm);
     BLOCK();
@@ -668,9 +681,11 @@ BF int MPI_Comm_split(MPI_Comm comm, int color, int key, MPI_Comm *out) {
     return MPI_SUCCESS;
 }
 BF int MPI_Comm_split_type(MPI_Comm comm, int type, int key, MPI_Info info, MPI_Comm *out) {
+    *out = MPI_COMM_NULL;
     return MPI_Comm_split(comm, type == MPI_UNDEFINED ? MPI_UNDEFINED : 0, key, out);
 }
 BF int MPI_Comm_create(MPI_Comm comm, MPI_Group group, MPI_Comm *out) {
+    *out = MPI_COMM_NULL;
     BINIT();
     BCOMM(c, comm);
     bgroup *g = bmpi_g(group);
@@ -686,6 +701,7 @@ BF int MPI_Comm_create(MPI_Comm comm, MPI_Group group, MPI_Comm *out) {
     return MPI_SUCCESS;
 }
 BF int MPI_Comm_create_group(MPI_Comm comm, MPI_Group group, int tag, MPI_Comm *out) {
+    *out = MPI_COMM_NULL;
     BINIT();
     BCOMM(c, comm);
     bgroup *g = bmpi_g(group);
@@ -725,7 +741,7 @@ BF int MPI_Comm_free(MPI_Comm *comm) {
     return MPI_SUCCESS;
 }
 BF int MPI_Comm_disconnect(MPI_Comm *comm) { MPI_Barrier(*comm); return MPI_Comm_free(comm); }
-BF int MPI_Comm_compare(MPI_Comm a, MPI_Comm b, int *res) {
+BF int MPI_Comm_compare(MPI_Comm a, MPI_Comm b, int *res) { *res = 0;
     bcomm *x = bmpi_c(a), *y = bmpi_c(b);
     if (a == b) { *res = MPI_IDENT; return 0; }
     MPI_Group ga, gb;
@@ -751,12 +767,15 @@ BF int MPI_Comm_set_info(MPI_Comm comm, MPI_Info info) { return MPI_SUCCESS; }
 BF int MPI_Comm_get_info(MPI_Comm comm, MPI_Info *info);
 BF int MPI_Comm_spawn(const char *cmd, char *argv[], int maxprocs, MPI_Info info, int root, MPI_Comm comm,
                       MPI_Comm *inter, int *errcodes) {
+    *inter = MPI_COMM_NULL;
     BRAISE(comm, MPI_ERR_SPAWN, "dynamic process creation needs a real MPI launcher");
 }
-BF int MPI_Comm_get_parent(MPI_Comm *parent) { *parent = MPI_COMM_NULL; return MPI_SUCCESS; }
+BF int MPI_Comm_get_parent(MPI_Comm *parent) {
+    *parent = MPI_COMM_NULL; *parent = MPI_COMM_NULL; return MPI_SUCCESS; }
 
 /* intercommunicators */
 BF int MPI_Intercomm_create(MPI_Comm local, int lleader, MPI_Comm peer, int rleader, int tag, MPI_Comm *out) {
+    *out = MPI_COMM_NULL;
     BINIT();
     BCOMM(lc, local);
     BLOCK();
@@ -786,6 +805,7 @@ BF int MPI_Intercomm_create(MPI_Comm local, int lleader, MPI_Comm peer, int rlea
     return MPI_SUCCESS;
 }
 BF int MPI_Intercomm_merge(MPI_Comm inter, int high, MPI_Comm *out) {
+    *out = MPI_COMM_NULL;
     BINIT();
     BCOMM(c, inter);
     BLOCK();
@@ -880,6 +900,7 @@ static void bmpi_cart_neighbors(bcomm *c) {
     free(co);
 }
 BF int MPI_Cart_create(MPI_Comm comm, int ndims, const int *dims, const int *periods, int reorder, MPI_Comm *out) {
+    *out = MPI_COMM_NULL;
     BINIT();
     BCOMM(c, comm);
     int total = 1;
@@ -895,7 +916,7 @@ BF int MPI_Cart_create(MPI_Comm comm, int ndims, const int *dims, const int *per
     return MPI_SUCCESS;
 }
 #define BCART(c, comm) BCOMM(c, comm); if (c->topo != MPI_CART) BRAISE(comm, MPI_ERR_TOPOLOGY, "the communicator has no Cartesian topology")
-BF int MPI_Cartdim_get(MPI_Comm comm, int *ndims) { BCART(c, comm); *ndims = c->ndims; return 0; }
+BF int MPI_Cartdim_get(MPI_Comm comm, int *ndims) { *ndims = 0; BCART(c, comm); *ndims = c->ndims; return 0; }
 BF int MPI_Cart_get(MPI_Comm comm, int maxdims, int *dims, int *periods, int *coords) {
     BCART(c, comm);
     for (int i = 0; i < c->ndims && i < maxdims; i++) { dims[i] = c->dims[i]; periods[i] = c->periods[i]; }
@@ -911,7 +932,7 @@ BF int MPI_Cart_coords(MPI_Comm comm, int rank, int maxdims, int *coords) {
     bmpi_cart_coords(c, rank, coords);
     return 0;
 }
-BF int MPI_Cart_rank(MPI_Comm comm, const int *coords, int *rank) {
+BF int MPI_Cart_rank(MPI_Comm comm, const int *coords, int *rank) { *rank = 0;
     BCART(c, comm);
     *rank = bmpi_cart_rank(c, coords);
     if (*rank == MPI_PROC_NULL) BRAISE(comm, MPI_ERR_ARG, "coordinates outside a non-periodic dimension");
@@ -928,6 +949,7 @@ BF int MPI_Cart_shift(MPI_Comm comm, int dir, int disp, int *src, int *dst) {
     return 0;
 }
 BF int MPI_Cart_sub(MPI_Comm comm, const int *remain, MPI_Comm *out) {
+    *out = MPI_COMM_NULL;
     BCART(c, comm);
     int *co = (int *)malloc(sizeof(int) * (c->ndims + 1)), color = 0, key = 0, nd = 0;
     bmpi_cart_coords(c, c->rank, co);
@@ -951,12 +973,13 @@ BF int MPI_Cart_map(MPI_Comm comm, int ndims, const int *dims, const int *period
     *newrank = c->rank < total ? c->rank : MPI_UNDEFINED;
     return 0;
 }
-BF int MPI_Topo_test(MPI_Comm comm, int *status) {
+BF int MPI_Topo_test(MPI_Comm comm, int *status) { *status = 0;
     BCOMM(c, comm);
     *status = c->topo ? c->topo : MPI_UNDEFINED;
     return 0;
 }
 BF int MPI_Graph_create(MPI_Comm comm, int nnodes, const int *index, const int *edges, int reorder, MPI_Comm *out) {
+    *out = MPI_COMM_NULL;
     BCOMM(c, comm);
     MPI_Comm_split(comm, c->rank < nnodes ? 0 : MPI_UNDEFINED, c->rank, out);
     if (*out == MPI_COMM_NULL) return 0;
@@ -971,7 +994,7 @@ BF int MPI_Graph_create(MPI_Comm comm, int nnodes, const int *index, const int *
     for (int i = lo; i < hi; i++) x->srcs[i - lo] = x->dsts[i - lo] = edges[i];
     return 0;
 }
-BF int MPI_Graphdims_get(MPI_Comm comm, int *nnodes, int *nedges) {
+BF int MPI_Graphdims_get(MPI_Comm comm, int *nnodes, int *nedges) { *nnodes = 0; *nedges = 0;
     BCOMM(c, comm);
     *nnodes = c->gn; *nedges = c->gn ? c->gindex[c->gn - 1] : 0;
     return 0;
@@ -995,6 +1018,7 @@ BF int MPI_Graph_neighbors(MPI_Comm comm, int rank, int max, int *nb) {
 }
 BF int MPI_Dist_graph_create_adjacent(MPI_Comm comm, int indeg, const int *srcs, const int *sw, int outdeg,
                                       const int *dsts, const int *dw, MPI_Info info, int reorder, MPI_Comm *out) {
+    *out = MPI_COMM_NULL;
     MPI_Comm_dup(comm, out);
     bcomm *x = bmpi_c(*out);
     x->topo = MPI_DIST_GRAPH;
@@ -1006,6 +1030,7 @@ BF int MPI_Dist_graph_create_adjacent(MPI_Comm comm, int indeg, const int *srcs,
 }
 BF int MPI_Dist_graph_create(MPI_Comm comm, int n, const int *sources, const int *degrees, const int *dests,
                              const int *weights, MPI_Info info, int reorder, MPI_Comm *out) {
+    *out = MPI_COMM_NULL;
     BCOMM(c, comm);
     int p = c->size, total = 0;
     for (int i = 0; i < n; i++) total += degrees[i];
@@ -1026,7 +1051,7 @@ BF int MPI_Dist_graph_create(MPI_Comm comm, int n, const int *sources, const int
     free(edges); free(cnt); free(dis); free(E); free(in); free(outv);
     return e;
 }
-BF int MPI_Dist_graph_neighbors_count(MPI_Comm comm, int *indeg, int *outdeg, int *weighted) {
+BF int MPI_Dist_graph_neighbors_count(MPI_Comm comm, int *indeg, int *outdeg, int *weighted) { *indeg = 0; *outdeg = 0; *weighted = 0;
     BCOMM(c, comm);
     *indeg = c->indeg; *outdeg = c->outdeg; *weighted = c->weighted;
     return 0;
