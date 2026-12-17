@@ -911,8 +911,54 @@ int main(int argc, char **argv) {
 **Output on the course runner (bmpi, shared-memory transport)**
 
 ```text
-@@OUT15@@
+    bytes    Send us   Ssend us MB/s (Send)
+        1       7.39       7.47         0.1
+        4       7.47       7.22         0.5
+       16       7.41       7.09         2.2
+       64       6.94       7.05         9.2
+      256       6.92       7.21        37.0
+     1024       7.05       7.24       145.3
+     4096       7.18       7.37       570.2
+    16384       7.53       7.58      2174.8
+    65536       9.88       9.18      6631.5
+   262144      19.14      17.80     13698.1
+  1048576     129.68     131.97      8086.1
+  4194304     540.50     537.92      7760.0
+
+model: alpha = 7.39 us, beta = 7671 MB/s, n_1/2 = alpha * beta = 56668 bytes
+    bytes   measured      model    ratio
+        1       7.39       7.39     1.00
+        4       7.47       7.39     1.01
+       16       7.41       7.39     1.00
+       64       6.94       7.40     0.94
+      256       6.92       7.42     0.93
+     1024       7.05       7.52     0.94
+     4096       7.18       7.92     0.91
+    16384       7.53       9.52     0.79
+    65536       9.88      15.93     0.62
+   262144      19.14      41.56     0.46
+  1048576     129.68     144.09     0.90
+  4194304     540.50     554.19     0.98
 ```
 
-@@INTERP15@@
+**Latency.** Up to about 16 KiB the time hardly changes: about 7 µs, whatever the size. These messages are **latency-bound**, as the model predicts for n ≪ n½. The course's MPI is a teaching implementation whose processes exchange messages through shared memory with a simple handshake, so its α is high; production MPI libraries reach 0.2–0.5 µs within a node.
+
+**Bandwidth.** From 64 KiB the time grows with the size. Bandwidth rises to 13.7 GB/s at 256 KiB and then falls to about 8 GB/s at 1–4 MiB. This isn't an MPI effect but a **cache** effect: a 256 KiB message (and its copy) still fits in the processor's caches, so it is copied at cache speed, while 4 MiB messages have to come from main memory. That is why the model, a single straight line, is accurate at both ends (ratio about 1.0 at 1 byte and at 4 MiB) but overestimates the middle sizes by up to a factor of 2. A real network shows the same kind of curve, with the steps caused by protocol switches rather than caches.
+
+**Send versus Ssend.** In this implementation the two modes cost the same, because even eager messages travel through the same handshake. Here is the same program built with **Open MPI 4.1** on the dedicated 2-core test machine (both ranks on one node, shared-memory transport):
+
+```text
+    bytes    Send us   Ssend us MB/s (Send)
+        1       0.39       1.34         2.6
+       64       0.48       1.41       133.3
+     1024       1.11       1.36       918.5
+     4096       3.23       3.18      1268.2
+    65536      13.98      12.49      4687.7
+  1048576     150.23     148.41      6979.7
+  4194304     515.80     491.77      8131.6
+
+model: alpha = 0.39 us, beta = 8304 MB/s, n_1/2 = alpha * beta = 3214 bytes
+```
+
+Here the protocols are clearly visible. Small standard sends are eager and take 0.4 µs, while small synchronous sends need the receiver's acknowledgement and take about 1.3 µs, **three times as long**. From 4 KiB (Open MPI's shared-memory eager limit) both modes use the rendezvous protocol and cost the same. With α 20 times smaller, n½ drops to about 3 kB: on a real MPI, messages of a few kilobytes are already half bandwidth-bound. The large-message bandwidth (about 8 GB/s, limited by memory copies) is similar in both libraries.
 :::
