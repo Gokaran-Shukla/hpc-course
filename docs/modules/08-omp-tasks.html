@@ -7,8 +7,8 @@
 <meta name="description" content="Learn parallel programming with OpenMP and MPI, from your first parallel loop to hybrid codes that scale on supercomputers: shared and distributed memory, performance, parallel algorithms and real scientific applications">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23b4412f'/><text x='50' y='68' text-anchor='middle' fill='white' font-family='monospace' font-weight='bold' font-size='40'>HPC</text></svg>">
 <script>try{var t=localStorage.getItem('hpc-theme');if(t)document.documentElement.dataset.theme=t;else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark';}catch(e){}</script>
-<link rel="stylesheet" href="../assets/style.css?v=468eb0f991">
-<link rel="stylesheet" href="../assets/pygments.css?v=468eb0f991">
+<link rel="stylesheet" href="../assets/style.css?v=308be804ae">
+<link rel="stylesheet" href="../assets/pygments.css?v=308be804ae">
 
 </head>
 <body data-page="module" data-root="../">
@@ -892,17 +892,46 @@ int main(void) {
 <li><strong>L62–L71</strong> For each configuration: best of 2 runs, verification that the array is sorted, and a table row.</li>
 </ul>
 <p>Output on the course's runner:</p>
-<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">@@OUT08@@
-</span></code></pre><textarea class="raw" hidden>@@OUT08@@</textarea></div>
-<p>@@INTERP08@@</p></div></details>
+<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">2097152 integers, up to 2 threads
+</span><span class="ln">version                 threads      tasks  time (ms)
+</span><span class="ln">serial (no tasks)             1          0      245.2
+</span><span class="ln">tasks, cutoff 64              2      65534      371.6
+</span><span class="ln">tasks, cutoff 1000            2       8190      191.8
+</span><span class="ln">tasks, cutoff 10000           2        510      238.3
+</span><span class="ln">tasks, cutoff 100000          2         62      116.5
+</span><span class="ln">all results verified sorted
+</span></code></pre><textarea class="raw" hidden>2097152 integers, up to 2 threads
+version                 threads      tasks  time (ms)
+serial (no tasks)             1          0      245.2
+tasks, cutoff 64              2      65534      371.6
+tasks, cutoff 1000            2       8190      191.8
+tasks, cutoff 10000           2        510      238.3
+tasks, cutoff 100000          2         62      116.5
+all results verified sorted</textarea></div>
+<p><strong>The task counts are exact</strong>: with a cutoff of c, the recursion splits until ranges are at most c elements, so it creates about 2n/c tasks: 65 534 for c = 64, 8 190 for c = 1 000, 510 for 10 000, 62 for 100 000 (one less than a power of two times 2, because the splitting tree is complete). All five runs sort correctly.</p>
+<p><strong>The times on the shared runner are noisy</strong> (the serial run alone varies between 200 and 250 ms from run to run there), but one effect is unmistakable: with a cutoff of 64, the 65 534 tasks make the sort <strong>slower than serial</strong> (372 vs 245 ms). Each task costs on the order of a microsecond to create, queue and run, and a 64-element merge sort takes about the same: half the time goes to task management. On a dedicated 2-core machine:</p>
+<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">version                 threads      tasks  time (ms)
+</span><span class="ln">serial (no tasks)             1          0      196.6
+</span><span class="ln">tasks, cutoff 64              2      65534      120.1
+</span><span class="ln">tasks, cutoff 1000            2       8190      103.2
+</span><span class="ln">tasks, cutoff 10000           2        510      115.4
+</span><span class="ln">tasks, cutoff 100000          2         62      106.1
+</span></code></pre><textarea class="raw" hidden>version                 threads      tasks  time (ms)
+serial (no tasks)             1          0      196.6
+tasks, cutoff 64              2      65534      120.1
+tasks, cutoff 1000            2       8190      103.2
+tasks, cutoff 10000           2        510      115.4
+tasks, cutoff 100000          2         62      106.1</textarea></div>
+<p>The best cutoffs reach a speedup of about 1.9 on 2 cores. The tiny cutoff still helps there (1.6×) but is clearly worse. With 62 tasks for 2 threads there are still about 30 tasks per thread, enough for balance; on a 64-core node, a cutoff of 100 000 would leave only one task per core and poor balance, so the best cutoff shrinks as the core count grows: aim for <strong>10–100 tasks per thread</strong>, each of at least tens of microseconds.</p>
+<p>Notice also what limits the speedup even with a perfect cutoff: the <strong>top-level merge</strong> of 2 Mi elements runs on one thread after both halves finish (a serial O(n) step), the next level runs two merges in parallel, and so on. The merge tree's span is O(n), so on many cores merge sort needs a parallel merge (see the extensions) to keep scaling.</p></div></details>
   <div class="module-done"><button class="btn" id="mark-done" data-mod="08-omp-tasks">Mark module as completed ✓</button></div>
   <nav class="prevnext"><a class="prev" href="07-omp-sync.html">← 07. OpenMP III: Synchronisation, Reductions and the Memory Model</a><a class="next" href="../progress.html">See your progress →</a></nav>
 </article></main>
 </div>
 <div id="toast" class="toast" hidden></div>
-<script src="../assets/search-index.js?v=468eb0f991" defer></script>
-<script src="../assets/memviz.js?v=468eb0f991" defer></script>
-<script src="../assets/widgets.js?v=468eb0f991" defer></script>
-<script src="../assets/app.js?v=468eb0f991" defer></script>
+<script src="../assets/search-index.js?v=308be804ae" defer></script>
+<script src="../assets/memviz.js?v=308be804ae" defer></script>
+<script src="../assets/widgets.js?v=308be804ae" defer></script>
+<script src="../assets/app.js?v=308be804ae" defer></script>
 </body>
 </html>
