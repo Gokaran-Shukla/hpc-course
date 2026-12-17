@@ -7,8 +7,8 @@
 <meta name="description" content="Learn parallel programming with OpenMP and MPI, from your first parallel loop to hybrid codes that scale on supercomputers: shared and distributed memory, performance, parallel algorithms and real scientific applications">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23b4412f'/><text x='50' y='68' text-anchor='middle' fill='white' font-family='monospace' font-weight='bold' font-size='40'>HPC</text></svg>">
 <script>try{var t=localStorage.getItem('hpc-theme');if(t)document.documentElement.dataset.theme=t;else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark';}catch(e){}</script>
-<link rel="stylesheet" href="../assets/style.css?v=94568a15cc">
-<link rel="stylesheet" href="../assets/pygments.css?v=94568a15cc">
+<link rel="stylesheet" href="../assets/style.css?v=841626109e">
+<link rel="stylesheet" href="../assets/pygments.css?v=841626109e">
 
 </head>
 <body data-page="module" data-root="../">
@@ -111,7 +111,7 @@ The tests show why padding matters: a stride of 4096 doubles (32 KiB) puts every
 <div class="code runnable" data-lang="c" data-mode="perf"><div class="code-head"><span class="code-label">C · OpenMP</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
 </span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;omp.h&gt;</span>
 </span><span class="ln">
-</span><span class="ln"><span class="cp">#define N 2048</span>
+</span><span class="ln"><span class="cp">#define N 1024</span>
 </span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">A</span><span class="p">[</span><span class="n">N</span><span class="p">][</span><span class="n">N</span><span class="p">];</span>
 </span><span class="ln">
 </span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
@@ -127,7 +127,7 @@ The tests show why padding matters: a stride of 4096 doubles (32 KiB) puts every
 </span></code></pre><textarea class="raw" hidden>#include &lt;stdio.h&gt;
 #include &lt;omp.h&gt;
 
-#define N 2048
+#define N 1024
 static double A[N][N];
 
 int main(void) {
@@ -140,7 +140,7 @@ int main(void) {
     printf(&quot;rows: %.1f ms, columns: %.1f ms (sum %.0f)\n&quot;, (t1 - t0) * 1e3, (t2 - t1) * 1e3, s);
     return 0;
 }</textarea></div>
-<p>Down a column, each access uses 8 bytes of a 64-byte line and the next access is 16 KiB away, so the line is usually evicted before its other 7 values are used: about 8 times more memory traffic, and no help from the hardware's sequential prefetching.</p>
+<p>Down a column, each access uses 8 bytes of a 64-byte line and the next access is 8 KiB away, so the line is usually evicted before its other 7 values are used: about 8 times more memory traffic, and no help from the hardware's sequential prefetching.</p>
 <p><strong>Temporal locality</strong>: reuse data while it is still in the cache. <strong>Loop tiling</strong> (blocking) restructures a loop nest so that it works on blocks small enough to fit in cache. Matrix transposition is the simplest example: reading rows and writing columns means one of the two arrays is always accessed with a large stride. Processing 32 × 32 tiles keeps both the source tile and the destination tile in cache:</p>
 <div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">ii</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">ii</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="n">ii</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">T</span><span class="p">)</span><span class="w">                 </span><span class="cm">/* for each tile row ... */</span>
 </span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">jj</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">jj</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="n">jj</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">T</span><span class="p">)</span><span class="w">             </span><span class="cm">/* ... and tile column */</span>
@@ -536,10 +536,10 @@ int main(void) {
 <h2 id="plan-your-project-a-memory-effects-laboratory"><a class="anchor" href="#plan-your-project-a-memory-effects-laboratory">#</a>Plan your project: a memory-effects laboratory</h2>
 <p>Write <code>memlab.c</code>, four small experiments that each isolate one effect of this module:</p>
 <ol>
-<li><strong>Loop order</strong>: sum a 2048 × 2048 matrix along rows and down columns.</li>
+<li><strong>Loop order</strong>: sum a 1024 × 1024 matrix along rows and down columns.</li>
 <li><strong>Blocking</strong>: transpose it naively and with 32 × 32 tiles; check the result.</li>
 <li><strong>False sharing</strong>: two threads each increment their own counter 2·10⁷ times, with the counters (a) in the same cache line, (b) padded to separate lines, (c) in local variables.</li>
-<li><strong>Data layout</strong>: sum the masses of 2 Mi particles stored as an array of 64-byte structures and as a plain array of masses.</li>
+<li><strong>Data layout</strong>: sum the masses of 1 Mi particles stored as an array of 64-byte structures and as a plain array of masses.</li>
 </ol>
 <p><strong>Design decisions</strong></p>
 <ul>
@@ -548,13 +548,13 @@ int main(void) {
 <li>Predict each ratio before running: columns vs rows (≈ the number of doubles per cache line, 8, if nothing else intervenes), naive vs blocked transpose, false sharing vs padded, AoS vs SoA (≈ 64/8 = 8, the ratio of bytes loaded).</li>
 </ul>
 <p><strong>Milestones</strong>: one experiment at a time, each with its own printout; then the predictions versus measurements.</p>
-<p><strong>Extensions</strong>: vary the tile size; repeat the loop-order experiment with N = 4096 and N = 4096 + 8 to see conflict misses; add a two-thread STREAM triad with serial versus parallel initialisation (on a 2-socket machine); compare AoS and SoA for a loop that uses all fields.</p>
+<p><strong>Extensions</strong>: vary the tile size; repeat the loop-order experiment with N = 2048 and N = 2048 + 8 to see conflict misses (on a machine with enough memory); add a two-thread STREAM triad with serial versus parallel initialisation (on a 2-socket machine); compare AoS and SoA for a loop that uses all fields.</p>
 <details class="answer"><summary>Full solution with line-by-line explanation</summary><div class="answer-body"><div class="code runnable" data-lang="c" data-mode="perf"><div class="code-head"><span class="code-label">C · OpenMP</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
 </span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdlib.h&gt;</span>
 </span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;omp.h&gt;</span>
 </span><span class="ln">
-</span><span class="ln"><span class="cp">#define N 2048</span>
-</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">A</span><span class="p">[</span><span class="n">N</span><span class="p">][</span><span class="n">N</span><span class="p">],</span><span class="w"> </span><span class="n">Bm</span><span class="p">[</span><span class="n">N</span><span class="p">][</span><span class="n">N</span><span class="p">];</span>
+</span><span class="ln"><span class="cp">#define N 1024</span>
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">A</span><span class="p">[</span><span class="n">N</span><span class="p">][</span><span class="n">N</span><span class="p">],</span><span class="w"> </span><span class="n">Bm</span><span class="p">[</span><span class="n">N</span><span class="p">][</span><span class="n">N</span><span class="p">];</span><span class="w">                         </span><span class="cm">/* 8 MiB each */</span>
 </span><span class="ln">
 </span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="nf">best_of</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">reps</span><span class="p">,</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="p">(</span><span class="o">*</span><span class="n">f</span><span class="p">)(</span><span class="kt">void</span><span class="p">))</span><span class="w"> </span><span class="p">{</span>
 </span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">best</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">1e30</span><span class="p">;</span>
@@ -598,7 +598,7 @@ int main(void) {
 </span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
 </span><span class="ln"><span class="p">}</span>
 </span><span class="ln"><span class="cm">/* --- 4. array of structures vs structure of arrays --- */</span>
-</span><span class="ln"><span class="cp">#define NP (1 &lt;&lt; 21)</span>
+</span><span class="ln"><span class="cp">#define NP (1 &lt;&lt; 20)</span>
 </span><span class="ln"><span class="k">typedef</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="n">y</span><span class="p">,</span><span class="w"> </span><span class="n">z</span><span class="p">,</span><span class="w"> </span><span class="n">vx</span><span class="p">,</span><span class="w"> </span><span class="n">vy</span><span class="p">,</span><span class="w"> </span><span class="n">vz</span><span class="p">,</span><span class="w"> </span><span class="n">m</span><span class="p">,</span><span class="w"> </span><span class="n">q</span><span class="p">;</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="n">Particle</span><span class="p">;</span><span class="w">   </span><span class="cm">/* 64 bytes per particle */</span>
 </span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="n">Particle</span><span class="w"> </span><span class="o">*</span><span class="n">aos</span><span class="p">;</span>
 </span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="o">*</span><span class="n">soa_m</span><span class="p">;</span>
@@ -628,8 +628,8 @@ int main(void) {
 #include &lt;stdlib.h&gt;
 #include &lt;omp.h&gt;
 
-#define N 2048
-static double A[N][N], Bm[N][N];
+#define N 1024
+static double A[N][N], Bm[N][N];                         /* 8 MiB each */
 
 static double best_of(int reps, double (*f)(void)) {
     double best = 1e30;
@@ -673,7 +673,7 @@ static double count_local(void) {
     return 0;
 }
 /* --- 4. array of structures vs structure of arrays --- */
-#define NP (1 &lt;&lt; 21)
+#define NP (1 &lt;&lt; 20)
 typedef struct { double x, y, z, vx, vy, vz, m, q; } Particle;   /* 64 bytes per particle */
 static Particle *aos;
 static double *soa_m;
@@ -700,7 +700,7 @@ int main(void) {
     return sink == 42.0;           /* use the results so they are not optimised away (exit code 0) */
 }</textarea></div>
 <ul>
-<li><strong>L5–L6</strong> Two 2048 × 2048 matrices (32 MiB each), static so they don't use the stack.</li>
+<li><strong>L5–L6</strong> Two 1024 × 1024 matrices (8 MiB each, larger than the caches), static so they don't use the stack.</li>
 <li><strong>L8–L11</strong> A helper running a function several times and returning the best time.</li>
 <li><strong>L14–L16</strong> Loop order: the same sum along rows (inner loop over <code>j</code>) and down columns (inner loop over <code>i</code>). Each adds its result to <code>sink</code>.</li>
 <li><strong>L18–L21</strong> The naive transpose: reads <code>A</code> along rows, writes <code>Bm</code> down columns.</li>
@@ -709,23 +709,44 @@ int main(void) {
 <li><strong>L34–L38</strong> Two threads increment adjacent counters in the shared line.</li>
 <li><strong>L39–L43</strong> The same with padded counters.</li>
 <li><strong>L44–L48</strong> The same with a local counter (on each thread's stack; <code>volatile</code> keeps it in memory), written once at the end.</li>
-<li><strong>L50–L55</strong> 2 Mi particles of 64 bytes (128 MiB) versus an 8-byte mass array (16 MiB), and the two sums.</li>
+<li><strong>L50–L55</strong> 1 Mi particles of 64 bytes (64 MiB) versus an 8-byte mass array (8 MiB), and the two sums.</li>
 <li><strong>L58–L60</strong> Initialisation.</li>
 <li><strong>L62–L72</strong> Run and print each experiment, checking a sample of the transposed elements.</li>
 <li><strong>L74</strong> Return 0 (unless <code>sink</code> happens to be exactly 42, which it never is): using <code>sink</code> keeps the compiler from removing the sums.</li>
 </ul>
 <p>Output on the course's runner:</p>
-<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">@@OUT09@@
-</span></code></pre><textarea class="raw" hidden>@@OUT09@@</textarea></div>
-<p>@@INTERP09@@</p></div></details>
+<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">1. sum of a 1024x1024 matrix   along rows:    1.3 ms   along columns:    4.8 ms
+</span><span class="ln">2. transpose                naive:    6.9 ms   blocked 32x32:    4.4 ms   (correct)
+</span><span class="ln">3. 2 threads x 20000000 increments   same cache line:   90.0 ms   padded:   59.1 ms   local:   25.1 ms
+</span><span class="ln">4. total mass of 1048576 particles   array of structs:   6.28 ms   struct of arrays:   1.37 ms
+</span></code></pre><textarea class="raw" hidden>1. sum of a 1024x1024 matrix   along rows:    1.3 ms   along columns:    4.8 ms
+2. transpose                naive:    6.9 ms   blocked 32x32:    4.4 ms   (correct)
+3. 2 threads x 20000000 increments   same cache line:   90.0 ms   padded:   59.1 ms   local:   25.1 ms
+4. total mass of 1048576 particles   array of structs:   6.28 ms   struct of arrays:   1.37 ms</textarea></div>
+<p>On a dedicated 2-core machine (an AMD EPYC core, 32 KiB L1 and 512 KiB L2 per core):</p>
+<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">1. sum of a 1024x1024 matrix   along rows:    0.7 ms   along columns:    9.3 ms
+</span><span class="ln">2. transpose                naive:   11.6 ms   blocked 32x32:    4.2 ms   (correct)
+</span><span class="ln">3. 2 threads x 20000000 increments   same cache line:   44.7 ms   padded:    6.4 ms   local:    5.8 ms
+</span><span class="ln">4. total mass of 1048576 particles   array of structs:   2.67 ms   struct of arrays:    0.71 ms
+</span></code></pre><textarea class="raw" hidden>1. sum of a 1024x1024 matrix   along rows:    0.7 ms   along columns:    9.3 ms
+2. transpose                naive:   11.6 ms   blocked 32x32:    4.2 ms   (correct)
+3. 2 threads x 20000000 increments   same cache line:   44.7 ms   padded:    6.4 ms   local:    5.8 ms
+4. total mass of 1048576 particles   array of structs:   2.67 ms   struct of arrays:    0.71 ms</textarea></div>
+<ol>
+<li><strong>Loop order</strong>: columns are 13 times slower than rows on the dedicated machine (3.7 on the runner, whose caches and memory behave differently). More than the 8× that "one useful double per line" predicts: the 8 KiB stride between consecutive accesses is a power of two, so the column walk also suffers conflict misses and a TLB miss every few accesses, and the hardware prefetcher can't help.</li>
+<li><strong>Blocking</strong>: the 32 × 32 tiled transpose is 2.8 times faster than the naive one (1.6 on the runner). In the naive version every write to <code>Bm[j][i]</code> touches a different line 8 KiB away; with tiles, the 32 lines being written stay in L1 until all 8 doubles of each are filled.</li>
+<li><strong>False sharing</strong>: on the dedicated machine, two threads incrementing neighbouring counters take 7 times longer than with the counters on separate lines: each increment must take the line away from the other core. Padding fixes it completely (6.4 ms ≈ the local-variable time). On the runner, the two threads rarely run at the same instant (its CPU quota makes them take turns), so the effect shrinks and everything is slower: a reminder that false sharing only exists when threads run truly concurrently, which is exactly the situation on a real HPC node.</li>
+<li><strong>Layout</strong>: the structure of arrays is 3.8 times (runner: 4.6 times) faster for a loop over one field. The array of structures moves 64 bytes per particle to use 8; the gain is less than 8× because the hardware prefetcher keeps the AoS stream flowing and part of the time goes to the additions.</li>
+</ol>
+<p>Each of these effects is a factor of 3 to 13 on a single core, larger than the speedup most codes get from their first few threads, which is why memory-aware code comes first and parallelisation second.</p></div></details>
   <div class="module-done"><button class="btn" id="mark-done" data-mod="09-omp-memory-numa">Mark module as completed ✓</button></div>
   <nav class="prevnext"><a class="prev" href="08-omp-tasks.html">← 08. OpenMP IV: Tasks, Dependences and Taskloops</a><a class="next" href="../progress.html">See your progress →</a></nav>
 </article></main>
 </div>
 <div id="toast" class="toast" hidden></div>
-<script src="../assets/search-index.js?v=94568a15cc" defer></script>
-<script src="../assets/memviz.js?v=94568a15cc" defer></script>
-<script src="../assets/widgets.js?v=94568a15cc" defer></script>
-<script src="../assets/app.js?v=94568a15cc" defer></script>
+<script src="../assets/search-index.js?v=841626109e" defer></script>
+<script src="../assets/memviz.js?v=841626109e" defer></script>
+<script src="../assets/widgets.js?v=841626109e" defer></script>
+<script src="../assets/app.js?v=841626109e" defer></script>
 </body>
 </html>
