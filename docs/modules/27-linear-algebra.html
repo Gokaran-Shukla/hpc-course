@@ -7,8 +7,8 @@
 <meta name="description" content="Learn parallel programming with OpenMP and MPI, from your first parallel loop to hybrid codes that scale on supercomputers: shared and distributed memory, performance, parallel algorithms and real scientific applications">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23b4412f'/><text x='50' y='68' text-anchor='middle' fill='white' font-family='monospace' font-weight='bold' font-size='40'>HPC</text></svg>">
 <script>try{var t=localStorage.getItem('hpc-theme');if(t)document.documentElement.dataset.theme=t;else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark';}catch(e){}</script>
-<link rel="stylesheet" href="../assets/style.css?v=0e9a444e94">
-<link rel="stylesheet" href="../assets/pygments.css?v=0e9a444e94">
+<link rel="stylesheet" href="../assets/style.css?v=c4e9a18c1d">
+<link rel="stylesheet" href="../assets/pygments.css?v=c4e9a18c1d">
 
 </head>
 <body data-page="module" data-root="../">
@@ -680,17 +680,57 @@ int main(int argc, char **argv) {
 - <strong>L107–L112</strong> The results, and an exact comparison of all checksums. Because every value is exact, <code>==</code> is the right test here.
 - <strong>L113–L119</strong> The model of the words received per process, for P = 4, 16, …, 4096. 1-D: N²(P − 1)/P. SUMMA: 2N²(√P − 1)/P. The ratio grows like √P/2.</p>
 <p><strong>Output on the course runner</strong></p>
-<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">@@OUT27@@
-</span></code></pre><textarea class="raw" hidden>@@OUT27@@</textarea></div>
-<p>@@INTERP27@@</p></div></details>
+<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">process grid 2 x 2, panel width 32
+</span><span class="ln">C = A B with N = 512 on 4 processes (268.4 MFLOP)
+</span><span class="ln">
+</span><span class="ln">method         time s   words received    GFLOP/s    sum(C)
+</span><span class="ln">1-D            0.0758           196608       3.54      -0.6
+</span><span class="ln">SUMMA          0.1329           131072       2.02      -0.6
+</span><span class="ln">expected sum -0.6; weighted checksums -31.4 and -31.4: identical
+</span><span class="ln">
+</span><span class="ln">words received per process (model, N = 512): 1-D N^2 (P-1)/P, SUMMA 2 N^2 (sqrt P - 1)/P
+</span><span class="ln">  P =    4: 1-D   196608   SUMMA   131072   ratio   1.5
+</span><span class="ln">  P =   16: 1-D   245760   SUMMA    98304   ratio   2.5
+</span><span class="ln">  P =   64: 1-D   258048   SUMMA    57344   ratio   4.5
+</span><span class="ln">  P =  256: 1-D   261120   SUMMA    30720   ratio   8.5
+</span><span class="ln">  P = 1024: 1-D   261888   SUMMA    15872   ratio  16.5
+</span><span class="ln">  P = 4096: 1-D   262080   SUMMA     8064   ratio  32.5
+</span></code></pre><textarea class="raw" hidden>process grid 2 x 2, panel width 32
+C = A B with N = 512 on 4 processes (268.4 MFLOP)
+
+method         time s   words received    GFLOP/s    sum(C)
+1-D            0.0758           196608       3.54      -0.6
+SUMMA          0.1329           131072       2.02      -0.6
+expected sum -0.6; weighted checksums -31.4 and -31.4: identical
+
+words received per process (model, N = 512): 1-D N^2 (P-1)/P, SUMMA 2 N^2 (sqrt P - 1)/P
+  P =    4: 1-D   196608   SUMMA   131072   ratio   1.5
+  P =   16: 1-D   245760   SUMMA    98304   ratio   2.5
+  P =   64: 1-D   258048   SUMMA    57344   ratio   4.5
+  P =  256: 1-D   261120   SUMMA    30720   ratio   8.5
+  P = 1024: 1-D   261888   SUMMA    15872   ratio  16.5
+  P = 4096: 1-D   262080   SUMMA     8064   ratio  32.5</textarea></div>
+<p><strong>Reading the results.</strong></p>
+<ul>
+<li><strong>Correctness.</strong> Both algorithms give exactly the same matrix. The plain sums equal the independently computed −0.6, and the weighted checksums agree bit for bit. Because all the values are exactly representable, this is a strict test that a tolerance-based comparison could not offer: a single misplaced panel or a wrong broadcast root would change the weighted sum.</li>
+<li><strong>Communication volume.</strong> The measured counts match the model exactly: 196608 words for the 1-D algorithm and 131072 for SUMMA on 4 processes. At this scale, SUMMA's advantage is only a factor of 1.5. The model shows how the gap opens with P. The 1-D volume tends to N² = 262144 words per process. SUMMA's volume falls like 2N²/√P, so the ratio is 16.5 at 1024 processes and 32.5 at 4096.</li>
+<li><strong>Times on the course runner.</strong> SUMMA was the slower of the two here: 0.133 s against 0.076 s. On the runner, 4 processes share 2 throttled cores. SUMMA performs 32 broadcasts (two per panel), and each one synchronises its row or column of processes. On an oversubscribed machine, every synchronisation can mean waiting for a descheduled process to get CPU time again. The 1-D algorithm synchronises only once.</li>
+<li><strong>Measured on a dedicated machine.</strong> I ran Open MPI on 2 dedicated cores:</li>
+<li>1 process: 0.069 s and 0.070 s (about 3.9 GFLOP/s), so the panel-by-panel computation costs nothing extra.</li>
+<li>2 processes: 0.030 s for 1-D and 0.036 s for SUMMA. With 2 processes, the grid is 2 × 1 and both algorithms move the same 131072 words.</li>
+</ul>
+<p>The superlinear speedup of the 1-D version (0.069 → 0.030 s) comes from the cache: each process's half of A and C fits better.
+- <strong>What this means.</strong> On a handful of processes, both algorithms work, and the simpler one may even be faster. SUMMA's advantage is asymptotic: it is the only one of the two whose communication shrinks with P. That shrinking is what decides the result at hundreds or thousands of processes, as in challenge 1, and it is what you'd find in ScaLAPACK's and SLATE's distributed gemm. Two caveats about the local kernel:
+  - Its 3.5–4 GFLOP/s per core is about a tenth of what a tuned <code>dgemm</code> reaches. With BLAS, the computation becomes 10 times faster, while the communication stays the same. Communication then matters 10 times more, which strengthens the case for SUMMA.
+  - The next improvement would be to overlap: start the broadcast of panel k + 1 with <code>MPI_Ibcast</code> while computing with panel k.</p></div></details>
   <div class="module-done"><button class="btn" id="mark-done" data-mod="27-linear-algebra">Mark module as completed ✓</button></div>
   <nav class="prevnext"><a class="prev" href="26-stencils-pde.html">← 26. Stencils and PDE Solvers</a><a class="next" href="../progress.html">See your progress →</a></nav>
 </article></main>
 </div>
 <div id="toast" class="toast" hidden></div>
-<script src="../assets/search-index.js?v=0e9a444e94" defer></script>
-<script src="../assets/memviz.js?v=0e9a444e94" defer></script>
-<script src="../assets/widgets.js?v=0e9a444e94" defer></script>
-<script src="../assets/app.js?v=0e9a444e94" defer></script>
+<script src="../assets/search-index.js?v=c4e9a18c1d" defer></script>
+<script src="../assets/memviz.js?v=c4e9a18c1d" defer></script>
+<script src="../assets/widgets.js?v=c4e9a18c1d" defer></script>
+<script src="../assets/app.js?v=c4e9a18c1d" defer></script>
 </body>
 </html>
