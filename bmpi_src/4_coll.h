@@ -1302,6 +1302,7 @@ BF int MPI_Get_address(const void *p, MPI_Aint *a) { *a = (MPI_Aint)(intptr_t)p;
 BF MPI_Aint MPI_Aint_add(MPI_Aint a, MPI_Aint b) { return a + b; }
 BF MPI_Aint MPI_Aint_diff(MPI_Aint a, MPI_Aint b) { return a - b; }
 BF int MPI_Pack_size(int count, MPI_Datatype dt, MPI_Comm comm, int *size) {
+    *size = 0;
     BTYPE_CHECK(t, dt);
     *size = (int)((size_t)count * t->size);
     return 0;
