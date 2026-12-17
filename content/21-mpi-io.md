@@ -1,7 +1,7 @@
 ---
 title: "MPI VIII: Parallel I/O with MPI-IO"
 part: Part III · Distributed-Memory Programming with MPI
-focus: ★★☆ Important
+focus: ★★ Important
 time: 10 h
 summary: Reading and writing one shared file from many processes. Why I/O becomes a bottleneck and the classic approaches (one file per process, funnelling through rank 0, true parallel I/O); parallel file systems (Lustre, GPFS, striping); opening and closing files, access modes, MPI_File_set_size and deleting; explicit offsets (MPI_File_read_at/write_at), individual file pointers (seek) and the shared file pointer (write_shared, write_ordered); file views - displacement, etype and filetype - for non-contiguous access with derived datatypes (subarrays of a global array); independent versus collective I/O (the _all calls), two-phase I/O and data sieving, and why collective I/O is usually much faster; nonblocking and split collective I/O; consistency semantics, MPI_File_sync and atomic mode; data representations (native, internal, external32); hints (striping, collective buffering); higher-level libraries (HDF5, NetCDF, ADIOS2). Project - checkpoint and restart of a 2-D block-distributed array in a single file, restart with a different decomposition, plus an ordered log file.
 ---

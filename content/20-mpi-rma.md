@@ -1,7 +1,7 @@
 ---
 title: "MPI VII: One-Sided Communication and Shared-Memory Windows"
 part: Part III · Distributed-Memory Programming with MPI
-focus: ★★☆ Important
+focus: ★★ Important
 time: 12 h
 summary: Remote memory access (RMA): one process reads, writes or updates another's memory without the target's participation in each transfer. Windows (MPI_Win_create, MPI_Win_allocate, MPI_Win_create_dynamic with MPI_Win_attach) and displacement units; the communication calls MPI_Put, MPI_Get and MPI_Accumulate with all reduction operations, and the atomic MPI_Get_accumulate, MPI_Fetch_and_op and MPI_Compare_and_swap; request-based MPI_Rput, MPI_Rget, MPI_Raccumulate; the memory model and the three synchronisation modes - active target with MPI_Win_fence and with post-start-complete-wait (PSCW), and passive target with MPI_Win_lock, MPI_Win_lock_all, MPI_Win_flush and MPI_Win_sync; assertions; what is and isn't allowed inside an epoch; MPI-3 shared-memory windows (MPI_Win_allocate_shared, MPI_Win_shared_query) for direct load/store between processes on one node; when RMA beats message passing; common errors. Project - a load-balanced Mandelbrot computation with a global work counter (MPI_Fetch_and_op) and results gathered in a node-wide shared-memory window.
 ---

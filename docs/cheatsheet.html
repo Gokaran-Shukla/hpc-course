@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cheat sheet · HPC Mastery</title>
+<meta name="description" content="Learn parallel programming with OpenMP and MPI, from your first parallel loop to hybrid codes that scale on supercomputers: shared and distributed memory, performance, parallel algorithms and real scientific applications">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23b4412f'/><text x='50' y='68' text-anchor='middle' fill='white' font-family='monospace' font-weight='bold' font-size='40'>HPC</text></svg>">
+<script>try{var t=localStorage.getItem('hpc-theme');if(t)document.documentElement.dataset.theme=t;else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark';}catch(e){}</script>
+<link rel="stylesheet" href="assets/style.css?v=f2505c2936">
+<link rel="stylesheet" href="assets/pygments.css?v=f2505c2936">
+
+</head>
+<body data-page="cheatsheet" data-root="">
+<div class="progress-bar" id="readbar"></div>
+<header class="topbar">
+  <button class="icon-btn" id="menu-btn" aria-label="Open navigation">☰</button>
+  <a class="brand" href="index.html"><span class="logo">HPC</span> <span>HPC Mastery</span></a>
+  <div class="search-wrap">
+    <input id="search" type="search" placeholder="Search the course…  ( / )" autocomplete="off" aria-label="Search">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <nav class="top-links">
+    <a href="playground.html">Playground</a>
+    <a href="arena.html">Practice Arena</a>
+    <a href="progress.html">Progress</a>
+  </nav>
+  <button class="icon-btn" id="theme-btn" aria-label="Toggle dark mode">◐</button>
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar"><div class="side-head">Course modules</div><ol class="modlist"><li class="side-part">Part I · Foundations of Parallel Computing</li><li class=""><a href="modules/01-why-parallel.html" data-mod="01-why-parallel"><span class="mnum">1</span><span class="mtitle">Why Parallel Computing: From One Core to a Supercomputer</span><span class="mprog" data-mod="01-why-parallel"></span></a></li><li class=""><a href="modules/02-performance-models.html" data-mod="02-performance-models"><span class="mnum">2</span><span class="mtitle">Measuring and Modelling Parallel Performance</span><span class="mprog" data-mod="02-performance-models"></span></a></li><li class=""><a href="modules/03-concurrency.html" data-mod="03-concurrency"><span class="mnum">3</span><span class="mtitle">Concurrency Fundamentals: Threads, Races, Memory Models and Dependences</span><span class="mprog" data-mod="03-concurrency"></span></a></li><li class=""><a href="modules/04-toolchain.html" data-mod="04-toolchain"><span class="mnum">4</span><span class="mtitle">The HPC Toolchain: Compilers, Builds, Clusters and Batch Jobs</span><span class="mprog" data-mod="04-toolchain"></span></a></li><li class="side-part">Part II · Shared-Memory Programming with OpenMP</li><li class=""><a href="modules/05-omp-parallel.html" data-mod="05-omp-parallel"><span class="mnum">5</span><span class="mtitle">OpenMP I: Parallel Regions and the Data Environment</span><span class="mprog" data-mod="05-omp-parallel"></span></a></li><li class=""><a href="modules/06-omp-worksharing.html" data-mod="06-omp-worksharing"><span class="mnum">6</span><span class="mtitle">OpenMP II: Work-Sharing Constructs and Loop Scheduling</span><span class="mprog" data-mod="06-omp-worksharing"></span></a></li><li class=""><a href="modules/07-omp-sync.html" data-mod="07-omp-sync"><span class="mnum">7</span><span class="mtitle">OpenMP III: Synchronisation, Reductions and the Memory Model</span><span class="mprog" data-mod="07-omp-sync"></span></a></li><li class=""><a href="modules/08-omp-tasks.html" data-mod="08-omp-tasks"><span class="mnum">8</span><span class="mtitle">OpenMP IV: Tasks, Dependences and Taskloops</span><span class="mprog" data-mod="08-omp-tasks"></span></a></li><li class=""><a href="modules/09-omp-memory-numa.html" data-mod="09-omp-memory-numa"><span class="mnum">9</span><span class="mtitle">OpenMP V: Memory, Caches, NUMA and Thread Affinity</span><span class="mprog" data-mod="09-omp-memory-numa"></span></a></li><li class=""><a href="modules/10-omp-simd.html" data-mod="10-omp-simd"><span class="mnum">10</span><span class="mtitle">OpenMP VI: SIMD Vectorisation</span><span class="mprog" data-mod="10-omp-simd"></span></a></li><li class=""><a href="modules/11-omp-advanced.html" data-mod="11-omp-advanced"><span class="mnum">11</span><span class="mtitle">OpenMP VII: Advanced Features, Libraries and Portability</span><span class="mprog" data-mod="11-omp-advanced"></span></a></li><li class=""><a href="modules/12-omp-offload.html" data-mod="12-omp-offload"><span class="mnum">12</span><span class="mtitle">OpenMP VIII: Offloading to GPUs and Accelerators</span><span class="mprog" data-mod="12-omp-offload"></span></a></li><li class=""><a href="modules/13-omp-debug-tune.html" data-mod="13-omp-debug-tune"><span class="mnum">13</span><span class="mtitle">OpenMP IX: Debugging, Correctness Tools and Performance Tuning</span><span class="mprog" data-mod="13-omp-debug-tune"></span></a></li><li class="side-part">Part III · Distributed-Memory Programming with MPI</li><li class=""><a href="modules/14-mpi-fundamentals.html" data-mod="14-mpi-fundamentals"><span class="mnum">14</span><span class="mtitle">MPI I: Fundamentals and the SPMD Model</span><span class="mprog" data-mod="14-mpi-fundamentals"></span></a></li><li class=""><a href="modules/15-mpi-p2p.html" data-mod="15-mpi-p2p"><span class="mnum">15</span><span class="mtitle">MPI II: Point-to-Point Communication in Depth</span><span class="mprog" data-mod="15-mpi-p2p"></span></a></li><li class=""><a href="modules/16-mpi-nonblocking.html" data-mod="16-mpi-nonblocking"><span class="mnum">16</span><span class="mtitle">MPI III: Nonblocking and Persistent Communication</span><span class="mprog" data-mod="16-mpi-nonblocking"></span></a></li><li class=""><a href="modules/17-mpi-collectives.html" data-mod="17-mpi-collectives"><span class="mnum">17</span><span class="mtitle">MPI IV: Collective Communication</span><span class="mprog" data-mod="17-mpi-collectives"></span></a></li><li class=""><a href="modules/18-mpi-datatypes.html" data-mod="18-mpi-datatypes"><span class="mnum">18</span><span class="mtitle">MPI V: Derived Datatypes</span><span class="mprog" data-mod="18-mpi-datatypes"></span></a></li><li class=""><a href="modules/19-mpi-communicators.html" data-mod="19-mpi-communicators"><span class="mnum">19</span><span class="mtitle">MPI VI: Communicators, Groups and Topologies</span><span class="mprog" data-mod="19-mpi-communicators"></span></a></li><li class=""><a href="modules/20-mpi-rma.html" data-mod="20-mpi-rma"><span class="mnum">20</span><span class="mtitle">MPI VII: One-Sided Communication and Shared-Memory Windows</span><span class="mprog" data-mod="20-mpi-rma"></span></a></li><li class=""><a href="modules/21-mpi-io.html" data-mod="21-mpi-io"><span class="mnum">21</span><span class="mtitle">MPI VIII: Parallel I/O with MPI-IO</span><span class="mprog" data-mod="21-mpi-io"></span></a></li><li class=""><a href="modules/22-mpi-advanced.html" data-mod="22-mpi-advanced"><span class="mnum">22</span><span class="mtitle">MPI IX: Threads, Errors, Tools and the Rest of the Standard</span><span class="mprog" data-mod="22-mpi-advanced"></span></a></li><li class="side-part">Part IV · Hybrid Programming and Performance at Scale</li><li class=""><a href="modules/23-hybrid.html" data-mod="23-hybrid"><span class="mnum">23</span><span class="mtitle">Hybrid Programming: MPI + OpenMP (and GPUs)</span><span class="mprog" data-mod="23-hybrid"></span></a></li><li class=""><a href="modules/24-performance-scalability.html" data-mod="24-performance-scalability"><span class="mnum">24</span><span class="mtitle">Performance Analysis and Scalability at Scale</span><span class="mprog" data-mod="24-performance-scalability"></span></a></li><li class=""><a href="modules/25-load-balancing.html" data-mod="25-load-balancing"><span class="mnum">25</span><span class="mtitle">Domain Decomposition and Load Balancing</span><span class="mprog" data-mod="25-load-balancing"></span></a></li><li class="side-part">Part V · Parallel Algorithms and Applications</li><li class=""><a href="modules/26-stencils-pde.html" data-mod="26-stencils-pde"><span class="mnum">26</span><span class="mtitle">Stencils and PDE Solvers</span><span class="mprog" data-mod="26-stencils-pde"></span></a></li><li class=""><a href="modules/27-linear-algebra.html" data-mod="27-linear-algebra"><span class="mnum">27</span><span class="mtitle">Dense and Sparse Linear Algebra</span><span class="mprog" data-mod="27-linear-algebra"></span></a></li><li class=""><a href="modules/28-sort-graph-fft-mc.html" data-mod="28-sort-graph-fft-mc"><span class="mnum">28</span><span class="mtitle">Sorting, Graphs, FFTs and Monte Carlo</span><span class="mprog" data-mod="28-sort-graph-fft-mc"></span></a></li><li class=""><a href="modules/29-particles-nbody-md.html" data-mod="29-particles-nbody-md"><span class="mnum">29</span><span class="mtitle">Particles, N-Body Methods and Molecular Dynamics</span><span class="mprog" data-mod="29-particles-nbody-md"></span></a></li><li class=""><a href="modules/30-libraries-ecosystem.html" data-mod="30-libraries-ecosystem"><span class="mnum">30</span><span class="mtitle">Libraries and the HPC Software Ecosystem</span><span class="mprog" data-mod="30-libraries-ecosystem"></span></a></li><li class="side-part">Part VI · HPC in Practice and Capstone</li><li class=""><a href="modules/31-hpc-in-practice.html" data-mod="31-hpc-in-practice"><span class="mnum">31</span><span class="mtitle">HPC in Practice: Running, Testing, Reproducing and Surviving at Scale</span><span class="mprog" data-mod="31-hpc-in-practice"></span></a></li><li class=""><a href="modules/32-capstone.html" data-mod="32-capstone"><span class="mnum">32</span><span class="mtitle">Capstone: A Hybrid MPI + OpenMP Heat Solver, End to End</span><span class="mprog" data-mod="32-capstone"></span></a></li></ol><div class="side-foot"><a href="index.html#plan">Study plan</a> · <a href="cheatsheet.html">Cheat sheet</a></div></aside>
+  <main class="content" id="main"><article class="module"><h1>Cheat sheet</h1>
+<p>The essentials of the whole course on one page. Each section links back to its module.</p>
+<h2>Compiling and running (<a href="modules/04-toolchain.html">Module 4</a>, <a href="modules/31-hpc-in-practice.html">Module 31</a>)</h2>
+<table>
+<thead>
+<tr>
+<th>Purpose</th>
+<th>Command</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>OpenMP program</td>
+<td><code>gcc -O2 -fopenmp app.c -o app</code> (Clang: <code>-fopenmp</code>; Intel: <code>-qopenmp</code>; NVHPC: <code>-mp</code>)</td>
+</tr>
+<tr>
+<td>run with 8 threads, pinned</td>
+<td><code>OMP_NUM_THREADS=8 OMP_PLACES=cores OMP_PROC_BIND=close ./app</code></td>
+</tr>
+<tr>
+<td>MPI program</td>
+<td><code>mpicc -O2 app.c -o app</code> (wrappers: <code>mpicc</code>, <code>mpicxx</code>, <code>mpifort</code>; <code>mpicc -show</code> shows the real command)</td>
+</tr>
+<tr>
+<td>run 4 processes</td>
+<td><code>mpirun -np 4 ./app</code> (inside Slurm: <code>srun -n 4 ./app</code>)</td>
+</tr>
+<tr>
+<td>hybrid</td>
+<td><code>mpicc -O2 -fopenmp ...</code>; <code>OMP_NUM_THREADS=16 srun --ntasks-per-node=8 --cpus-per-task=16 --cpu-bind=cores ./app</code></td>
+</tr>
+<tr>
+<td>vectorisation report</td>
+<td><code>-fopt-info-vec-optimized</code> (GCC), <code>-Rpass=loop-vectorize</code> (Clang)</td>
+</tr>
+<tr>
+<td>tuned for this CPU</td>
+<td><code>-O3 -march=native</code></td>
+</tr>
+<tr>
+<td>debugging build</td>
+<td><code>-g -O0</code> (or <code>-Og</code>), <code>-fsanitize=address</code>, <code>-fsanitize=thread</code></td>
+</tr>
+<tr>
+<td>show thread binding</td>
+<td><code>OMP_DISPLAY_AFFINITY=true</code>, <code>srun --cpu-bind=verbose</code></td>
+</tr>
+<tr>
+<td>CMake</td>
+<td><code>find_package(MPI REQUIRED)</code>, <code>find_package(OpenMP REQUIRED)</code>, <code>target_link_libraries(app PRIVATE MPI::MPI_C OpenMP::OpenMP_C)</code></td>
+</tr>
+</tbody>
+</table>
+<h2>OpenMP: regions and data (<a href="modules/05-omp-parallel.html">Module 5</a>)</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>parallel region</td>
+<td><code>#pragma omp parallel</code> — a team of threads runs the block; implicit barrier at the end</td>
+</tr>
+<tr>
+<td>who am I</td>
+<td><code>omp_get_thread_num()</code>, <code>omp_get_num_threads()</code>, <code>omp_get_max_threads()</code>, <code>omp_get_wtime()</code></td>
+</tr>
+<tr>
+<td>data-sharing</td>
+<td><code>shared(x)</code> · <code>private(x)</code> (uninitialised) · <code>firstprivate(x)</code> (copy in) · <code>lastprivate(x)</code> (copy out) · <code>default(none)</code> (force explicit)</td>
+</tr>
+<tr>
+<td>rules</td>
+<td>variables declared inside the region are private; loop indices of work-shared loops are private; everything else is shared by default</td>
+</tr>
+<tr>
+<td>if / num_threads</td>
+<td><code>#pragma omp parallel if(n &gt; 10000) num_threads(4)</code></td>
+</tr>
+</tbody>
+</table>
+<h2>OpenMP: work sharing (<a href="modules/06-omp-worksharing.html">Module 6</a>)</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>loop</td>
+<td><code>#pragma omp parallel for</code> (iterations must be independent)</td>
+</tr>
+<tr>
+<td>schedules</td>
+<td><code>schedule(static)</code> equal blocks, lowest overhead · <code>static,c</code> round-robin chunks · <code>dynamic,c</code> first come, first served · <code>guided,c</code> shrinking chunks · <code>runtime</code> from <code>OMP_SCHEDULE</code></td>
+</tr>
+<tr>
+<td>nested loops</td>
+<td><code>collapse(2)</code> merges perfectly nested loops into one iteration space</td>
+</tr>
+<tr>
+<td>reduction</td>
+<td><code>reduction(+:sum)</code>, also <code>* min max &amp; \| ^ &amp;&amp; \|\|</code>, arrays <code>reduction(+:a[0:n])</code>, <code>declare reduction</code> for custom types</td>
+</tr>
+<tr>
+<td>other</td>
+<td><code>sections</code> / <code>section</code>, <code>single</code> (one thread, implicit barrier), <code>masked</code> (thread 0, no barrier), <code>nowait</code> (drop the implicit barrier), <code>ordered</code></td>
+</tr>
+</tbody>
+</table>
+<h2>OpenMP: synchronisation and memory (<a href="modules/07-omp-sync.html">Module 7</a>)</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>mutual exclusion</td>
+<td><code>critical</code> (named: <code>critical(name)</code>), <code>omp_lock_t</code> with <code>omp_set_lock</code>/<code>omp_unset_lock</code></td>
+</tr>
+<tr>
+<td>single updates</td>
+<td><code>#pragma omp atomic</code> (<code>update</code>, <code>read</code>, <code>write</code>, <code>capture</code>), far cheaper than critical</td>
+</tr>
+<tr>
+<td>barrier</td>
+<td><code>#pragma omp barrier</code> (all threads of the team must reach it)</td>
+</tr>
+<tr>
+<td>memory</td>
+<td><code>flush</code>; atomics with <code>seq_cst</code> / <code>acquire</code> / <code>release</code>; data races are undefined behaviour</td>
+</tr>
+<tr>
+<td>false sharing</td>
+<td>per-thread data in the same 64-byte cache line: pad to 64 bytes, or use local variables plus a reduction</td>
+</tr>
+</tbody>
+</table>
+<h2>OpenMP: tasks, NUMA, SIMD, offload (<a href="modules/08-omp-tasks.html">Modules 8–12</a>)</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>tasks</td>
+<td><code>#pragma omp task</code> (inside <code>parallel</code> + <code>single</code>), <code>taskwait</code>, <code>taskgroup</code>, <code>depend(in: a) depend(out: b)</code>, <code>taskloop grainsize(g)</code>, cut-off with <code>if(n &gt; cutoff)</code> or <code>final</code></td>
+</tr>
+<tr>
+<td>NUMA</td>
+<td>first touch: initialise data in a parallel loop with the same schedule as the compute loops; <code>OMP_PLACES=cores</code>, <code>OMP_PROC_BIND=close/spread</code></td>
+</tr>
+<tr>
+<td>SIMD</td>
+<td><code>#pragma omp simd</code>, <code>simd reduction(+:s)</code>, <code>safelen(k)</code>, <code>aligned(p:64)</code>, <code>declare simd</code>, <code>parallel for simd</code></td>
+</tr>
+<tr>
+<td>GPU offload</td>
+<td><code>#pragma omp target teams distribute parallel for map(to: a[0:n]) map(from: b[0:n])</code>; <code>target data</code> / <code>target enter data</code> keep data on the device; <code>OMP_TARGET_OFFLOAD=MANDATORY</code></td>
+</tr>
+<tr>
+<td>tools</td>
+<td>Archer / ThreadSanitizer for races; VTune, perf, LIKWID for performance (<a href="modules/13-omp-debug-tune.html">Module 13</a>)</td>
+</tr>
+</tbody>
+</table>
+<h2>MPI: basics and point to point (<a href="modules/14-mpi-fundamentals.html">Modules 14–16</a>)</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>skeleton</td>
+<td><code>MPI_Init(&amp;argc, &amp;argv)</code> · <code>MPI_Comm_rank(MPI_COMM_WORLD, &amp;rank)</code> · <code>MPI_Comm_size(..., &amp;size)</code> · <code>MPI_Finalize()</code></td>
+</tr>
+<tr>
+<td>blocking</td>
+<td><code>MPI_Send(buf, n, MPI_DOUBLE, dest, tag, comm)</code> · <code>MPI_Recv(buf, n, MPI_DOUBLE, src, tag, comm, &amp;status)</code></td>
+</tr>
+<tr>
+<td>wildcards</td>
+<td><code>MPI_ANY_SOURCE</code>, <code>MPI_ANY_TAG</code>; <code>status.MPI_SOURCE</code>, <code>status.MPI_TAG</code>; <code>MPI_Get_count</code> for the length</td>
+</tr>
+<tr>
+<td>no deadlock</td>
+<td><code>MPI_Sendrecv</code> (exchanges), or nonblocking calls; never rely on <code>MPI_Send</code> buffering (eager limit)</td>
+</tr>
+<tr>
+<td>send modes</td>
+<td><code>MPI_Ssend</code> (synchronous: use it to test for unsafe code) · <code>MPI_Bsend</code> (buffered) · <code>MPI_Rsend</code> (ready)</td>
+</tr>
+<tr>
+<td>nonblocking</td>
+<td><code>MPI_Isend</code> / <code>MPI_Irecv</code> → <code>MPI_Wait</code>, <code>MPI_Waitall</code>, <code>MPI_Test</code>; don't touch the buffer until completion</td>
+</tr>
+<tr>
+<td>persistent</td>
+<td><code>MPI_Send_init</code> / <code>MPI_Recv_init</code> once, then <code>MPI_Startall</code> + <code>MPI_Waitall</code> every iteration</td>
+</tr>
+<tr>
+<td>no partner</td>
+<td><code>MPI_PROC_NULL</code>: sends and receives complete immediately and do nothing</td>
+</tr>
+<tr>
+<td>time</td>
+<td><code>MPI_Wtime()</code>; report the maximum over processes</td>
+</tr>
+</tbody>
+</table>
+<h2>MPI: collectives (<a href="modules/17-mpi-collectives.html">Module 17</a>)</h2>
+<table>
+<thead>
+<tr>
+<th>Operation</th>
+<th>Effect</th>
+<th>Typical cost</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>MPI_Barrier</code></td>
+<td>everyone waits</td>
+<td>α log P</td>
+</tr>
+<tr>
+<td><code>MPI_Bcast</code></td>
+<td>root → all</td>
+<td>α log P + n/β (large n: about 2n/β)</td>
+</tr>
+<tr>
+<td><code>MPI_Reduce</code> / <code>MPI_Allreduce</code></td>
+<td>combine (<code>MPI_SUM</code>, <code>MPI_MAX</code>, <code>MPI_MINLOC</code>, user <code>MPI_Op</code>) to root / to all</td>
+<td>α log P + about 2n/β</td>
+</tr>
+<tr>
+<td><code>MPI_Scatter(v)</code> / <code>MPI_Gather(v)</code></td>
+<td>distribute / collect pieces</td>
+<td>α log P + n/β</td>
+</tr>
+<tr>
+<td><code>MPI_Allgather(v)</code></td>
+<td>everyone gets everything</td>
+<td>α log P + n(P−1)/(Pβ)</td>
+</tr>
+<tr>
+<td><code>MPI_Alltoall(v)</code></td>
+<td>personalised exchange (transpose)</td>
+<td>α(P−1) + n/β</td>
+</tr>
+<tr>
+<td><code>MPI_Scan</code> / <code>MPI_Exscan</code></td>
+<td>prefix reductions</td>
+<td>α log P</td>
+</tr>
+<tr>
+<td><code>MPI_Iallreduce</code>, ...</td>
+<td>nonblocking versions, to overlap</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<p>All processes of the communicator must call a collective in the same order. <code>MPI_IN_PLACE</code> avoids a separate send buffer.</p>
+<h2>MPI: datatypes, communicators, topologies (<a href="modules/18-mpi-datatypes.html">Modules 18–19</a>)</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>column of a row-major matrix</td>
+<td><code>MPI_Type_vector(nrows, 1, ncols, MPI_DOUBLE, &amp;t)</code>, then <code>MPI_Type_commit(&amp;t)</code>; <code>MPI_Type_free</code> at the end</td>
+</tr>
+<tr>
+<td>block of an array</td>
+<td><code>MPI_Type_create_subarray(ndims, sizes, subsizes, starts, MPI_ORDER_C, MPI_DOUBLE, &amp;t)</code></td>
+</tr>
+<tr>
+<td>structs</td>
+<td><code>MPI_Type_create_struct</code> with <code>offsetof</code>; <code>MPI_Type_create_resized</code> for the extent</td>
+</tr>
+<tr>
+<td>split</td>
+<td><code>MPI_Comm_split(comm, color, key, &amp;newcomm)</code>; <code>MPI_UNDEFINED</code> → <code>MPI_COMM_NULL</code></td>
+</tr>
+<tr>
+<td>per node</td>
+<td><code>MPI_Comm_split_type(comm, MPI_COMM_TYPE_SHARED, 0, MPI_INFO_NULL, &amp;node)</code></td>
+</tr>
+<tr>
+<td>library isolation</td>
+<td><code>MPI_Comm_dup(comm, &amp;mine)</code>; <code>MPI_Comm_free(&amp;mine)</code></td>
+</tr>
+<tr>
+<td>Cartesian grid</td>
+<td><code>MPI_Dims_create(P, 2, dims)</code> · <code>MPI_Cart_create(comm, 2, dims, periods, reorder, &amp;cart)</code> · <code>MPI_Cart_coords</code> · <code>MPI_Cart_shift(cart, dim, 1, &amp;src, &amp;dst)</code> · <code>MPI_Cart_sub</code></td>
+</tr>
+<tr>
+<td>graph neighbours</td>
+<td><code>MPI_Dist_graph_create_adjacent</code>; <code>MPI_Neighbor_alltoall(v/w)</code></td>
+</tr>
+</tbody>
+</table>
+<h2>MPI: one-sided, I/O, threads, errors (<a href="modules/20-mpi-rma.html">Modules 20–22</a>)</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>windows</td>
+<td><code>MPI_Win_create</code> / <code>MPI_Win_allocate</code> / <code>MPI_Win_allocate_shared</code> (+ <code>MPI_Win_shared_query</code>)</td>
+</tr>
+<tr>
+<td>access</td>
+<td><code>MPI_Put</code>, <code>MPI_Get</code>, <code>MPI_Accumulate</code>, <code>MPI_Fetch_and_op</code>, <code>MPI_Compare_and_swap</code></td>
+</tr>
+<tr>
+<td>synchronisation</td>
+<td><code>MPI_Win_fence</code> (active) · <code>MPI_Win_lock</code> / <code>MPI_Win_unlock</code>, <code>MPI_Win_lock_all</code> + <code>MPI_Win_flush</code> (passive)</td>
+</tr>
+<tr>
+<td>parallel I/O</td>
+<td><code>MPI_File_open</code> (collective) · <code>MPI_File_set_view(fh, disp, etype, filetype, "native", info)</code> · <code>MPI_File_write_all</code> / <code>read_all</code> (collective, use them) · <code>MPI_File_write_at</code></td>
+</tr>
+<tr>
+<td>threads</td>
+<td><code>MPI_Init_thread(&amp;argc, &amp;argv, MPI_THREAD_FUNNELED, &amp;provided)</code> — levels SINGLE &lt; FUNNELED &lt; SERIALIZED &lt; MULTIPLE; check <code>provided</code></td>
+</tr>
+<tr>
+<td>errors</td>
+<td><code>MPI_Comm_set_errhandler(comm, MPI_ERRORS_RETURN)</code>, <code>MPI_Error_string</code>; stop everything with <code>MPI_Abort(comm, code)</code></td>
+</tr>
+<tr>
+<td>version</td>
+<td><code>MPI_Get_version</code>, <code>MPI_Get_library_version</code></td>
+</tr>
+</tbody>
+</table>
+<h2>Performance formulas (<a href="modules/02-performance-models.html">Module 2</a>, <a href="modules/24-performance-scalability.html">Module 24</a>)</h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>speedup, efficiency</td>
+<td>S(P) = T₁/T_P, E(P) = S(P)/P</td>
+</tr>
+<tr>
+<td>Amdahl (fixed problem)</td>
+<td>S(P) = 1 / (s + (1 − s)/P) ≤ 1/s</td>
+</tr>
+<tr>
+<td>Gustafson (scaled problem)</td>
+<td>S(P) = s + (1 − s)·P</td>
+</tr>
+<tr>
+<td>Karp–Flatt serial fraction</td>
+<td>e = (1/S − 1/P) / (1 − 1/P)</td>
+</tr>
+<tr>
+<td>message time</td>
+<td>T(n) = α + n/β; half-performance length n½ = α·β</td>
+</tr>
+<tr>
+<td>roofline</td>
+<td>attainable FLOP/s = min(peak, bandwidth × arithmetic intensity)</td>
+</tr>
+<tr>
+<td>load balance (POP)</td>
+<td>mean / max of per-process useful time; imbalance factor = max / mean</td>
+</tr>
+<tr>
+<td>halo / work ratio</td>
+<td>1-D strips: 2N per process (constant); 2-D blocks: 4N/√P per process (shrinking)</td>
+</tr>
+<tr>
+<td>checkpoint interval (Young)</td>
+<td>τ = √(2·C·MTBF)</td>
+</tr>
+<tr>
+<td>explicit heat equation</td>
+<td>Δt ≤ h²/(2dα) in d dimensions</td>
+</tr>
+</tbody>
+</table>
+<h2>Hybrid layout and job scripts (<a href="modules/23-hybrid.html">Module 23</a>, <a href="modules/31-hpc-in-practice.html">Module 31</a>)</h2>
+<ul>
+<li>ranks per node × threads per rank = cores per node (never more)</li>
+<li>at least one rank per NUMA domain or socket; one rank per GPU</li>
+<li>request <code>MPI_THREAD_FUNNELED</code> if only the main thread calls MPI outside parallel regions; <code>MULTIPLE</code> if threads call MPI</li>
+<li>bind: <code>OMP_PLACES=cores OMP_PROC_BIND=close</code>, <code>srun --cpu-bind=cores</code>; verify the binding</li>
+<li>Slurm: <code>--nodes</code>, <code>--ntasks-per-node</code>, <code>--cpus-per-task</code>, <code>--time</code> (accurate!), <code>--array</code>, <code>--dependency=afterok:&lt;id&gt;</code></li>
+</ul>
+<h2>Most common bugs, and the fix</h2>
+<table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>Likely cause</th>
+<th>Fix</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>wrong sum, varies between runs</td>
+<td>data race on a shared accumulator</td>
+<td><code>reduction</code> or <code>atomic</code></td>
+</tr>
+<tr>
+<td>slower with more threads</td>
+<td>false sharing, too little work per thread, oversubscription</td>
+<td>pad or use locals; bigger chunks; fewer threads</td>
+</tr>
+<tr>
+<td>results change with thread or process count</td>
+<td>floating-point order (normal) or a race or boundary bug (not normal)</td>
+<td>compare with a tolerance; deterministic or exact reductions (<a href="modules/31-hpc-in-practice.html">Module 31</a>); test several P</td>
+</tr>
+<tr>
+<td>program hangs</td>
+<td>send/send deadlock, mismatched collectives, missing receive</td>
+<td><code>MPI_Sendrecv</code> or nonblocking calls; same collectives on all ranks; check counts and tags</td>
+</tr>
+<tr>
+<td>hangs only for large messages</td>
+<td>relied on eager buffering of <code>MPI_Send</code></td>
+<td>test with <code>MPI_Ssend</code>; restructure</td>
+</tr>
+<tr>
+<td>garbage in received data</td>
+<td>buffer reused before <code>MPI_Wait</code>, wrong datatype or count</td>
+<td>complete requests first; check the type signature</td>
+</tr>
+<tr>
+<td>crash at exit or in a library</td>
+<td>collective on <code>MPI_COMM_WORLD</code> inside a library; unfreed types or communicators</td>
+<td><code>MPI_Comm_dup</code> in libraries; free what you create</td>
+</tr>
+<tr>
+<td>one process much slower</td>
+<td>load imbalance, a noisy node, rank 0 doing extra serial work</td>
+<td>measure max/mean; rebalance (<a href="modules/25-load-balancing.html">Module 25</a>)</td>
+</tr>
+<tr>
+<td>energy drifts in MD</td>
+<td>missing interactions at boundaries, wrong neighbour-list criterion</td>
+<td>skin/2 rule; check ghosts and migration (<a href="modules/29-particles-nbody-md.html">Module 29</a>)</td>
+</tr>
+</tbody>
+</table>
+<h2>Tools</h2>
+<table>
+<thead>
+<tr>
+<th>Task</th>
+<th>Tools</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>races (OpenMP)</td>
+<td>Archer, ThreadSanitizer (<code>-fsanitize=thread</code>), Intel Inspector</td>
+</tr>
+<tr>
+<td>MPI correctness</td>
+<td>MUST, <code>MPI_Ssend</code> testing, the playground's deadlock detector</td>
+</tr>
+<tr>
+<td>memory errors</td>
+<td>AddressSanitizer (<code>-fsanitize=address</code>), Valgrind memcheck</td>
+</tr>
+<tr>
+<td>debugging</td>
+<td>gdb (attach to a rank), Linaro DDT, TotalView, STAT (hangs)</td>
+</tr>
+<tr>
+<td>profiling</td>
+<td>perf, gprof, VTune, LIKWID, PAPI, HPCToolkit, Score-P + Scalasca / Vampir / Cube, TAU, Linaro MAP, mpiP, Darshan (I/O)</td>
+</tr>
+<tr>
+<td>building</td>
+<td>Spack, EasyBuild, environment modules (Lmod), CMake, Apptainer</td>
+</tr>
+</tbody>
+</table></article></main>
+</div>
+<div id="toast" class="toast" hidden></div>
+<script src="assets/search-index.js?v=f2505c2936" defer></script>
+<script src="assets/memviz.js?v=f2505c2936" defer></script>
+<script src="assets/widgets.js?v=f2505c2936" defer></script>
+<script src="assets/app.js?v=f2505c2936" defer></script>
+</body>
+</html>
