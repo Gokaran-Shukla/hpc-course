@@ -523,8 +523,52 @@ int main(void) {
 **Output on the course runner**
 
 ```text
-@@OUT24@@
+timer resolution 1.0e-09 s, cost of one call 1036.3 ns, 2 cores
+
+kernel   thr    min ms    median    max ms   GFLOP/s      GB/s
+triad      1      8.79      9.67     10.20      0.87     10.41
+triad      2      7.00      7.81      8.21      1.07     12.89
+fma        1      1.50      1.92      2.51      8.75      0.00
+fma        2      1.45      1.87      2.08      8.97      0.00
+stencil    1      6.95      7.11      8.22      2.36      9.43
+stencil    2      5.15      5.71      6.94      2.94     11.75
+
+kernel    speedup efficiency Karp-Flatt e
+triad        1.24        62%        0.615
+fma          1.03        51%        0.950
+stencil      1.25        62%        0.605
+
+measured roofs: 12.9 GB/s (triad), 9.0 GFLOP/s (fma)
+stencil: intensity 0.250 flop/byte -> attainable 3.22 GFLOP/s, achieved 2.94 (91%): memory-bound
 ```
 
-@@INTERP24@@
+**The timer.** One call of `omp_get_wtime` costs about **1 µs** on the runner, against 30–40 ns on the dedicated test machine. The runner executes programs in a sandbox that intercepts system calls, and there the fast user-space clock (Linux's vDSO) isn't available, so every clock read is a real system call. Lesson: measure your timer before timing short things; here, timing anything shorter than about 100 µs individually would be dominated by the timer itself.
+
+**The "2 cores".** With 2 threads the compute kernel is no faster (speedup 1.03) and the memory kernels gain only 25 %: the runner's two reported cores are not two dedicated cores, as the Karp–Flatt values (0.6–0.95, i.e. "most of the work behaves as if serial") make plain. On a shared machine, the metric is measuring the environment, not the code.
+
+**On a dedicated machine** (2 cores of a 2.1 GHz Xeon with AVX-512, same flags):
+
+```text
+timer resolution 1.0e-09 s, cost of one call 32.1 ns, 2 cores
+
+kernel   thr    min ms    median    max ms   GFLOP/s      GB/s
+triad      1      7.53      7.75      8.29      1.08     12.99
+triad      2      2.13      2.20      3.71      3.81     45.73
+fma        1      1.26      1.34      1.43     12.49      0.00
+fma        2      0.76      0.77      0.92     21.72      0.00
+stencil    1      3.26      4.67      5.69      3.60     14.38
+stencil    2      1.44      1.49      2.41     11.22     44.90
+
+kernel    speedup efficiency Karp-Flatt e
+triad        3.52       176%       -0.432
+fma          1.74        87%        0.150
+stencil      3.12       156%       -0.359
+
+measured roofs: 45.7 GB/s (triad), 21.7 GFLOP/s (fma)
+stencil: intensity 0.250 flop/byte -> attainable 11.43 GFLOP/s, achieved 11.22 (98%): memory-bound
+```
+
+Here every lesson of the module appears. The **compute** kernel scales almost perfectly (87 %; the Karp–Flatt value 0.15 reflects thread start-up and the reduction for a kernel of under a millisecond). The **memory** kernels are **superlinear** (176 % and 156 %, negative Karp–Flatt): one core alone reaches only 13 GB/s, because a single core can only keep a limited number of cache misses in flight, while two cores together reach 45 GB/s. (On this machine the 96 MiB of arrays also fit into its very large 260 MiB L3 cache, so these are cache rather than DRAM bandwidths: "memory bandwidth" always means the bandwidth of whichever level the data lives in.) And the stencil sits right on the roofline: 98 % of the performance its intensity allows, so no amount of instruction-level tuning can make it faster; only increasing its arithmetic intensity can (e.g. temporal blocking, which performs several time steps per pass over the data, Module 26).
+
+The spread between minimum and maximum (often 20–50 %) shows why single measurements mislead, and the difference between the two machines shows why the conditions of a measurement must be reported with it.
 :::
