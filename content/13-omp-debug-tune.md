@@ -548,7 +548,7 @@ buggy version:
 fixed version:
   1 threads: hist ok   , max ok   , big ok   , mean 0.50001180330389738  (1.9 ms)
   2 threads: hist ok   , max ok   , big ok   , mean 0.50001180330389738  (1.5 ms)
-  3 threads: hist ok   , max ok   , big ok   , mean 0.50001180330389738  (1.7 ms)
+  3 threads: hist ok   , max ok   , big ok   , mean 0.50001180330389738  (1.8 ms)
   4 threads: hist ok   , max ok   , big ok   , mean 0.50001180330389738  (1.7 ms)
 ```
 
