@@ -453,7 +453,7 @@ Write `simdlab.c` comparing scalar and vectorised versions of five kernels on ar
 
 **Design decisions**
 
-- Compile the whole file with `-O3 -march=native -ffast-math` (the first line `// gcc-flags: …` does this on the course's runner) and produce the scalar versions with the function attribute `optimize("no-tree-vectorize")`, so both versions are compiled by the same compiler with the same flags except vectorisation.
+- Compile the whole file with `-O3 -march=native -ffast-math -lmvec` (the first line `// gcc-flags: …` does this on the course's runner) and produce the scalar versions with the function attribute `optimize("no-tree-vectorize")`, so both versions are compiled by the same compiler with the same flags except vectorisation.
 - Mark all kernels `noinline`, so the compiler can't merge them into the timing loop.
 - Make the arrays global (not `static`), or the compiler may notice that some results are never read and delete the work.
 - Repeat each kernel 20 000 times, take the best of 3, and report nanoseconds per element.
@@ -465,7 +465,7 @@ Write `simdlab.c` comparing scalar and vectorised versions of five kernels on ar
 
 :::answer Full solution with line-by-line explanation
 ```c perf
-// gcc-flags: -O3 -march=native -ffast-math
+// gcc-flags: -O3 -march=native -ffast-math -lmvec
 #include <stdio.h>
 #include <stdlib.h>
 #include <math.h>
@@ -542,7 +542,7 @@ int main(void) {
     return sink == 42.0;
 }
 ```
-- **L1** On the course's runner, this comment adds compiler flags: `-O3`, the host CPU's full instruction set, and fast-math (needed to use vector versions of `exp` and `sin`, and to reassociate reductions).
+- **L1** On the course's runner, this comment adds compiler flags: `-O3`, the host CPU's full instruction set, fast-math (needed to use vector versions of `exp` and `sin`, and to reassociate reductions), and `-lmvec`, glibc's vector math library (on most Linux systems `-lm` pulls it in automatically).
 - **L7–L10** Small arrays (32 KiB each), many repetitions, and two attributes: `NOVEC` disables the vectoriser for one function, `VEC` only prevents inlining.
 - **L12–L14** The data: four global arrays (global so the compiler must keep all stores), and an array of 3-D points as AoS.
 - **L16–L20** saxpy, scalar and with `omp simd`.

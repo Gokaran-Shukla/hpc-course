@@ -102,7 +102,7 @@
     }, timeoutMs);
   }
   // A program may ask for extra flags with a comment such as  // gcc-flags: -O3 -march=native
-  const SAFE_FLAG = /^(-O[0-3s]|-Ofast|-march=native|-mavx2|-mavx512f|-mfma|-ffast-math|-fno-tree-vectorize|-fopt-info-vec(-missed|-all)?|-fsanitize=(thread|address|undefined)|-g|-D[A-Za-z_]\w*(=[\w.]+)?|-lm|-funroll-loops|-fno-openmp|-Wextra)$/;
+  const SAFE_FLAG = /^(-O[0-3s]|-Ofast|-march=native|-mavx2|-mavx512f|-mfma|-ffast-math|-fno-tree-vectorize|-fopt-info-vec(-missed|-all)?|-fsanitize=(thread|address|undefined)|-g|-D[A-Za-z_]\w*(=[\w.]+)?|-lm|-funroll-loops|-fno-openmp|-Wextra|-lmvec)$/;
   function srcFlags(src) {
     const m = /^\s*\/\/\s*gcc-flags:\s*(.+)$/m.exec(src || "");
     return m ? m[1].trim().split(/\s+/).filter((f) => SAFE_FLAG.test(f)) : [];
