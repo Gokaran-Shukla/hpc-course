@@ -7,8 +7,8 @@
 <meta name="description" content="Learn parallel programming with OpenMP and MPI, from your first parallel loop to hybrid codes that scale on supercomputers: shared and distributed memory, performance, parallel algorithms and real scientific applications">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23b4412f'/><text x='50' y='68' text-anchor='middle' fill='white' font-family='monospace' font-weight='bold' font-size='40'>HPC</text></svg>">
 <script>try{var t=localStorage.getItem('hpc-theme');if(t)document.documentElement.dataset.theme=t;else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark';}catch(e){}</script>
-<link rel="stylesheet" href="../assets/style.css?v=f9a491629b">
-<link rel="stylesheet" href="../assets/pygments.css?v=f9a491629b">
+<link rel="stylesheet" href="../assets/style.css?v=3fb31d5c7c">
+<link rel="stylesheet" href="../assets/pygments.css?v=3fb31d5c7c">
 
 </head>
 <body data-page="module" data-root="../">
@@ -590,7 +590,7 @@ void spread(int value, int out[4]) {
 </ol>
 <details class="answer"><summary>Answer</summary><div class="answer-body"><p>Memory pages are placed on the NUMA node of the thread that first touches them. With a dynamic schedule for the initialisation, pages end up on unpredictable sockets: roughly half of each thread's static block during the time steps is on the other socket, so half of the memory traffic crosses the inter-socket link, which has lower bandwidth and higher latency. Fix: initialise with the <strong>same static schedule</strong> as the compute loops (and the same thread count and binding), so each thread first-touches exactly the pages it later uses (Module 9).</p></div></details>
 <h2 id="plan-your-project-mandelbrot-load-balancing"><a class="anchor" href="#plan-your-project-mandelbrot-load-balancing">#</a>Plan your project: Mandelbrot load balancing</h2>
-<p>The Mandelbrot set is the classic irregular workload: computing a pixel takes anything from one iteration (far outside the set) to the maximum (inside the set). Render a 960 × 600 image of the upper part of the set, with the rows of the image as the parallel loop, and compare six schedules: <code>static</code>, <code>static,1</code>, <code>static,50</code>, <code>dynamic,1</code>, <code>dynamic,20</code> and <code>guided</code>.</p>
+<p>The Mandelbrot set is the classic irregular workload: computing a pixel takes anything from one iteration (far outside the set) to the maximum (inside the set). Render a 640 × 400 image of the upper part of the set, with the rows of the image as the parallel loop, and compare six schedules: <code>static</code>, <code>static,1</code>, <code>static,50</code>, <code>dynamic,1</code>, <code>dynamic,20</code> and <code>guided</code>.</p>
 <p>For each schedule, report:</p>
 <ul>
 <li>the time (best of 2);</li>
@@ -611,9 +611,9 @@ void spread(int value, int out[4]) {
 </span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;string.h&gt;</span>
 </span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;omp.h&gt;</span>
 </span><span class="ln">
-</span><span class="ln"><span class="cp">#define W 960</span>
-</span><span class="ln"><span class="cp">#define H 600</span>
-</span><span class="ln"><span class="cp">#define MAXIT 1000</span>
+</span><span class="ln"><span class="cp">#define W 640</span>
+</span><span class="ln"><span class="cp">#define H 400</span>
+</span><span class="ln"><span class="cp">#define MAXIT 500</span>
 </span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">unsigned</span><span class="w"> </span><span class="kt">short</span><span class="w"> </span><span class="n">img</span><span class="p">[</span><span class="n">H</span><span class="p">][</span><span class="n">W</span><span class="p">];</span>
 </span><span class="ln">
 </span><span class="ln"><span class="cm">/* iterations of z -&gt; z^2 + c before |z| &gt; 2 (or MAXIT): the cost of one pixel */</span>
@@ -674,8 +674,8 @@ void spread(int value, int out[4]) {
 </span><span class="ln"><span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="n">total</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
 </span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">y</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">y</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">H</span><span class="p">;</span><span class="w"> </span><span class="n">y</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">W</span><span class="p">;</span><span class="w"> </span><span class="n">x</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="n">total</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">img</span><span class="p">[</span><span class="n">y</span><span class="p">][</span><span class="n">x</span><span class="p">];</span>
 </span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"</span><span class="se">\n</span><span class="s">total iterations %ld (the same for every schedule)</span><span class="se">\n\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">total</span><span class="p">);</span>
-</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">y</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">y</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">H</span><span class="p">;</span><span class="w"> </span><span class="n">y</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="mi">40</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w">                  </span><span class="cm">/* a small picture: one character per 20 x 40 pixels */</span>
-</span><span class="ln"><span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">W</span><span class="p">;</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="mi">20</span><span class="p">)</span><span class="w"> </span><span class="n">putchar</span><span class="p">(</span><span class="n">img</span><span class="p">[</span><span class="n">y</span><span class="p">][</span><span class="n">x</span><span class="p">]</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">MAXIT</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="sc">'#'</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">img</span><span class="p">[</span><span class="n">y</span><span class="p">][</span><span class="n">x</span><span class="p">]</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">20</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="sc">'+'</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="sc">'.'</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">y</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">y</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">H</span><span class="p">;</span><span class="w"> </span><span class="n">y</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="mi">32</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w">                  </span><span class="cm">/* a small picture: one character per 16 x 32 pixels */</span>
+</span><span class="ln"><span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">W</span><span class="p">;</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="mi">16</span><span class="p">)</span><span class="w"> </span><span class="n">putchar</span><span class="p">(</span><span class="n">img</span><span class="p">[</span><span class="n">y</span><span class="p">][</span><span class="n">x</span><span class="p">]</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">MAXIT</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="sc">'#'</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">img</span><span class="p">[</span><span class="n">y</span><span class="p">][</span><span class="n">x</span><span class="p">]</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">20</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="sc">'+'</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="sc">'.'</span><span class="p">);</span>
 </span><span class="ln"><span class="w">        </span><span class="n">putchar</span><span class="p">(</span><span class="sc">'\n'</span><span class="p">);</span>
 </span><span class="ln"><span class="w">    </span><span class="p">}</span>
 </span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
@@ -684,9 +684,9 @@ void spread(int value, int out[4]) {
 #include &lt;string.h&gt;
 #include &lt;omp.h&gt;
 
-#define W 960
-#define H 600
-#define MAXIT 1000
+#define W 640
+#define H 400
+#define MAXIT 500
 static unsigned short img[H][W];
 
 /* iterations of z -&gt; z^2 + c before |z| &gt; 2 (or MAXIT): the cost of one pixel */
@@ -747,8 +747,8 @@ int main(void) {
     long total = 0;
     for (int y = 0; y &lt; H; y++) for (int x = 0; x &lt; W; x++) total += img[y][x];
     printf(&quot;\ntotal iterations %ld (the same for every schedule)\n\n&quot;, total);
-    for (int y = 0; y &lt; H; y += 40) {                  /* a small picture: one character per 20 x 40 pixels */
-        for (int x = 0; x &lt; W; x += 20) putchar(img[y][x] == MAXIT ? &#x27;#&#x27; : img[y][x] &gt; 20 ? &#x27;+&#x27; : &#x27;.&#x27;);
+    for (int y = 0; y &lt; H; y += 32) {                  /* a small picture: one character per 16 x 32 pixels */
+        for (int x = 0; x &lt; W; x += 16) putchar(img[y][x] == MAXIT ? &#x27;#&#x27; : img[y][x] &gt; 20 ? &#x27;+&#x27; : &#x27;.&#x27;);
         putchar(&#x27;\n&#x27;);
     }
     return 0;
@@ -763,17 +763,78 @@ int main(void) {
 <li><strong>L68–L71</strong> A small picture of the image: <code>#</code> for points that reached the cap (inside the set), <code>+</code> for slow escapes, <code>.</code> for fast ones.</li>
 </ul>
 <p>Output on the course's runner:</p>
-<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">@@OUT06@@
-</span></code></pre><textarea class="raw" hidden>@@OUT06@@</textarea></div>
-<p>@@INTERP06@@</p></div></details>
+<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">2 threads
+</span><span class="ln">schedule     time (s)  work per thread (millions of iterations)  imbalance
+</span><span class="ln">static          0.155      7.1   29.2                                  61%
+</span><span class="ln">static,1        0.102     18.1   18.2                                   0%
+</span><span class="ln">static,50       0.109     16.6   19.7                                   8%
+</span><span class="ln">dynamic,1       0.103     15.1   21.2                                  17%
+</span><span class="ln">dynamic,20      0.216     21.9   14.4                                  21%
+</span><span class="ln">guided          0.208     18.7   17.6                                   3%
+</span><span class="ln">
+</span><span class="ln">total iterations 36294051 (the same for every schedule)
+</span><span class="ln">
+</span><span class="ln">........................................
+</span><span class="ln">........................................
+</span><span class="ln">........................................
+</span><span class="ln">............................##+.........
+</span><span class="ln">.......................+.+..##..........
+</span><span class="ln">.......................+###########+....
+</span><span class="ln">.............+........#############+....
+</span><span class="ln">..............+###+..###############....
+</span><span class="ln">..............######+###############....
+</span><span class="ln">............#+######+##############+....
+</span><span class="ln">..............+####+.###############....
+</span><span class="ln">................+....###############+...
+</span><span class="ln">.......................############.....
+</span></code></pre><textarea class="raw" hidden>2 threads
+schedule     time (s)  work per thread (millions of iterations)  imbalance
+static          0.155      7.1   29.2                                  61%
+static,1        0.102     18.1   18.2                                   0%
+static,50       0.109     16.6   19.7                                   8%
+dynamic,1       0.103     15.1   21.2                                  17%
+dynamic,20      0.216     21.9   14.4                                  21%
+guided          0.208     18.7   17.6                                   3%
+
+total iterations 36294051 (the same for every schedule)
+
+........................................
+........................................
+........................................
+............................##+.........
+.......................+.+..##..........
+.......................+###########+....
+.............+........#############+....
+..............+###+..###############....
+..............######+###############....
+............#+######+##############+....
+..............+####+.###############....
+................+....###############+...
+.......................############.....</textarea></div>
+<p><strong>The static schedules are deterministic</strong>, so their work columns are exact and identical on any machine. Plain <code>static</code> gives thread 0 the top half of the rows, which is mostly outside the set (7.1 M iterations), and thread 1 the bottom half, which contains most of the set (29.2 M): an imbalance of 61%. The loop then lasts as long as thread 1 needs for 29.2 M iterations, while thread 0 idles most of the time. <code>static,1</code> deals rows alternately, and since neighbouring rows cost nearly the same, both threads get 18.1 M: perfect balance with no run-time cost. <code>static,50</code> deals blocks of 50 rows: 8% imbalance, because 400 rows make only 8 blocks.</p>
+<p><strong>The dynamic schedules adapt to speed, not to work</strong>: a thread that runs faster takes more chunks. On this shared, CPU-limited runner the two threads did not run at the same speed, so <code>dynamic,1</code> gave one thread 21.2 M iterations and the other 15.1 M, and that was the <em>right</em> decision: both finished at about the same time. Their timings (0.10–0.22 s) are dominated by the runner's noise; on a dedicated 2-core machine the same program gives:</p>
+<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">static          0.086      7.1   29.2                                  61%
+</span><span class="ln">static,1        0.055     18.1   18.2                                   0%
+</span><span class="ln">static,50       0.058     16.6   19.7                                   8%
+</span><span class="ln">dynamic,1       0.053     19.2   17.1                                   6%
+</span><span class="ln">dynamic,20      0.055     19.6   16.7                                   8%
+</span><span class="ln">guided          0.052     18.3   18.0                                   1%
+</span></code></pre><textarea class="raw" hidden>static          0.086      7.1   29.2                                  61%
+static,1        0.055     18.1   18.2                                   0%
+static,50       0.058     16.6   19.7                                   8%
+dynamic,1       0.053     19.2   17.1                                   6%
+dynamic,20      0.055     19.6   16.7                                   8%
+guided          0.052     18.3   18.0                                   1%</textarea></div>
+<p>Every balanced schedule is about 1.6 times faster than plain <code>static</code>, exactly what the imbalance predicts: static's time is set by thread 1's 29.2 M iterations, the others by about 18.2 M (29.2 / 18.2 = 1.6).</p>
+<p><strong>Lessons</strong>: measure the load (here, iterations per thread) as well as the time; it reveals the cause and is immune to timing noise. For loops whose cost varies smoothly, a cyclic static schedule (<code>static,1</code> or a small chunk) is as good as dynamic and costs nothing at run time; for unpredictable costs, use <code>dynamic</code> or <code>guided</code> with a chunk large enough to amortise the scheduling.</p></div></details>
   <div class="module-done"><button class="btn" id="mark-done" data-mod="06-omp-worksharing">Mark module as completed ✓</button></div>
   <nav class="prevnext"><a class="prev" href="05-omp-parallel.html">← 05. OpenMP I: Parallel Regions and the Data Environment</a><a class="next" href="../progress.html">See your progress →</a></nav>
 </article></main>
 </div>
 <div id="toast" class="toast" hidden></div>
-<script src="../assets/search-index.js?v=f9a491629b" defer></script>
-<script src="../assets/memviz.js?v=f9a491629b" defer></script>
-<script src="../assets/widgets.js?v=f9a491629b" defer></script>
-<script src="../assets/app.js?v=f9a491629b" defer></script>
+<script src="../assets/search-index.js?v=3fb31d5c7c" defer></script>
+<script src="../assets/memviz.js?v=3fb31d5c7c" defer></script>
+<script src="../assets/widgets.js?v=3fb31d5c7c" defer></script>
+<script src="../assets/app.js?v=3fb31d5c7c" defer></script>
 </body>
 </html>

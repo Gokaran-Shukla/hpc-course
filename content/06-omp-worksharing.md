@@ -491,7 +491,7 @@ Memory pages are placed on the NUMA node of the thread that first touches them. 
 
 ## Plan your project: Mandelbrot load balancing
 
-The Mandelbrot set is the classic irregular workload: computing a pixel takes anything from one iteration (far outside the set) to the maximum (inside the set). Render a 960 × 600 image of the upper part of the set, with the rows of the image as the parallel loop, and compare six schedules: `static`, `static,1`, `static,50`, `dynamic,1`, `dynamic,20` and `guided`.
+The Mandelbrot set is the classic irregular workload: computing a pixel takes anything from one iteration (far outside the set) to the maximum (inside the set). Render a 640 × 400 image of the upper part of the set, with the rows of the image as the parallel loop, and compare six schedules: `static`, `static,1`, `static,50`, `dynamic,1`, `dynamic,20` and `guided`.
 
 For each schedule, report:
 
@@ -518,9 +518,9 @@ Finally, print the total number of iterations (identical for all schedules, a co
 #include <string.h>
 #include <omp.h>
 
-#define W 960
-#define H 600
-#define MAXIT 1000
+#define W 640
+#define H 400
+#define MAXIT 500
 static unsigned short img[H][W];
 
 /* iterations of z -> z^2 + c before |z| > 2 (or MAXIT): the cost of one pixel */
@@ -581,8 +581,8 @@ int main(void) {
     long total = 0;
     for (int y = 0; y < H; y++) for (int x = 0; x < W; x++) total += img[y][x];
     printf("\ntotal iterations %ld (the same for every schedule)\n\n", total);
-    for (int y = 0; y < H; y += 40) {                  /* a small picture: one character per 20 x 40 pixels */
-        for (int x = 0; x < W; x += 20) putchar(img[y][x] == MAXIT ? '#' : img[y][x] > 20 ? '+' : '.');
+    for (int y = 0; y < H; y += 32) {                  /* a small picture: one character per 16 x 32 pixels */
+        for (int x = 0; x < W; x += 16) putchar(img[y][x] == MAXIT ? '#' : img[y][x] > 20 ? '+' : '.');
         putchar('\n');
     }
     return 0;
@@ -599,8 +599,46 @@ int main(void) {
 Output on the course's runner:
 
 ```text
-@@OUT06@@
+2 threads
+schedule     time (s)  work per thread (millions of iterations)  imbalance
+static          0.155      7.1   29.2                                  61%
+static,1        0.102     18.1   18.2                                   0%
+static,50       0.109     16.6   19.7                                   8%
+dynamic,1       0.103     15.1   21.2                                  17%
+dynamic,20      0.216     21.9   14.4                                  21%
+guided          0.208     18.7   17.6                                   3%
+
+total iterations 36294051 (the same for every schedule)
+
+........................................
+........................................
+........................................
+............................##+.........
+.......................+.+..##..........
+.......................+###########+....
+.............+........#############+....
+..............+###+..###############....
+..............######+###############....
+............#+######+##############+....
+..............+####+.###############....
+................+....###############+...
+.......................############.....
 ```
 
-@@INTERP06@@
+**The static schedules are deterministic**, so their work columns are exact and identical on any machine. Plain `static` gives thread 0 the top half of the rows, which is mostly outside the set (7.1 M iterations), and thread 1 the bottom half, which contains most of the set (29.2 M): an imbalance of 61%. The loop then lasts as long as thread 1 needs for 29.2 M iterations, while thread 0 idles most of the time. `static,1` deals rows alternately, and since neighbouring rows cost nearly the same, both threads get 18.1 M: perfect balance with no run-time cost. `static,50` deals blocks of 50 rows: 8% imbalance, because 400 rows make only 8 blocks.
+
+**The dynamic schedules adapt to speed, not to work**: a thread that runs faster takes more chunks. On this shared, CPU-limited runner the two threads did not run at the same speed, so `dynamic,1` gave one thread 21.2 M iterations and the other 15.1 M, and that was the *right* decision: both finished at about the same time. Their timings (0.10–0.22 s) are dominated by the runner's noise; on a dedicated 2-core machine the same program gives:
+
+```text
+static          0.086      7.1   29.2                                  61%
+static,1        0.055     18.1   18.2                                   0%
+static,50       0.058     16.6   19.7                                   8%
+dynamic,1       0.053     19.2   17.1                                   6%
+dynamic,20      0.055     19.6   16.7                                   8%
+guided          0.052     18.3   18.0                                   1%
+```
+
+Every balanced schedule is about 1.6 times faster than plain `static`, exactly what the imbalance predicts: static's time is set by thread 1's 29.2 M iterations, the others by about 18.2 M (29.2 / 18.2 = 1.6).
+
+**Lessons**: measure the load (here, iterations per thread) as well as the time; it reveals the cause and is immune to timing noise. For loops whose cost varies smoothly, a cyclic static schedule (`static,1` or a small chunk) is as good as dynamic and costs nothing at run time; for unpredictable costs, use `dynamic` or `guided` with a chunk large enough to amortise the scheduling.
 :::
