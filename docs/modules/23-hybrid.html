@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hybrid Programming: MPI + OpenMP (and GPUs) · HPC Mastery</title>
+<meta name="description" content="Learn parallel programming with OpenMP and MPI, from your first parallel loop to hybrid codes that scale on supercomputers: shared and distributed memory, performance, parallel algorithms and real scientific applications">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23b4412f'/><text x='50' y='68' text-anchor='middle' fill='white' font-family='monospace' font-weight='bold' font-size='40'>HPC</text></svg>">
+<script>try{var t=localStorage.getItem('hpc-theme');if(t)document.documentElement.dataset.theme=t;else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark';}catch(e){}</script>
+<link rel="stylesheet" href="../assets/style.css?v=3df6094edd">
+<link rel="stylesheet" href="../assets/pygments.css?v=3df6094edd">
+
+</head>
+<body data-page="module" data-root="../">
+<div class="progress-bar" id="readbar"></div>
+<header class="topbar">
+  <button class="icon-btn" id="menu-btn" aria-label="Open navigation">☰</button>
+  <a class="brand" href="../index.html"><span class="logo">HPC</span> <span>HPC Mastery</span></a>
+  <div class="search-wrap">
+    <input id="search" type="search" placeholder="Search the course…  ( / )" autocomplete="off" aria-label="Search">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <nav class="top-links">
+    <a href="../playground.html">Playground</a>
+    <a href="../arena.html">Practice Arena</a>
+    <a href="../progress.html">Progress</a>
+  </nav>
+  <button class="icon-btn" id="theme-btn" aria-label="Toggle dark mode">◐</button>
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar"><div class="side-head">Course modules</div><ol class="modlist"><li class="side-part">Part I · Foundations of Parallel Computing</li><li class=""><a href="../modules/01-why-parallel.html" data-mod="01-why-parallel"><span class="mnum">1</span><span class="mtitle">Why Parallel Computing: From One Core to a Supercomputer</span><span class="mprog" data-mod="01-why-parallel"></span></a></li><li class=""><a href="../modules/02-performance-models.html" data-mod="02-performance-models"><span class="mnum">2</span><span class="mtitle">Measuring and Modelling Parallel Performance</span><span class="mprog" data-mod="02-performance-models"></span></a></li><li class=""><a href="../modules/03-concurrency.html" data-mod="03-concurrency"><span class="mnum">3</span><span class="mtitle">Concurrency Fundamentals: Threads, Races, Memory Models and Dependences</span><span class="mprog" data-mod="03-concurrency"></span></a></li><li class=""><a href="../modules/04-toolchain.html" data-mod="04-toolchain"><span class="mnum">4</span><span class="mtitle">The HPC Toolchain: Compilers, Builds, Clusters and Batch Jobs</span><span class="mprog" data-mod="04-toolchain"></span></a></li><li class="side-part">Part II · Shared-Memory Programming with OpenMP</li><li class=""><a href="../modules/05-omp-parallel.html" data-mod="05-omp-parallel"><span class="mnum">5</span><span class="mtitle">OpenMP I: Parallel Regions and the Data Environment</span><span class="mprog" data-mod="05-omp-parallel"></span></a></li><li class=""><a href="../modules/06-omp-worksharing.html" data-mod="06-omp-worksharing"><span class="mnum">6</span><span class="mtitle">OpenMP II: Work-Sharing Constructs and Loop Scheduling</span><span class="mprog" data-mod="06-omp-worksharing"></span></a></li><li class=""><a href="../modules/07-omp-sync.html" data-mod="07-omp-sync"><span class="mnum">7</span><span class="mtitle">OpenMP III: Synchronisation, Reductions and the Memory Model</span><span class="mprog" data-mod="07-omp-sync"></span></a></li><li class=""><a href="../modules/08-omp-tasks.html" data-mod="08-omp-tasks"><span class="mnum">8</span><span class="mtitle">OpenMP IV: Tasks, Dependences and Taskloops</span><span class="mprog" data-mod="08-omp-tasks"></span></a></li><li class=""><a href="../modules/09-omp-memory-numa.html" data-mod="09-omp-memory-numa"><span class="mnum">9</span><span class="mtitle">OpenMP V: Memory, Caches, NUMA and Thread Affinity</span><span class="mprog" data-mod="09-omp-memory-numa"></span></a></li><li class=""><a href="../modules/10-omp-simd.html" data-mod="10-omp-simd"><span class="mnum">10</span><span class="mtitle">OpenMP VI: SIMD Vectorisation</span><span class="mprog" data-mod="10-omp-simd"></span></a></li><li class=""><a href="../modules/11-omp-advanced.html" data-mod="11-omp-advanced"><span class="mnum">11</span><span class="mtitle">OpenMP VII: Advanced Features, Libraries and Portability</span><span class="mprog" data-mod="11-omp-advanced"></span></a></li><li class=""><a href="../modules/12-omp-offload.html" data-mod="12-omp-offload"><span class="mnum">12</span><span class="mtitle">OpenMP VIII: Offloading to GPUs and Accelerators</span><span class="mprog" data-mod="12-omp-offload"></span></a></li><li class=""><a href="../modules/13-omp-debug-tune.html" data-mod="13-omp-debug-tune"><span class="mnum">13</span><span class="mtitle">OpenMP IX: Debugging, Correctness Tools and Performance Tuning</span><span class="mprog" data-mod="13-omp-debug-tune"></span></a></li><li class="side-part">Part III · Distributed-Memory Programming with MPI</li><li class=""><a href="../modules/14-mpi-fundamentals.html" data-mod="14-mpi-fundamentals"><span class="mnum">14</span><span class="mtitle">MPI I: Fundamentals and the SPMD Model</span><span class="mprog" data-mod="14-mpi-fundamentals"></span></a></li><li class=""><a href="../modules/15-mpi-p2p.html" data-mod="15-mpi-p2p"><span class="mnum">15</span><span class="mtitle">MPI II: Point-to-Point Communication in Depth</span><span class="mprog" data-mod="15-mpi-p2p"></span></a></li><li class=""><a href="../modules/16-mpi-nonblocking.html" data-mod="16-mpi-nonblocking"><span class="mnum">16</span><span class="mtitle">MPI III: Nonblocking and Persistent Communication</span><span class="mprog" data-mod="16-mpi-nonblocking"></span></a></li><li class=""><a href="../modules/17-mpi-collectives.html" data-mod="17-mpi-collectives"><span class="mnum">17</span><span class="mtitle">MPI IV: Collective Communication</span><span class="mprog" data-mod="17-mpi-collectives"></span></a></li><li class=""><a href="../modules/18-mpi-datatypes.html" data-mod="18-mpi-datatypes"><span class="mnum">18</span><span class="mtitle">MPI V: Derived Datatypes</span><span class="mprog" data-mod="18-mpi-datatypes"></span></a></li><li class=""><a href="../modules/19-mpi-communicators.html" data-mod="19-mpi-communicators"><span class="mnum">19</span><span class="mtitle">MPI VI: Communicators, Groups and Topologies</span><span class="mprog" data-mod="19-mpi-communicators"></span></a></li><li class=""><a href="../modules/20-mpi-rma.html" data-mod="20-mpi-rma"><span class="mnum">20</span><span class="mtitle">MPI VII: One-Sided Communication and Shared-Memory Windows</span><span class="mprog" data-mod="20-mpi-rma"></span></a></li><li class=""><a href="../modules/21-mpi-io.html" data-mod="21-mpi-io"><span class="mnum">21</span><span class="mtitle">MPI VIII: Parallel I/O with MPI-IO</span><span class="mprog" data-mod="21-mpi-io"></span></a></li><li class=""><a href="../modules/22-mpi-advanced.html" data-mod="22-mpi-advanced"><span class="mnum">22</span><span class="mtitle">MPI IX: Threads, Errors, Tools and the Rest of the Standard</span><span class="mprog" data-mod="22-mpi-advanced"></span></a></li><li class="side-part">Part IV · Hybrid Programming and Performance at Scale</li><li class="active"><a href="../modules/23-hybrid.html" data-mod="23-hybrid"><span class="mnum">23</span><span class="mtitle">Hybrid Programming: MPI + OpenMP (and GPUs)</span><span class="mprog" data-mod="23-hybrid"></span></a></li></ol><div class="side-foot"><a href="../index.html#plan">Study plan</a> · <a href="../cheatsheet.html">Cheat sheet</a></div></aside>
+  <main class="content" id="main">
+<article class="module" data-module="23-hybrid">
+  <div class="module-hero">
+    <div class="kicker">Module 23 <span class="pill focus">★★★ Core</span><span class="pill">⏱ 12 h</span><span class="pill">10 quizzes</span><span class="pill">3 exercises</span></div>
+    <h1>Hybrid Programming: MPI + OpenMP (and GPUs)</h1>
+    <p class="lede">Combining processes and threads. Why hybrid programs exist (memory per core, fewer and larger messages, less replicated data, node architecture, GPUs) and what they cost; the programming models (pure MPI, MPI + OpenMP with master-only/funneled communication, overlap with a communication thread or tasks, fully multithreaded MPI, MPI + MPI shared memory, MPI + GPU); thread levels in practice and the FUNNELED patterns inside and outside parallel regions; hybrid domain decomposition (process blocks, thread sub-blocks); NUMA and first touch per process; process and thread placement and binding with Slurm, Open MPI, MPICH and OpenMP (ranks per node, threads per rank, OMP_PLACES, OMP_PROC_BIND, --map-by, --bind-to, --cpus-per-task) and how to check it; oversubscription and OMP_WAIT_POLICY; one process per GPU, device selection by node-local rank, GPU-aware MPI and NCCL; choosing the ranks × threads configuration. Project - a hybrid Jacobi solver that detects the node layout, chooses threads per process automatically, reports where every thread runs, and measures the effect of oversubscription.</p>
+    <div class="mod-score" data-mod="23-hybrid"></div>
+  </div>
+  <details class="toc" open><summary>In this module</summary><ol><li><a href="#23-1-why-hybrid">23.1 Why hybrid?</a></li><li><a href="#23-2-programming-models">23.2 Programming models</a></li><li><a href="#23-3-the-master-only-and-funneled-patterns">23.3 The master-only and funneled patterns</a></li><li><a href="#23-4-hybrid-domain-decomposition">23.4 Hybrid domain decomposition</a></li><li><a href="#23-5-placement-and-binding">23.5 Placement and binding</a></li><li><a href="#23-6-gpus-one-process-per-gpu">23.6 GPUs: one process per GPU</a></li><li><a href="#23-7-choosing-the-configuration">23.7 Choosing the configuration</a></li><li><a href="#review-quiz">Review quiz</a></li><li><a href="#challenge-questions">Challenge questions</a></li><li><a href="#plan-your-project-a-hybrid-jacobi-solver-and-its-configuration">Plan your project: a hybrid Jacobi solver and its configuration</a></li></ol></details>
+  <p>Today's supercomputers are clusters of <strong>nodes</strong>, each with tens to hundreds of cores in one or more sockets (often several NUMA domains per socket), and frequently several GPUs. Part II programmed the inside of a node with threads, Part III the whole machine with processes. <strong>Hybrid programming</strong> uses both: MPI between nodes (or between sockets or GPUs), and OpenMP threads (or GPU kernels) inside each MPI process. It's the standard model of large production codes.</p>
+<h2 id="23-1-why-hybrid"><a class="anchor" href="#23-1-why-hybrid">#</a>23.1 Why hybrid?</h2>
+<p>Running one MPI process per core ("pure MPI" or "flat MPI") works, and on one node MPI uses shared memory for transfers. Hybrid MPI + OpenMP can still be better, for several reasons:</p>
+<ul>
+<li><strong>Memory</strong>: every process has its own copy of replicated data (tables, a coarse mesh, ghost layers, MPI's internal buffers: some implementations need tens of MB per process for connections to many peers). With 128 cores per node and 2 GB per core, saving duplicated data matters.</li>
+<li><strong>Fewer, larger messages</strong>: with t threads per process there are t times fewer processes, each with a t-times larger subdomain: fewer messages, a smaller total halo (surface-to-volume improves), and less load on the network's message-rate limits.</li>
+<li><strong>Collectives over fewer processes</strong>: an allreduce over 10 000 processes instead of 1 280 000.</li>
+<li><strong>Load balancing within a node</strong>: threads can share work dynamically (OpenMP <code>schedule(dynamic)</code>, tasks) without moving data between processes.</li>
+<li><strong>Accelerators</strong>: GPUs are naturally used by one process per GPU, with many CPU threads per process for the host-side work.</li>
+</ul>
+<p>The costs: two programming models in one code, and <strong>threads can't be faster than processes for free</strong>: everything outside parallel regions (including MPI calls in the master-only model) runs on one thread (Amdahl!), OpenMP overheads (fork/join, barriers) appear, NUMA placement needs care, and false sharing and races return. Pure MPI is often competitive on a single node; the hybrid advantage tends to grow with the number of nodes. As always: measure.</p>
+<h2 id="23-2-programming-models"><a class="anchor" href="#23-2-programming-models">#</a>23.2 Programming models</h2>
+<table>
+<thead>
+<tr>
+<th>Model</th>
+<th>Who communicates</th>
+<th>Thread level needed</th>
+<th>Comment</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>pure MPI</td>
+<td>every process (one per core)</td>
+<td>SINGLE</td>
+<td>simplest; maximal duplication and message count</td>
+</tr>
+<tr>
+<td>MPI + OpenMP, <strong>master-only</strong></td>
+<td>main thread, <strong>outside</strong> parallel regions</td>
+<td>FUNNELED (SINGLE often works in practice, but isn't correct by the standard)</td>
+<td>the most common hybrid style; communication time not overlapped</td>
+</tr>
+<tr>
+<td>MPI + OpenMP, <strong>funneled inside regions</strong></td>
+<td>main thread inside a parallel region (<code>omp masked</code>) while others compute</td>
+<td>FUNNELED</td>
+<td>overlap: one thread communicates while the others work; work must be split by hand</td>
+</tr>
+<tr>
+<td>MPI + OpenMP, <strong>multiple</strong></td>
+<td>any thread</td>
+<td>MULTIPLE</td>
+<td>most flexible (e.g. each thread exchanges its own halo part); MULTIPLE can be slower; careful with matching</td>
+</tr>
+<tr>
+<td>MPI + OpenMP <strong>tasks</strong></td>
+<td>a task containing the MPI call</td>
+<td>FUNNELED/SERIALIZED/MULTIPLE depending on where tasks run</td>
+<td>communication and computation as tasks with dependences (Module 8)</td>
+</tr>
+<tr>
+<td>MPI + MPI</td>
+<td>processes, using shared-memory windows on the node (Module 20.7)</td>
+<td>SINGLE</td>
+<td>no threads at all; shared data structures without duplication</td>
+</tr>
+<tr>
+<td>MPI + GPU</td>
+<td>one process per GPU; GPU-aware MPI or NCCL for GPU buffers</td>
+<td>usually FUNNELED</td>
+<td>the model of GPU supercomputers</td>
+</tr>
+</tbody>
+</table>
+<h2 id="23-3-the-master-only-and-funneled-patterns"><a class="anchor" href="#23-3-the-master-only-and-funneled-patterns">#</a>23.3 The master-only and funneled patterns</h2>
+<p><strong>Master-only</strong>: all MPI calls between parallel regions, i.e. in serial code executed by the main thread:</p>
+<div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · OpenMP · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">step</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">step</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">nsteps</span><span class="p">;</span><span class="w"> </span><span class="n">step</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">exchange_halos</span><span class="p">(</span><span class="n">u</span><span class="p">);</span><span class="w">                  </span><span class="cm">/* main thread only: outside any parallel region */</span>
+</span><span class="ln"><span class="w">    </span><span class="cp">#pragma omp parallel for</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="n">ny</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w">       </span><span class="cm">/* all threads */</span>
+</span><span class="ln"><span class="w">        </span><span class="n">update_row</span><span class="p">(</span><span class="n">u</span><span class="p">,</span><span class="w"> </span><span class="n">v</span><span class="p">,</span><span class="w"> </span><span class="n">i</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">swap</span><span class="p">(</span><span class="o">&amp;</span><span class="n">u</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">v</span><span class="p">);</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>for (int step = 0; step &lt; nsteps; step++) {
+    exchange_halos(u);                  /* main thread only: outside any parallel region */
+    #pragma omp parallel for
+    for (int i = 1; i &lt;= ny; i++)       /* all threads */
+        update_row(u, v, i);
+    swap(&amp;u, &amp;v);
+}</textarea></div>
+<p>It's simple and correct with FUNNELED, but during the exchange the other threads are idle, and every step pays the fork/join of the parallel region.</p>
+<p><strong>Funneled inside a parallel region</strong>: one long parallel region; the main thread communicates while the other threads compute work that doesn't need the halos, and barriers separate the phases:</p>
+<div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · OpenMP · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#pragma omp parallel</span>
+</span><span class="ln"><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">step</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">step</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">nsteps</span><span class="p">;</span><span class="w"> </span><span class="n">step</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="cp">#pragma omp masked</span>
+</span><span class="ln"><span class="w">        </span><span class="n">start_halo_exchange</span><span class="p">(</span><span class="n">u</span><span class="p">,</span><span class="w"> </span><span class="n">req</span><span class="p">);</span><span class="w">    </span><span class="cm">/* main thread: post Irecv/Isend */</span>
+</span><span class="ln"><span class="w">        </span><span class="cp">#pragma omp for nowait          </span><span class="cm">/* everyone: interior rows (no halos needed) */</span>
+</span><span class="ln"><span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">2</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">ny</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="n">update_row</span><span class="p">(</span><span class="n">u</span><span class="p">,</span><span class="w"> </span><span class="n">v</span><span class="p">,</span><span class="w"> </span><span class="n">i</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="cp">#pragma omp masked</span>
+</span><span class="ln"><span class="w">        </span><span class="n">MPI_Waitall</span><span class="p">(</span><span class="mi">4</span><span class="p">,</span><span class="w"> </span><span class="n">req</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_STATUSES_IGNORE</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="cp">#pragma omp barrier             </span><span class="cm">/* halos have arrived: everyone may read them */</span>
+</span><span class="ln"><span class="w">        </span><span class="cp">#pragma omp for                 </span><span class="cm">/* the boundary rows */</span>
+</span><span class="ln"><span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="n">ny</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">ny</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="n">update_row</span><span class="p">(</span><span class="n">u</span><span class="p">,</span><span class="w"> </span><span class="n">v</span><span class="p">,</span><span class="w"> </span><span class="n">i</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="cp">#pragma omp single</span>
+</span><span class="ln"><span class="w">        </span><span class="n">swap</span><span class="p">(</span><span class="o">&amp;</span><span class="n">u</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">v</span><span class="p">);</span><span class="w">                   </span><span class="cm">/* implied barrier after single */</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#pragma omp parallel
+{
+    for (int step = 0; step &lt; nsteps; step++) {
+        #pragma omp masked
+        start_halo_exchange(u, req);    /* main thread: post Irecv/Isend */
+        #pragma omp for nowait          /* everyone: interior rows (no halos needed) */
+        for (int i = 2; i &lt; ny; i++) update_row(u, v, i);
+        #pragma omp masked
+        MPI_Waitall(4, req, MPI_STATUSES_IGNORE);
+        #pragma omp barrier             /* halos have arrived: everyone may read them */
+        #pragma omp for                 /* the boundary rows */
+        for (int i = 1; i &lt;= ny; i += ny - 1) update_row(u, v, i);
+        #pragma omp single
+        swap(&amp;u, &amp;v);                   /* implied barrier after single */
+    }
+}</textarea></div>
+<p>Note that <code>omp masked</code> (formerly <code>master</code>) has <strong>no</strong> implied barrier and the work is unevenly split (the main thread also has to communicate, so it should get less loop work: <code>schedule(dynamic)</code> or a hand-made split helps).</p>
+<p><strong>A collective inside a parallel region</strong>, e.g. a global sum needed by all threads, needs barriers on both sides of the masked call:</p>
+<div class="exercise" data-eid="23-hybrid-ex1"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">A global sum from inside a parallel region</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p><code>global_sum_in_region(part)</code> is called by <strong>every thread</strong> of every process inside an OpenMP parallel region, with that thread's partial value. It must return the sum over all threads of all processes, to every thread, with MPI called only by the main thread (<code>MPI_THREAD_FUNNELED</code>). The shared variables <code>node_part</code> and <code>global</code> are already provided. The starter returns wrong values on some threads. Fix the synchronisation.</p></div><textarea class="ex-starter" hidden>#include &lt;omp.h&gt;
+#include &lt;mpi.h&gt;
+static double node_part, global;
+double global_sum_in_region(double part) {
+    #pragma omp single
+    node_part = 0;
+    #pragma omp atomic
+    node_part += part;
+    #pragma omp barrier
+    #pragma omp masked
+    MPI_Allreduce(&amp;node_part, &amp;global, 1, MPI_DOUBLE, MPI_SUM, MPI_COMM_WORLD);
+    return global;
+}</textarea><textarea class="ex-tests" hidden>// mpirun -np 2
+#include &lt;unistd.h&gt;
+int main(int argc, char **argv) {
+    int provided;
+    MPI_Init_thread(&amp;argc, &amp;argv, MPI_THREAD_FUNNELED, &amp;provided);
+    int rank, size;
+    MPI_Comm_rank(MPI_COMM_WORLD, &amp;rank);
+    MPI_Comm_size(MPI_COMM_WORLD, &amp;size);
+    CM_RANK(rank);
+    int bad = 0;
+    #pragma omp parallel num_threads(3) reduction(+:bad)
+    {
+        for (int round = 1; round &lt;= 3; round++) {
+            double g = global_sum_in_region(round * (omp_get_thread_num() + 1.0));
+            if (g != round * 6.0 * size) bad++;       /* (1 + 2 + 3) per process */
+        }
+    }
+    CHECK_INT(bad, 0);
+    MPI_Finalize();
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with gcc and run on Compiler Explorer (MPI tests run as several processes) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 1 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(bad, 0);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · OpenMP · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="c1">// mpirun -np 2</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;unistd.h&gt;</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">argc</span><span class="p">,</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">**</span><span class="n">argv</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">provided</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Init_thread</span><span class="p">(</span><span class="o">&amp;</span><span class="n">argc</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">argv</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_THREAD_FUNNELED</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">provided</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">rank</span><span class="p">,</span><span class="w"> </span><span class="n">size</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Comm_rank</span><span class="p">(</span><span class="n">MPI_COMM_WORLD</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">rank</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Comm_size</span><span class="p">(</span><span class="n">MPI_COMM_WORLD</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">size</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CM_RANK</span><span class="p">(</span><span class="n">rank</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">bad</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="cp">#pragma omp parallel num_threads(3) reduction(+:bad)</span>
+</span><span class="ln"><span class="w">    </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">round</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="n">round</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="mi">3</span><span class="p">;</span><span class="w"> </span><span class="n">round</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">            </span><span class="kt">double</span><span class="w"> </span><span class="n">g</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">global_sum_in_region</span><span class="p">(</span><span class="n">round</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="p">(</span><span class="n">omp_get_thread_num</span><span class="p">()</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mf">1.0</span><span class="p">));</span>
+</span><span class="ln"><span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">g</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">round</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mf">6.0</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">size</span><span class="p">)</span><span class="w"> </span><span class="n">bad</span><span class="o">++</span><span class="p">;</span><span class="w">       </span><span class="cm">/* (1 + 2 + 3) per process */</span>
+</span><span class="ln"><span class="w">        </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">bad</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Finalize</span><span class="p">();</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>// mpirun -np 2
+#include &lt;unistd.h&gt;
+int main(int argc, char **argv) {
+    int provided;
+    MPI_Init_thread(&amp;argc, &amp;argv, MPI_THREAD_FUNNELED, &amp;provided);
+    int rank, size;
+    MPI_Comm_rank(MPI_COMM_WORLD, &amp;rank);
+    MPI_Comm_size(MPI_COMM_WORLD, &amp;size);
+    CM_RANK(rank);
+    int bad = 0;
+    #pragma omp parallel num_threads(3) reduction(+:bad)
+    {
+        for (int round = 1; round &lt;= 3; round++) {
+            double g = global_sum_in_region(round * (omp_get_thread_num() + 1.0));
+            if (g != round * 6.0 * size) bad++;       /* (1 + 2 + 3) per process */
+        }
+    }
+    CHECK_INT(bad, 0);
+    MPI_Finalize();
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · MPI + OpenMP · 4 processes · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;omp.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;mpi.h&gt;</span>
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">node_part</span><span class="p">,</span><span class="w"> </span><span class="n">global</span><span class="p">;</span>
+</span><span class="ln"><span class="kt">double</span><span class="w"> </span><span class="nf">global_sum_in_region</span><span class="p">(</span><span class="kt">double</span><span class="w"> </span><span class="n">part</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="cp">#pragma omp single</span>
+</span><span class="ln"><span class="w">    </span><span class="n">node_part</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w">                                  </span><span class="cm">/* implied barrier: reset before anyone adds */</span>
+</span><span class="ln"><span class="w">    </span><span class="cp">#pragma omp atomic</span>
+</span><span class="ln"><span class="w">    </span><span class="n">node_part</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">part</span><span class="p">;</span><span class="w">                              </span><span class="cm">/* this process's threads combine */</span>
+</span><span class="ln"><span class="w">    </span><span class="cp">#pragma omp barrier                             </span><span class="cm">/* all parts are in node_part */</span>
+</span><span class="ln"><span class="w">    </span><span class="cp">#pragma omp masked</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Allreduce</span><span class="p">(</span><span class="o">&amp;</span><span class="n">node_part</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">global</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_DOUBLE</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_SUM</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_COMM_WORLD</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="cp">#pragma omp barrier                             </span><span class="cm">/* wait for the main thread's result */</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">g</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">global</span><span class="p">;</span><span class="w">                              </span><span class="cm">/* every thread reads it ... */</span>
+</span><span class="ln"><span class="w">    </span><span class="cp">#pragma omp barrier                             </span><span class="cm">/* ... before anyone can reuse the variables */</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">g</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;omp.h&gt;
+#include &lt;mpi.h&gt;
+static double node_part, global;
+double global_sum_in_region(double part) {
+    #pragma omp single
+    node_part = 0;                                  /* implied barrier: reset before anyone adds */
+    #pragma omp atomic
+    node_part += part;                              /* this process&#x27;s threads combine */
+    #pragma omp barrier                             /* all parts are in node_part */
+    #pragma omp masked
+    MPI_Allreduce(&amp;node_part, &amp;global, 1, MPI_DOUBLE, MPI_SUM, MPI_COMM_WORLD);
+    #pragma omp barrier                             /* wait for the main thread&#x27;s result */
+    double g = global;                              /* every thread reads it ... */
+    #pragma omp barrier                             /* ... before anyone can reuse the variables */
+    return g;
+}</textarea></div><ul>
+<li><strong>L5–L6</strong> <code>single</code> resets the process-wide partial sum; its implied barrier makes sure nobody adds before the reset.</li>
+<li><strong>L7–L9</strong> Each thread adds its part atomically; the barrier guarantees all parts are in <code>node_part</code> before it is sent.</li>
+<li><strong>L10–L11</strong> Only the main thread calls MPI (FUNNELED). <code>masked</code> has <strong>no implied barrier</strong>.</li>
+<li><strong>L12</strong> The missing barrier in the starter: without it, the other threads read <code>global</code> immediately, before (or while) the main thread's allreduce writes it, and return the previous round's value or 0.</li>
+<li><strong>L13–L14</strong> Copy the result into a private variable, then a second barrier, so that no thread can enter the <strong>next</strong> call and reset or overwrite <code>node_part</code>/<code>global</code> while another is still reading this round's value. Three rounds in the test catch this.</li>
+</ul></div></details></div>
+<h2 id="23-4-hybrid-domain-decomposition"><a class="anchor" href="#23-4-hybrid-domain-decomposition">#</a>23.4 Hybrid domain decomposition</h2>
+<p>The usual structure: MPI decomposes the domain into one block per process (as in Part III), and OpenMP divides each process's block among its threads, typically by <code>#pragma omp for</code> over the outer loop (rows, planes, or cells). The thread decomposition is then implicit and changes with the number of threads; for NUMA locality and cache reuse it pays to keep it <strong>static</strong> (<code>schedule(static)</code>), so that each thread touches the same part of the block in every loop, including the initialisation (first touch, Module 9).</p>
+<p>Some codes make the thread decomposition explicit (each thread owns a sub-block, computes its global index range, and may even exchange its own part of the halo with MULTIPLE). Either way, every thread must know the global indices of its points:</p>
+<div class="exercise" data-eid="23-hybrid-ex2"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Global index range of a thread</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Global indices 0 … N − 1 are divided in blocks over the P processes, and each process's block is divided in blocks over its T threads (the first <code>remainder</code> parts get one extra element at both levels). <code>thread_range(N, rank, P, tid, T, &amp;lo, &amp;hi)</code> must return the global range [lo, hi) of thread <code>tid</code> of process <code>rank</code>. The starter returns ranges relative to the process's block. Fix it.</p></div><textarea class="ex-starter" hidden>void thread_range(long N, int rank, int P, int tid, int T, long *lo, long *hi) {
+    long plo = rank * (N / P) + (rank &lt; N % P ? rank : N % P);
+    long pn = N / P + (rank &lt; N % P);
+    long tlo = tid * (pn / T) + (tid &lt; pn % T ? tid : pn % T);
+    long tn = pn / T + (tid &lt; pn % T);
+    (void)plo;
+    *lo = tlo;
+    *hi = tlo + tn;
+}</textarea><textarea class="ex-tests" hidden>// mpirun -np 1
+#include &lt;mpi.h&gt;
+int main(int argc, char **argv) {
+    MPI_Init(&amp;argc, &amp;argv);
+    CM_RANK(0);
+    long N = 103, covered = 0, prev_hi = 0;
+    int P = 3, T = 4, ok = 1;
+    for (int r = 0; r &lt; P; r++)
+        for (int t = 0; t &lt; T; t++) {
+            long lo, hi;
+            thread_range(N, r, P, t, T, &amp;lo, &amp;hi);
+            if (lo != prev_hi) ok = 0;                 /* consecutive, no gaps or overlaps */
+            covered += hi - lo;
+            prev_hi = hi;
+        }
+    CHECK(ok);
+    CHECK(covered == N &amp;&amp; prev_hi == N);
+    long lo, hi;
+    thread_range(N, 1, P, 2, T, &amp;lo, &amp;hi);             /* process 1 owns [35, 69): 34 elements */
+    CHECK(lo == 35 + 18 &amp;&amp; hi == 35 + 26);             /* thread 2 of 4 owns 8 of them */
+    MPI_Finalize();
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with gcc and run on Compiler Explorer (MPI tests run as several processes) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 3 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK(ok);</code></li><li><code>CHECK(covered == N &amp;&amp; prev_hi == N);</code></li><li><code>CHECK(lo == 35 + 18 &amp;&amp; hi == 35 + 26);             /* thread 2 of 4 owns 8 of them */</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · MPI · 1 processes · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="c1">// mpirun -np 1</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;mpi.h&gt;</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">argc</span><span class="p">,</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">**</span><span class="n">argv</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Init</span><span class="p">(</span><span class="o">&amp;</span><span class="n">argc</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">argv</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CM_RANK</span><span class="p">(</span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="n">N</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">103</span><span class="p">,</span><span class="w"> </span><span class="n">covered</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">prev_hi</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">P</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="n">T</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">4</span><span class="p">,</span><span class="w"> </span><span class="n">ok</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">r</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">r</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">P</span><span class="p">;</span><span class="w"> </span><span class="n">r</span><span class="o">++</span><span class="p">)</span>
+</span><span class="ln"><span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">t</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">t</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">T</span><span class="p">;</span><span class="w"> </span><span class="n">t</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">            </span><span class="kt">long</span><span class="w"> </span><span class="n">lo</span><span class="p">,</span><span class="w"> </span><span class="n">hi</span><span class="p">;</span>
+</span><span class="ln"><span class="w">            </span><span class="n">thread_range</span><span class="p">(</span><span class="n">N</span><span class="p">,</span><span class="w"> </span><span class="n">r</span><span class="p">,</span><span class="w"> </span><span class="n">P</span><span class="p">,</span><span class="w"> </span><span class="n">t</span><span class="p">,</span><span class="w"> </span><span class="n">T</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">lo</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">hi</span><span class="p">);</span>
+</span><span class="ln"><span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">lo</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">prev_hi</span><span class="p">)</span><span class="w"> </span><span class="n">ok</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w">                 </span><span class="cm">/* consecutive, no gaps or overlaps */</span>
+</span><span class="ln"><span class="w">            </span><span class="n">covered</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">hi</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">lo</span><span class="p">;</span>
+</span><span class="ln"><span class="w">            </span><span class="n">prev_hi</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">hi</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK</span><span class="p">(</span><span class="n">ok</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK</span><span class="p">(</span><span class="n">covered</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">N</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">prev_hi</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">N</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="n">lo</span><span class="p">,</span><span class="w"> </span><span class="n">hi</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">thread_range</span><span class="p">(</span><span class="n">N</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="n">P</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="n">T</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">lo</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">hi</span><span class="p">);</span><span class="w">             </span><span class="cm">/* process 1 owns [35, 69): 34 elements */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK</span><span class="p">(</span><span class="n">lo</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">35</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">18</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">hi</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">35</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">26</span><span class="p">);</span><span class="w">             </span><span class="cm">/* thread 2 of 4 owns 8 of them */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Finalize</span><span class="p">();</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>// mpirun -np 1
+#include &lt;mpi.h&gt;
+int main(int argc, char **argv) {
+    MPI_Init(&amp;argc, &amp;argv);
+    CM_RANK(0);
+    long N = 103, covered = 0, prev_hi = 0;
+    int P = 3, T = 4, ok = 1;
+    for (int r = 0; r &lt; P; r++)
+        for (int t = 0; t &lt; T; t++) {
+            long lo, hi;
+            thread_range(N, r, P, t, T, &amp;lo, &amp;hi);
+            if (lo != prev_hi) ok = 0;                 /* consecutive, no gaps or overlaps */
+            covered += hi - lo;
+            prev_hi = hi;
+        }
+    CHECK(ok);
+    CHECK(covered == N &amp;&amp; prev_hi == N);
+    long lo, hi;
+    thread_range(N, 1, P, 2, T, &amp;lo, &amp;hi);             /* process 1 owns [35, 69): 34 elements */
+    CHECK(lo == 35 + 18 &amp;&amp; hi == 35 + 26);             /* thread 2 of 4 owns 8 of them */
+    MPI_Finalize();
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">void</span><span class="w"> </span><span class="nf">thread_range</span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="n">N</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">rank</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">P</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">tid</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">T</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="o">*</span><span class="n">lo</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="o">*</span><span class="n">hi</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="n">plo</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">rank</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="p">(</span><span class="n">N</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">P</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="p">(</span><span class="n">rank</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">N</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="n">P</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="n">rank</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">N</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="n">P</span><span class="p">);</span><span class="w">      </span><span class="cm">/* process block start ... */</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="n">pn</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">N</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">P</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="p">(</span><span class="n">rank</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">N</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="n">P</span><span class="p">);</span><span class="w">                               </span><span class="cm">/* ... and length          */</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="n">tlo</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">tid</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="p">(</span><span class="n">pn</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">T</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="p">(</span><span class="n">tid</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">pn</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="n">T</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="n">tid</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">pn</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="n">T</span><span class="p">);</span><span class="w">     </span><span class="cm">/* thread block within it  */</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="n">tn</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">pn</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">T</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="p">(</span><span class="n">tid</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">pn</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="n">T</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="o">*</span><span class="n">lo</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">plo</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">tlo</span><span class="p">;</span><span class="w">                                                </span><span class="cm">/* back to global indices  */</span>
+</span><span class="ln"><span class="w">    </span><span class="o">*</span><span class="n">hi</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">plo</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">tlo</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">tn</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>void thread_range(long N, int rank, int P, int tid, int T, long *lo, long *hi) {
+    long plo = rank * (N / P) + (rank &lt; N % P ? rank : N % P);      /* process block start ... */
+    long pn = N / P + (rank &lt; N % P);                               /* ... and length          */
+    long tlo = tid * (pn / T) + (tid &lt; pn % T ? tid : pn % T);     /* thread block within it  */
+    long tn = pn / T + (tid &lt; pn % T);
+    *lo = plo + tlo;                                                /* back to global indices  */
+    *hi = plo + tlo + tn;
+}</textarea></div><ul>
+<li><strong>L2–L3</strong> The process's block: start <code>plo</code> and length <code>pn</code>, with the first N mod P processes one longer (Module 14's block distribution).</li>
+<li><strong>L4–L5</strong> The same formula one level down: the thread's block <strong>within</strong> the process's block, relative to its start.</li>
+<li><strong>L6–L7</strong> Add the process's start to get global indices. The starter returned the local offsets, so every process's thread 0 started at 0: the ranges overlapped across processes and didn't cover the global range. With N = 103, P = 3, T = 4: process 1 owns [35, 69), 34 elements, split 9, 9, 8, 8 among its threads, so thread 2 owns [53, 61).</li>
+</ul></div></details></div>
+<h2 id="23-5-placement-and-binding"><a class="anchor" href="#23-5-placement-and-binding">#</a>23.5 Placement and binding</h2>
+<p>Performance of hybrid codes depends heavily on <strong>where</strong> processes and threads run. A typical node: 2 sockets × 64 cores, each socket with 4 NUMA domains of 16 cores sharing an L3 cache; maybe 4 GPUs attached to specific sockets. Rules of thumb:</p>
+<ul>
+<li><strong>Don't let a process's threads span NUMA domains</strong> if avoidable: one process per NUMA domain (or per socket, or per L3 cache region) with threads filling it is a good starting point. Common configurations on a 128-core node: 128 × 1, 32 × 4, 16 × 8, 8 × 16, 2 × 64.</li>
+<li><strong>Bind</strong> processes to their set of cores and threads to individual cores, so the operating system doesn't migrate them (which destroys cache and NUMA locality).</li>
+<li><strong>ranks per node × threads per rank = cores per node</strong> (or hardware threads, if hyperthreading helps the code). More threads than cores (<strong>oversubscription</strong>) is a disaster for codes with barriers or spin-waits: the project measures it.</li>
+</ul>
+<p>How to express it:</p>
+<div class="code" data-lang="bash" data-mode="norun"><div class="code-head"><span class="code-label">Shell · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="c1"># Slurm: 8 processes per node, 16 cores (and threads) each</span>
+</span><span class="ln"><span class="c1">#SBATCH --nodes=4 --ntasks-per-node=8 --cpus-per-task=16</span>
+</span><span class="ln"><span class="nb">export</span><span class="w"> </span><span class="nv">OMP_NUM_THREADS</span><span class="o">=</span><span class="nv">$SLURM_CPUS_PER_TASK</span>
+</span><span class="ln"><span class="nb">export</span><span class="w"> </span><span class="nv">OMP_PLACES</span><span class="o">=</span>cores<span class="w">          </span><span class="c1"># one place per core</span>
+</span><span class="ln"><span class="nb">export</span><span class="w"> </span><span class="nv">OMP_PROC_BIND</span><span class="o">=</span>close<span class="w">       </span><span class="c1"># threads on consecutive cores of the process's set</span>
+</span><span class="ln">srun<span class="w"> </span>--cpu-bind<span class="o">=</span>cores<span class="w"> </span>./app<span class="w">      </span><span class="c1"># each process bound to its 16 cores</span>
+</span><span class="ln">
+</span><span class="ln"><span class="c1"># Open MPI: 2 processes per socket, 8 cores each</span>
+</span><span class="ln">mpirun<span class="w"> </span>-np<span class="w"> </span><span class="m">16</span><span class="w"> </span>--map-by<span class="w"> </span>ppr:2:socket:pe<span class="o">=</span><span class="m">8</span><span class="w"> </span>--bind-to<span class="w"> </span>core<span class="w"> </span>--report-bindings<span class="w"> </span>./app
+</span><span class="ln">
+</span><span class="ln"><span class="c1"># MPICH / Intel MPI (Hydra)</span>
+</span><span class="ln">mpiexec<span class="w"> </span>-n<span class="w"> </span><span class="m">16</span><span class="w"> </span>-ppn<span class="w"> </span><span class="m">4</span><span class="w"> </span>-bind-to<span class="w"> </span>core:8<span class="w"> </span>./app<span class="w">         </span><span class="c1"># Intel MPI: I_MPI_PIN_DOMAIN=omp</span>
+</span></code></pre><textarea class="raw" hidden># Slurm: 8 processes per node, 16 cores (and threads) each
+#SBATCH --nodes=4 --ntasks-per-node=8 --cpus-per-task=16
+export OMP_NUM_THREADS=$SLURM_CPUS_PER_TASK
+export OMP_PLACES=cores          # one place per core
+export OMP_PROC_BIND=close       # threads on consecutive cores of the process&#x27;s set
+srun --cpu-bind=cores ./app      # each process bound to its 16 cores
+
+# Open MPI: 2 processes per socket, 8 cores each
+mpirun -np 16 --map-by ppr:2:socket:pe=8 --bind-to core --report-bindings ./app
+
+# MPICH / Intel MPI (Hydra)
+mpiexec -n 16 -ppn 4 -bind-to core:8 ./app         # Intel MPI: I_MPI_PIN_DOMAIN=omp</textarea></div>
+<p><strong>Check</strong> the placement every time on a new system: <code>--report-bindings</code> (Open MPI), <code>srun --cpu-bind=verbose</code>, <code>OMP_DISPLAY_AFFINITY=true</code> (OpenMP 5.0: prints each thread's binding), or a small program that prints <code>sched_getcpu()</code> for every thread of every process (the project does). <code>lstopo</code> (hwloc) draws the node's topology; <code>numactl --hardware</code> lists NUMA domains.</p>
+<p><strong>Waiting threads.</strong> OpenMP threads that wait at a barrier or for work usually <strong>spin</strong> for a while before sleeping (<code>OMP_WAIT_POLICY=active</code> / <code>passive</code>, <code>GOMP_SPINCOUNT</code> in GCC). Spinning is fastest when each thread has its own core, but when threads share cores (oversubscription, or MPI processes busy-polling on the same cores), spinning threads steal the CPU from the threads that have work. If you must oversubscribe, set <code>OMP_WAIT_POLICY=passive</code>.</p>
+<p><strong>First touch per process</strong>: each process allocates and initialises its own data, so with processes bound to NUMA domains, their data is local automatically. Within a process, initialise in parallel with the same static schedule as the computation (Module 9.4).</p>
+<div class="exercise" data-eid="23-hybrid-ex3"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Threads per process from the node layout</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>A process should use as many threads as it can without oversubscribing the node: the node's <code>cores</code> are divided as evenly as possible among the processes <strong>on the same node</strong>, and the first <code>cores mod n</code> of them (by node-local rank) get one extra. <code>threads_for_me(cores)</code> must compute this with <code>MPI_Comm_split_type</code>; always at least 1. The starter ignores the remainder. Fix it.</p></div><textarea class="ex-starter" hidden>#include &lt;mpi.h&gt;
+int threads_for_me(int cores) {
+    MPI_Comm node;
+    MPI_Comm_split_type(MPI_COMM_WORLD, MPI_COMM_TYPE_SHARED, 0, MPI_INFO_NULL, &amp;node);
+    int lsize;
+    MPI_Comm_size(node, &amp;lsize);
+    MPI_Comm_free(&amp;node);
+    int t = cores / lsize;
+    return t &gt; 0 ? t : 1;
+}</textarea><textarea class="ex-tests" hidden>// mpirun -np 4
+int main(int argc, char **argv) {
+    MPI_Init(&amp;argc, &amp;argv);
+    int rank, size;
+    MPI_Comm_rank(MPI_COMM_WORLD, &amp;rank);
+    MPI_Comm_size(MPI_COMM_WORLD, &amp;size);
+    CM_RANK(rank);
+    int t = threads_for_me(10), total;                 /* 10 cores, 4 processes: 3 3 2 2 */
+    MPI_Allreduce(&amp;t, &amp;total, 1, MPI_INT, MPI_SUM, MPI_COMM_WORLD);
+    CHECK_INT(total, 10);                              /* exactly fills the node */
+    CHECK_INT(t, rank &lt; 2 ? 3 : 2);
+    CHECK_INT(threads_for_me(2), 1);                   /* fewer cores than processes: at least 1 */
+    MPI_Finalize();
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with gcc and run on Compiler Explorer (MPI tests run as several processes) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 3 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(total, 10);                              /* exactly fills the node */</code></li><li><code>CHECK_INT(t, rank &lt; 2 ? 3 : 2);</code></li><li><code>CHECK_INT(threads_for_me(2), 1);                   /* fewer cores than processes: at least 1 */</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="c1">// mpirun -np 4</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">argc</span><span class="p">,</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">**</span><span class="n">argv</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Init</span><span class="p">(</span><span class="o">&amp;</span><span class="n">argc</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">argv</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">rank</span><span class="p">,</span><span class="w"> </span><span class="n">size</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Comm_rank</span><span class="p">(</span><span class="n">MPI_COMM_WORLD</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">rank</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Comm_size</span><span class="p">(</span><span class="n">MPI_COMM_WORLD</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">size</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CM_RANK</span><span class="p">(</span><span class="n">rank</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">t</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">threads_for_me</span><span class="p">(</span><span class="mi">10</span><span class="p">),</span><span class="w"> </span><span class="n">total</span><span class="p">;</span><span class="w">                 </span><span class="cm">/* 10 cores, 4 processes: 3 3 2 2 */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Allreduce</span><span class="p">(</span><span class="o">&amp;</span><span class="n">t</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">total</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_INT</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_SUM</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_COMM_WORLD</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">total</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span><span class="p">);</span><span class="w">                              </span><span class="cm">/* exactly fills the node */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">t</span><span class="p">,</span><span class="w"> </span><span class="n">rank</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">2</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="mi">3</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="mi">2</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">threads_for_me</span><span class="p">(</span><span class="mi">2</span><span class="p">),</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span><span class="w">                   </span><span class="cm">/* fewer cores than processes: at least 1 */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Finalize</span><span class="p">();</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>// mpirun -np 4
+int main(int argc, char **argv) {
+    MPI_Init(&amp;argc, &amp;argv);
+    int rank, size;
+    MPI_Comm_rank(MPI_COMM_WORLD, &amp;rank);
+    MPI_Comm_size(MPI_COMM_WORLD, &amp;size);
+    CM_RANK(rank);
+    int t = threads_for_me(10), total;                 /* 10 cores, 4 processes: 3 3 2 2 */
+    MPI_Allreduce(&amp;t, &amp;total, 1, MPI_INT, MPI_SUM, MPI_COMM_WORLD);
+    CHECK_INT(total, 10);                              /* exactly fills the node */
+    CHECK_INT(t, rank &lt; 2 ? 3 : 2);
+    CHECK_INT(threads_for_me(2), 1);                   /* fewer cores than processes: at least 1 */
+    MPI_Finalize();
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · MPI · 4 processes · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;mpi.h&gt;</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">threads_for_me</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">cores</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Comm</span><span class="w"> </span><span class="n">node</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Comm_split_type</span><span class="p">(</span><span class="n">MPI_COMM_WORLD</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_COMM_TYPE_SHARED</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_INFO_NULL</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">node</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">lrank</span><span class="p">,</span><span class="w"> </span><span class="n">lsize</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Comm_rank</span><span class="p">(</span><span class="n">node</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">lrank</span><span class="p">);</span><span class="w">                      </span><span class="cm">/* my position on this node */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Comm_size</span><span class="p">(</span><span class="n">node</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">lsize</span><span class="p">);</span><span class="w">                      </span><span class="cm">/* processes sharing this node */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Comm_free</span><span class="p">(</span><span class="o">&amp;</span><span class="n">node</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">t</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">cores</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">lsize</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="p">(</span><span class="n">lrank</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">cores</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="n">lsize</span><span class="p">);</span><span class="w">  </span><span class="cm">/* the first (cores mod n) get one more */</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">t</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="n">t</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;mpi.h&gt;
+int threads_for_me(int cores) {
+    MPI_Comm node;
+    MPI_Comm_split_type(MPI_COMM_WORLD, MPI_COMM_TYPE_SHARED, 0, MPI_INFO_NULL, &amp;node);
+    int lrank, lsize;
+    MPI_Comm_rank(node, &amp;lrank);                      /* my position on this node */
+    MPI_Comm_size(node, &amp;lsize);                      /* processes sharing this node */
+    MPI_Comm_free(&amp;node);
+    int t = cores / lsize + (lrank &lt; cores % lsize);  /* the first (cores mod n) get one more */
+    return t &gt; 0 ? t : 1;
+}</textarea></div><ul>
+<li><strong>L4</strong> Split by shared memory: the new communicator contains exactly the processes on this node (Module 19.2); key 0 keeps the original order.</li>
+<li><strong>L5–L7</strong> Node-local rank and size; the temporary communicator can be freed at once.</li>
+<li><strong>L8</strong> Distribute the cores like any block distribution: base share plus one for the first <code>cores mod lsize</code> processes. The starter gave everyone 10 / 4 = 2 threads, leaving 2 of the 10 cores idle.</li>
+<li><strong>L9</strong> With more processes than cores, every process still needs one thread (the node is then oversubscribed by the process count itself, a configuration to avoid).</li>
+<li>In real programs the core count comes from the batch system (<code>SLURM_CPUS_ON_NODE</code>) or <code>omp_get_num_procs()</code>, which reports the cores the process may run on. Once processes are bound, each process sees only its own cores, and then <code>omp_get_num_procs()</code> is directly the right thread count.</li>
+</ul></div></details></div>
+<h2 id="23-6-gpus-one-process-per-gpu"><a class="anchor" href="#23-6-gpus-one-process-per-gpu">#</a>23.6 GPUs: one process per GPU</h2>
+<p>On GPU nodes the usual layout is <strong>one MPI process per GPU</strong> (sometimes several per GPU, via NVIDIA MPS or AMD equivalent), with the process bound to the CPU cores closest to its GPU. Each process selects its device by its <strong>node-local rank</strong>:</p>
+<div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="n">MPI_Comm</span><span class="w"> </span><span class="n">node</span><span class="p">;</span>
+</span><span class="ln"><span class="n">MPI_Comm_split_type</span><span class="p">(</span><span class="n">MPI_COMM_WORLD</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_COMM_TYPE_SHARED</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_INFO_NULL</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">node</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="n">lrank</span><span class="p">;</span><span class="w"> </span><span class="n">MPI_Comm_rank</span><span class="p">(</span><span class="n">node</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">lrank</span><span class="p">);</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="n">ndev</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">omp_get_num_devices</span><span class="p">();</span><span class="w">            </span><span class="cm">/* or cudaGetDeviceCount */</span>
+</span><span class="ln"><span class="n">omp_set_default_device</span><span class="p">(</span><span class="n">lrank</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="n">ndev</span><span class="p">);</span><span class="w">        </span><span class="cm">/* or cudaSetDevice(lrank % ndev) */</span>
+</span></code></pre><textarea class="raw" hidden>MPI_Comm node;
+MPI_Comm_split_type(MPI_COMM_WORLD, MPI_COMM_TYPE_SHARED, 0, MPI_INFO_NULL, &amp;node);
+int lrank; MPI_Comm_rank(node, &amp;lrank);
+int ndev = omp_get_num_devices();            /* or cudaGetDeviceCount */
+omp_set_default_device(lrank % ndev);        /* or cudaSetDevice(lrank % ndev) */</textarea></div>
+<p>(Batch systems can also restrict each process to one GPU, e.g. Slurm's <code>--gpus-per-task=1</code> with <code>CUDA_VISIBLE_DEVICES</code> set per task; then every process uses device 0.)</p>
+<p><strong>GPU-aware MPI</strong> (CUDA-aware Open MPI, MVAPICH2-GDR, Cray MPICH with <code>MPICH_GPU_SUPPORT_ENABLED=1</code>, Intel MPI with GPU support) accepts <strong>device pointers</strong> in MPI calls: a halo can be sent from GPU memory directly, using GPUDirect RDMA (the network card reads GPU memory) or peer-to-peer copies within the node, instead of staging through host memory. With OpenMP offloading, <code>#pragma omp target data use_device_ptr(u)</code> (or <code>use_device_addr</code>) gives the device address of a mapped array to pass to MPI. Without GPU-aware MPI, copy to the host first (<code>target update from</code>), send, and copy back.</p>
+<p><strong>NCCL/RCCL</strong> (NVIDIA/AMD collective communication libraries) provide GPU-optimised allreduce, broadcast and so on, used heavily in machine learning; they're launched from GPU streams and complement MPI (which still handles process management and CPU-side communication).</p>
+<h2 id="23-7-choosing-the-configuration"><a class="anchor" href="#23-7-choosing-the-configuration">#</a>23.7 Choosing the configuration</h2>
+<p>There is no universal best ratio of processes to threads. Factors:</p>
+<ul>
+<li><strong>Code</strong>: the fraction of work in threaded regions (serial parts between regions limit threads, Amdahl), thread-level load balance, false sharing, and how much the code benefits from shared data.</li>
+<li><strong>Machine</strong>: NUMA domains per node, cache sizes, GPUs, the network's message rate and the MPI library's per-process memory.</li>
+<li><strong>Problem size</strong>: strong scaling to many nodes favours more threads per process (larger subdomains per process, fewer messages).</li>
+</ul>
+<p>The practical approach: run a small <strong>parameter sweep</strong> of processes × threads for a fixed node count (e.g. 128×1, 64×2, 32×4, 16×8, 8×16 on a 128-core node), with proper binding, and plot the time. The best configuration often shifts as the node count grows; Module 24 discusses how to set up such scaling studies.</p>
+<h2 id="review-quiz"><a class="anchor" href="#review-quiz">#</a>Review quiz</h2>
+<div class="quiz" data-qid="23-hybrid-q1" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which are genuine advantages of MPI + OpenMP over pure MPI?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="23-hybrid-q1"><span class="opt-text">Less replicated data and MPI buffer memory per node</span></label><label class="opt" data-correct="1"><input type="checkbox" name="23-hybrid-q1"><span class="opt-text">Fewer and larger messages, smaller total halo per node</span></label><label class="opt" data-correct="1"><input type="checkbox" name="23-hybrid-q1"><span class="opt-text">Collectives over fewer processes</span></label><label class="opt" data-correct="0"><input type="checkbox" name="23-hybrid-q1"><span class="opt-text">Code outside parallel regions also runs in parallel automatically</span></label><label class="opt" data-correct="0"><input type="checkbox" name="23-hybrid-q1"><span class="opt-text">It's always faster on a single node</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Serial parts between parallel regions run on one thread per process, which is a cost, not an advantage. On one node pure MPI is often as fast.</p></div></div>
+<div class="quiz" data-qid="23-hybrid-q2" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>In the master-only model, what is the minimum thread level that the standard requires?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="23-hybrid-q2"><span class="opt-text"><code>MPI_THREAD_SINGLE</code></span></label><label class="opt" data-correct="1"><input type="radio" name="23-hybrid-q2"><span class="opt-text"><code>MPI_THREAD_FUNNELED</code></span></label><label class="opt" data-correct="0"><input type="radio" name="23-hybrid-q2"><span class="opt-text"><code>MPI_THREAD_SERIALIZED</code></span></label><label class="opt" data-correct="0"><input type="radio" name="23-hybrid-q2"><span class="opt-text"><code>MPI_THREAD_MULTIPLE</code></span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Other threads exist (even if idle during MPI calls), so SINGLE isn't formally correct; FUNNELED is: only the main thread calls MPI.</p></div></div>
+<div class="quiz" data-qid="23-hybrid-q3" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>Inside an OpenMP parallel region, the main thread calls <code>MPI_Allreduce</code> in a <code>#pragma omp masked</code> block and all threads then use the result. What is needed after the masked block?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="23-hybrid-q3"><span class="opt-text">Nothing: masked has an implied barrier</span></label><label class="opt" data-correct="1"><input type="radio" name="23-hybrid-q3"><span class="opt-text">An explicit <code>#pragma omp barrier</code></span></label><label class="opt" data-correct="0"><input type="radio" name="23-hybrid-q3"><span class="opt-text">A <code>#pragma omp flush</code> only</span></label><label class="opt" data-correct="0"><input type="radio" name="23-hybrid-q3"><span class="opt-text"><code>#pragma omp single</code></span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>masked has no implied barrier; the barrier also makes the main thread's write visible to the others.</p></div></div>
+<div class="quiz" data-qid="23-hybrid-q4" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>A 64-core node with 4 NUMA domains of 16 cores. Which configurations avoid processes spanning NUMA domains?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="23-hybrid-q4"><span class="opt-text">64 processes × 1 thread</span></label><label class="opt" data-correct="1"><input type="checkbox" name="23-hybrid-q4"><span class="opt-text">4 processes × 16 threads, each process bound to one NUMA domain</span></label><label class="opt" data-correct="1"><input type="checkbox" name="23-hybrid-q4"><span class="opt-text">8 processes × 8 threads, two per NUMA domain</span></label><label class="opt" data-correct="0"><input type="checkbox" name="23-hybrid-q4"><span class="opt-text">2 processes × 32 threads</span></label><label class="opt" data-correct="0"><input type="checkbox" name="23-hybrid-q4"><span class="opt-text">3 processes × 21 threads</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>32 threads span two domains; 3 × 21 doesn't fit the domain boundaries.</p></div></div>
+<div class="quiz" data-qid="23-hybrid-q5" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>What do <code>OMP_PLACES=cores</code> and <code>OMP_PROC_BIND=close</code> do together?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="23-hybrid-q5"><span class="opt-text">Bind each MPI process to one core</span></label><label class="opt" data-correct="1"><input type="radio" name="23-hybrid-q5"><span class="opt-text">Define one place per core and bind consecutive threads to consecutive cores within the process's allowed set</span></label><label class="opt" data-correct="0"><input type="radio" name="23-hybrid-q5"><span class="opt-text">Spread the threads over all sockets of the node</span></label><label class="opt" data-correct="0"><input type="radio" name="23-hybrid-q5"><span class="opt-text">Disable thread binding</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>spread would distribute threads as far apart as possible; close keeps them together (good for shared caches).</p></div></div>
+<div class="quiz" data-qid="23-hybrid-q6" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>A hybrid run uses 2 processes × 2 threads on a 2-core node and is 10 times slower than 2 × 1. What is the most likely cause, and a mitigation?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="23-hybrid-q6"><span class="opt-text">MPI doesn't support threads; use pure MPI</span></label><label class="opt" data-correct="1"><input type="radio" name="23-hybrid-q6"><span class="opt-text">Oversubscription with spinning threads: waiting threads burn CPU time needed by working ones; use one thread per core or <code>OMP_WAIT_POLICY=passive</code></span></label><label class="opt" data-correct="0"><input type="radio" name="23-hybrid-q6"><span class="opt-text">False sharing; pad the arrays</span></label><label class="opt" data-correct="0"><input type="radio" name="23-hybrid-q6"><span class="opt-text">NUMA effects; use first touch</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>4 threads on 2 cores, with OpenMP barriers spinning, is the classic oversubscription failure. The project measures it.</p></div></div>
+<div class="quiz" data-qid="23-hybrid-q7" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>How should a process on a 4-GPU node choose its GPU?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="23-hybrid-q7"><span class="opt-text">By its node-local rank (from <code>MPI_Comm_split_type</code>) modulo the number of devices</span></label><label class="opt" data-correct="0"><input type="checkbox" name="23-hybrid-q7"><span class="opt-text">By its rank in <code>MPI_COMM_WORLD</code> modulo 4, which is always the same thing</span></label><label class="opt" data-correct="1"><input type="checkbox" name="23-hybrid-q7"><span class="opt-text">Or the batch system restricts each process to one GPU, which it then sees as device 0</span></label><label class="opt" data-correct="0"><input type="checkbox" name="23-hybrid-q7"><span class="opt-text">Randomly</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>World ranks are node-local ranks only if processes are placed in a particular way; the node-local rank is always right.</p></div></div>
+<div class="quiz" data-qid="23-hybrid-q8" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>What does a GPU-aware MPI library allow?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="23-hybrid-q8"><span class="opt-text">Running MPI processes on the GPU</span></label><label class="opt" data-correct="1"><input type="radio" name="23-hybrid-q8"><span class="opt-text">Passing GPU device pointers directly to MPI calls, avoiding explicit copies through host memory</span></label><label class="opt" data-correct="0"><input type="radio" name="23-hybrid-q8"><span class="opt-text">Automatic offloading of collectives to the GPU in every case</span></label><label class="opt" data-correct="0"><input type="radio" name="23-hybrid-q8"><span class="opt-text">Using OpenMP inside CUDA kernels</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>With GPUDirect RDMA or peer-to-peer copies, data moves between GPUs without host staging.</p></div></div>
+<div class="quiz" data-qid="23-hybrid-q9" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which tools or settings show where processes and threads run?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="23-hybrid-q9"><span class="opt-text"><code>mpirun --report-bindings</code> (Open MPI)</span></label><label class="opt" data-correct="1"><input type="checkbox" name="23-hybrid-q9"><span class="opt-text"><code>OMP_DISPLAY_AFFINITY=true</code></span></label><label class="opt" data-correct="1"><input type="checkbox" name="23-hybrid-q9"><span class="opt-text">Printing <code>sched_getcpu()</code> from every thread of every process</span></label><label class="opt" data-correct="0"><input type="checkbox" name="23-hybrid-q9"><span class="opt-text"><code>MPI_Get_processor_name</code> alone</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>processor_name gives the node, not the cores.</p></div></div>
+<div class="quiz" data-qid="23-hybrid-q10" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>A code is 95 % parallel inside OpenMP regions and 5 % serial between them (including master-only MPI calls). With 16 threads per process, what is the best possible speedup of a process over 1 thread?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="23-hybrid-q10"><span class="opt-text">16</span></label><label class="opt" data-correct="1"><input type="radio" name="23-hybrid-q10"><span class="opt-text">About 9.1</span></label><label class="opt" data-correct="0"><input type="radio" name="23-hybrid-q10"><span class="opt-text">About 15.2</span></label><label class="opt" data-correct="0"><input type="radio" name="23-hybrid-q10"><span class="opt-text">20</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Amdahl: 1 / (0.05 + 0.95/16) ≈ 9.1. That's why the serial parts of hybrid codes, including communication, matter so much.</p></div></div>
+<h2 id="challenge-questions"><a class="anchor" href="#challenge-questions">#</a>Challenge questions</h2>
+<ol>
+<li><strong>Surface-to-volume.</strong> A 3-D domain of 1024³ points on 64 nodes with 64 cores each. Compare the total halo data per node per step (1 ghost layer, 8 bytes per point) for pure MPI (4096 cubic subdomains) and for 1 process per node with 64 threads (64 cubic subdomains).</li>
+</ol>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><p>Pure MPI: 4096 subdomains of 64³ points (1024/16 = 64 per side). Each exchanges 6 faces of 64² points: 6 × 4096 × 8 B ≈ 197 kB per process, 64 processes per node: ≈ 12.6 MB per node per step (part of it stays inside the node, via shared memory, but it is still copied), in 64 × 6 = 384 messages per node. Hybrid: 64 subdomains of 256³ (1024/4 per side); each exchanges 6 × 256² × 8 B ≈ 3.1 MB per node, in 6 messages. So the hybrid version moves 4 times less data per node and 64 times fewer messages, in exchange for having to thread the whole computation efficiently. The factor 4 is the ratio of subdomain edges (256/64), since halo volume per node scales like surface per process × processes = (n²) × (N³/n³) ∝ 1/n.</p></div></details>
+<ol start="2">
+<li><strong>Overlap with a communication thread.</strong> Design a hybrid stencil step in which one thread performs the halo exchange while the other T − 1 threads update the interior, using <code>MPI_THREAD_FUNNELED</code>. How do you divide the interior work, and what limits the gain?</li>
+</ol>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><p>One parallel region; the main thread (<code>masked</code>) posts the halo receives/sends and waits for them; meanwhile the other threads update interior rows: use <code>#pragma omp for schedule(dynamic, chunk) nowait</code> over the interior, so that the main thread, when it finishes communicating, can join and take the remaining chunks (static scheduling would give the main thread a full share it can only start late). After an explicit barrier (the halos have arrived), all threads update the boundary rows. The gain is bounded by min(T_comm, T_interior) per step; it's limited by (a) the progress problem (Module 16.5): the main thread must keep calling MPI (e.g. <code>MPI_Waitall</code> or <code>MPI_Testall</code> in a loop) for the rendezvous to advance, so it is a good thing that it's dedicated; (b) one fewer computing thread during communication, i.e. (T − 1)/T of the compute rate; (c) the extra barrier. It pays when T_comm is a sizable fraction of the step (small subdomains, many nodes).</p></div></details>
+<ol start="3">
+<li><strong>Why not MPI_THREAD_MULTIPLE everywhere?</strong> A colleague proposes that every thread exchanges the halo of its own sub-block directly with its counterpart thread in the neighbour process. What has to be designed carefully, and what are the possible costs?</li>
+</ol>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><p>Matching: messages from different threads must be distinguishable: use tags (e.g. tag = thread id, or the sub-block index) or a duplicated communicator per thread (separate contexts also allow the MPI library to use separate internal queues, which some implementations exploit for concurrency); never <code>MPI_ANY_TAG</code>/<code>MPI_ANY_SOURCE</code> across threads. The pairing of threads must be the same in both processes (same thread counts and sub-block layout). Costs: MULTIPLE adds locking inside the MPI library, which can serialise concurrent calls and slow every call; many small messages (one per thread pair) instead of one per process, i.e. more latency and message-rate pressure; and the code becomes harder to reason about. Benefits: no serial communication phase, and each thread can overlap its own exchange with its own work. Newer MPI implementations (with per-communicator or per-thread "virtual communication interfaces") and MPI-4 partitioned communication (Module 16.7) aim to give the benefits with fewer of these costs; measure on the target system.</p></div></details>
+<h2 id="plan-your-project-a-hybrid-jacobi-solver-and-its-configuration"><a class="anchor" href="#plan-your-project-a-hybrid-jacobi-solver-and-its-configuration">#</a>Plan your project: a hybrid Jacobi solver and its configuration</h2>
+<p>Write a hybrid MPI + OpenMP Jacobi solver for a 1024 × 1024 grid (top boundary 1, others 0), 100 iterations, distributed by rows over the processes, with OpenMP threads inside each process:</p>
+<ol>
+<li>Initialise with <code>MPI_Init_thread(…, MPI_THREAD_FUNNELED, …)</code> and check the level.</li>
+<li>Find the node layout with <code>MPI_Comm_split_type</code>: node-local rank and number of processes on the node; with <code>omp_get_num_procs()</code> choose the number of threads per process so that processes × threads = cores.</li>
+<li>Print, for every process and thread, the CPU it runs on (<code>sched_getcpu()</code>), gathered to rank 0.</li>
+<li>The solver: master-only halo exchange (<code>MPI_Sendrecv</code> of whole rows, outside parallel regions), the sweep in a <code>parallel for</code> with a static schedule, and initialisation in parallel with the same schedule (first touch).</li>
+<li>Run it three times: 1 thread per process (pure MPI), the automatic thread count, and twice the automatic count (oversubscribed); print the times and checksums (which must agree).</li>
+</ol>
+<p><strong>Design decisions</strong></p>
+<ul>
+<li>Pass the thread count explicitly with <code>num_threads(nt)</code> on each parallel directive, so one program can test several configurations.</li>
+<li>All MPI calls happen outside parallel regions (in serial code, on the main thread): master-only, which is FUNNELED-correct.</li>
+<li>The checksum is computed with an OpenMP reduction inside each process and an <code>MPI_Allreduce</code> across processes, weighted by global position.</li>
+<li>Report the slowest process's time.</li>
+</ul>
+<p><strong>Milestones</strong>: (1) the MPI-only solver (1 thread) and its checksum; (2) the OpenMP loops; (3) the node layout and the thread count; (4) the placement report; (5) the three configurations; (6) runs with <code>// mpirun -np 1</code> and <code>-np 2</code>.</p>
+<p><strong>Extensions</strong>: the funneled-overlap version of section 23.3; on a real node, a sweep of processes × threads with proper binding (<code>--map-by</code>/<code>--bind-to</code>, <code>OMP_PLACES</code>/<code>OMP_PROC_BIND</code>), and the same with <code>OMP_WAIT_POLICY=passive</code> for the oversubscribed case; a 2-D decomposition over processes (Module 18's project) with threads inside.</p>
+<details class="answer"><summary>Full solution with line-by-line explanation</summary><div class="answer-body"><div class="code runnable" data-lang="c" data-mode="perf"><div class="code-head"><span class="code-label">C · MPI + OpenMP · 2 processes</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="c1">// mpirun -np 2</span>
+</span><span class="ln"><span class="cp">#define _GNU_SOURCE</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdlib.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;sched.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;omp.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;mpi.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="cp">#define NX 1024            </span><span class="cm">/* columns */</span>
+</span><span class="ln"><span class="cp">#define NY 1024            </span><span class="cm">/* rows, distributed over the processes */</span>
+</span><span class="ln"><span class="cp">#define ITERS 100</span>
+</span><span class="ln">
+</span><span class="ln"><span class="cm">/* one Jacobi run with `nt` threads per process: halo exchange by the main thread</span>
+</span><span class="ln"><span class="cm">   (MPI_THREAD_FUNNELED), sweeps by all threads; returns the time, sets the checksum */</span>
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="nf">run</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">nt</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">rank</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">size</span><span class="p">,</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="o">*</span><span class="n">checksum</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">y0</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="p">)((</span><span class="kt">long</span><span class="p">)</span><span class="n">rank</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">NY</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">size</span><span class="p">),</span><span class="w"> </span><span class="n">ny</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="p">)((</span><span class="kt">long</span><span class="p">)(</span><span class="n">rank</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">NY</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">size</span><span class="p">)</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">y0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">up</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">rank</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="n">rank</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">MPI_PROC_NULL</span><span class="p">,</span><span class="w"> </span><span class="n">down</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">rank</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">size</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="n">rank</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">MPI_PROC_NULL</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">size_t</span><span class="w"> </span><span class="n">cells</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="kt">size_t</span><span class="p">)(</span><span class="n">ny</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">2</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">NX</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="o">*</span><span class="n">u</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">malloc</span><span class="p">(</span><span class="n">cells</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="k">sizeof</span><span class="p">(</span><span class="kt">double</span><span class="p">)),</span><span class="w"> </span><span class="o">*</span><span class="n">v</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">malloc</span><span class="p">(</span><span class="n">cells</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="k">sizeof</span><span class="p">(</span><span class="kt">double</span><span class="p">));</span>
+</span><span class="ln"><span class="w">    </span><span class="cp">#pragma omp parallel for num_threads(nt) schedule(static)   </span><span class="cm">/* first touch by the threads */</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">ny</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">2</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span>
+</span><span class="ln"><span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">j</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">j</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">NX</span><span class="p">;</span><span class="w"> </span><span class="n">j</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">            </span><span class="kt">double</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">i</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">up</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">MPI_PROC_NULL</span><span class="p">)</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="mf">1.0</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="mf">0.0</span><span class="p">;</span><span class="w">   </span><span class="cm">/* top boundary = 1 */</span>
+</span><span class="ln"><span class="w">            </span><span class="n">u</span><span class="p">[(</span><span class="kt">size_t</span><span class="p">)</span><span class="n">i</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">NX</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">j</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">v</span><span class="p">[(</span><span class="kt">size_t</span><span class="p">)</span><span class="n">i</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">NX</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">j</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">b</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Barrier</span><span class="p">(</span><span class="n">MPI_COMM_WORLD</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">t0</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">MPI_Wtime</span><span class="p">();</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">it</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">it</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">ITERS</span><span class="p">;</span><span class="w"> </span><span class="n">it</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="cm">/* communication: outside the parallel region, by the main thread only */</span>
+</span><span class="ln"><span class="w">        </span><span class="n">MPI_Sendrecv</span><span class="p">(</span><span class="o">&amp;</span><span class="n">u</span><span class="p">[</span><span class="mi">1</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">NX</span><span class="p">],</span><span class="w"> </span><span class="n">NX</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_DOUBLE</span><span class="p">,</span><span class="w"> </span><span class="n">up</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">u</span><span class="p">[(</span><span class="kt">size_t</span><span class="p">)(</span><span class="n">ny</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">NX</span><span class="p">],</span><span class="w"> </span><span class="n">NX</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_DOUBLE</span><span class="p">,</span><span class="w"> </span><span class="n">down</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span>
+</span><span class="ln"><span class="w">                     </span><span class="n">MPI_COMM_WORLD</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_STATUS_IGNORE</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="n">MPI_Sendrecv</span><span class="p">(</span><span class="o">&amp;</span><span class="n">u</span><span class="p">[(</span><span class="kt">size_t</span><span class="p">)</span><span class="n">ny</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">NX</span><span class="p">],</span><span class="w"> </span><span class="n">NX</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_DOUBLE</span><span class="p">,</span><span class="w"> </span><span class="n">down</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">u</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="n">NX</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_DOUBLE</span><span class="p">,</span><span class="w"> </span><span class="n">up</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span>
+</span><span class="ln"><span class="w">                     </span><span class="n">MPI_COMM_WORLD</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_STATUS_IGNORE</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="cm">/* computation: all threads */</span>
+</span><span class="ln"><span class="w">        </span><span class="cp">#pragma omp parallel for num_threads(nt) schedule(static)</span>
+</span><span class="ln"><span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="n">ny</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span>
+</span><span class="ln"><span class="w">            </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">j</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="n">j</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">NX</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="n">j</span><span class="o">++</span><span class="p">)</span><span class="w">              </span><span class="cm">/* columns 0 and NX-1: fixed at 0 */</span>
+</span><span class="ln"><span class="w">                </span><span class="n">v</span><span class="p">[(</span><span class="kt">size_t</span><span class="p">)</span><span class="n">i</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">NX</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">j</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0.25</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="p">(</span><span class="n">u</span><span class="p">[(</span><span class="kt">size_t</span><span class="p">)(</span><span class="n">i</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">NX</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">j</span><span class="p">]</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">u</span><span class="p">[(</span><span class="kt">size_t</span><span class="p">)(</span><span class="n">i</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">NX</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">j</span><span class="p">]</span><span class="w"> </span><span class="o">+</span>
+</span><span class="ln"><span class="w">                                                </span><span class="n">u</span><span class="p">[(</span><span class="kt">size_t</span><span class="p">)</span><span class="n">i</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">NX</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">j</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">]</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">u</span><span class="p">[(</span><span class="kt">size_t</span><span class="p">)</span><span class="n">i</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">NX</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">j</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">]);</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">double</span><span class="w"> </span><span class="o">*</span><span class="n">t</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">u</span><span class="p">;</span><span class="w"> </span><span class="n">u</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">v</span><span class="p">;</span><span class="w"> </span><span class="n">v</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">t</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">t</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">MPI_Wtime</span><span class="p">()</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">t0</span><span class="p">,</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">tmax</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="cp">#pragma omp parallel for num_threads(nt) reduction(+:s)</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="n">ny</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span>
+</span><span class="ln"><span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">j</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">j</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">NX</span><span class="p">;</span><span class="w"> </span><span class="n">j</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">u</span><span class="p">[(</span><span class="kt">size_t</span><span class="p">)</span><span class="n">i</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">NX</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">j</span><span class="p">]</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="p">(</span><span class="mi">1</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="p">(</span><span class="n">y0</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">j</span><span class="p">)</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="mi">3</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Allreduce</span><span class="p">(</span><span class="o">&amp;</span><span class="n">s</span><span class="p">,</span><span class="w"> </span><span class="n">checksum</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_DOUBLE</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_SUM</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_COMM_WORLD</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Allreduce</span><span class="p">(</span><span class="o">&amp;</span><span class="n">t</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">tmax</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_DOUBLE</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_MAX</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_COMM_WORLD</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">free</span><span class="p">(</span><span class="n">u</span><span class="p">);</span><span class="w"> </span><span class="n">free</span><span class="p">(</span><span class="n">v</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">tmax</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">argc</span><span class="p">,</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">**</span><span class="n">argv</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">provided</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Init_thread</span><span class="p">(</span><span class="o">&amp;</span><span class="n">argc</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">argv</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_THREAD_FUNNELED</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">provided</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">rank</span><span class="p">,</span><span class="w"> </span><span class="n">size</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Comm_rank</span><span class="p">(</span><span class="n">MPI_COMM_WORLD</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">rank</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Comm_size</span><span class="p">(</span><span class="n">MPI_COMM_WORLD</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">size</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">provided</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">MPI_THREAD_FUNNELED</span><span class="p">)</span><span class="w"> </span><span class="n">MPI_Abort</span><span class="p">(</span><span class="n">MPI_COMM_WORLD</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln">
+</span><span class="ln"><span class="w">    </span><span class="cm">/* where does each thread of each process run? */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Comm</span><span class="w"> </span><span class="n">node</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Comm_split_type</span><span class="p">(</span><span class="n">MPI_COMM_WORLD</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_COMM_TYPE_SHARED</span><span class="p">,</span><span class="w"> </span><span class="n">rank</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_INFO_NULL</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">node</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">lrank</span><span class="p">,</span><span class="w"> </span><span class="n">lsize</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Comm_rank</span><span class="p">(</span><span class="n">node</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">lrank</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Comm_size</span><span class="p">(</span><span class="n">node</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">lsize</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="n">where</span><span class="p">[</span><span class="mi">256</span><span class="p">];</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">len</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">snprintf</span><span class="p">(</span><span class="n">where</span><span class="p">,</span><span class="w"> </span><span class="k">sizeof</span><span class="w"> </span><span class="n">where</span><span class="p">,</span><span class="w"> </span><span class="s">"rank %d (node-local %d of %d):"</span><span class="p">,</span><span class="w"> </span><span class="n">rank</span><span class="p">,</span><span class="w"> </span><span class="n">lrank</span><span class="p">,</span><span class="w"> </span><span class="n">lsize</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="cp">#pragma omp parallel num_threads(2)</span>
+</span><span class="ln"><span class="w">    </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">int</span><span class="w"> </span><span class="n">tid</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">omp_get_thread_num</span><span class="p">(),</span><span class="w"> </span><span class="n">cpu</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sched_getcpu</span><span class="p">();</span>
+</span><span class="ln"><span class="w">        </span><span class="cp">#pragma omp critical</span>
+</span><span class="ln"><span class="w">        </span><span class="n">len</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">snprintf</span><span class="p">(</span><span class="n">where</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">len</span><span class="p">,</span><span class="w"> </span><span class="k">sizeof</span><span class="w"> </span><span class="n">where</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">len</span><span class="p">,</span><span class="w"> </span><span class="s">" thread %d on cpu %d"</span><span class="p">,</span><span class="w"> </span><span class="n">tid</span><span class="p">,</span><span class="w"> </span><span class="n">cpu</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="n">all</span><span class="p">[</span><span class="mi">64</span><span class="p">][</span><span class="mi">256</span><span class="p">];</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Gather</span><span class="p">(</span><span class="n">where</span><span class="p">,</span><span class="w"> </span><span class="mi">256</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_CHAR</span><span class="p">,</span><span class="w"> </span><span class="n">all</span><span class="p">,</span><span class="w"> </span><span class="mi">256</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_CHAR</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_COMM_WORLD</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">rank</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="n">printf</span><span class="p">(</span><span class="s">"thread level provided: %d (FUNNELED = %d), %d processes</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">provided</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_THREAD_FUNNELED</span><span class="p">,</span><span class="w"> </span><span class="n">size</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">r</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">r</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">size</span><span class="p">;</span><span class="w"> </span><span class="n">r</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="n">printf</span><span class="p">(</span><span class="s">"  %s</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">all</span><span class="p">[</span><span class="n">r</span><span class="p">]);</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="w">    </span><span class="cm">/* threads per process so that processes x threads = cores of the node */</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">cores</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">omp_get_num_procs</span><span class="p">();</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">nt</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">cores</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">lsize</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="p">(</span><span class="n">lrank</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">cores</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="n">lsize</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">nt</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="n">nt</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">c1</span><span class="p">,</span><span class="w"> </span><span class="n">c2</span><span class="p">,</span><span class="w"> </span><span class="n">c0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">t0</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">run</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="n">rank</span><span class="p">,</span><span class="w"> </span><span class="n">size</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">c0</span><span class="p">);</span><span class="w">              </span><span class="cm">/* MPI only */</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">t1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">run</span><span class="p">(</span><span class="n">nt</span><span class="p">,</span><span class="w"> </span><span class="n">rank</span><span class="p">,</span><span class="w"> </span><span class="n">size</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">c1</span><span class="p">);</span><span class="w">             </span><span class="cm">/* hybrid, filling the node */</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">t2</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">run</span><span class="p">(</span><span class="mi">2</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">nt</span><span class="p">,</span><span class="w"> </span><span class="n">rank</span><span class="p">,</span><span class="w"> </span><span class="n">size</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">c2</span><span class="p">);</span><span class="w">         </span><span class="cm">/* hybrid, oversubscribed 2x */</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">rank</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="n">printf</span><span class="p">(</span><span class="s">"%d cores on the node, %d processes on it -&gt; %d thread(s) per process</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">cores</span><span class="p">,</span><span class="w"> </span><span class="n">lsize</span><span class="p">,</span><span class="w"> </span><span class="n">nt</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="n">printf</span><span class="p">(</span><span class="s">"%d x %d thread(s): %.3f s, checksum %.10f</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">size</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="n">t0</span><span class="p">,</span><span class="w"> </span><span class="n">c0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="n">printf</span><span class="p">(</span><span class="s">"%d x %d thread(s): %.3f s, checksum %.10f</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">size</span><span class="p">,</span><span class="w"> </span><span class="n">nt</span><span class="p">,</span><span class="w"> </span><span class="n">t1</span><span class="p">,</span><span class="w"> </span><span class="n">c1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="n">printf</span><span class="p">(</span><span class="s">"%d x %d thread(s): %.3f s, checksum %.10f  (oversubscribed)</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">size</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">nt</span><span class="p">,</span><span class="w"> </span><span class="n">t2</span><span class="p">,</span><span class="w"> </span><span class="n">c2</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Comm_free</span><span class="p">(</span><span class="o">&amp;</span><span class="n">node</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Finalize</span><span class="p">();</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>// mpirun -np 2
+#define _GNU_SOURCE
+#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+#include &lt;sched.h&gt;
+#include &lt;omp.h&gt;
+#include &lt;mpi.h&gt;
+
+#define NX 1024            /* columns */
+#define NY 1024            /* rows, distributed over the processes */
+#define ITERS 100
+
+/* one Jacobi run with `nt` threads per process: halo exchange by the main thread
+   (MPI_THREAD_FUNNELED), sweeps by all threads; returns the time, sets the checksum */
+static double run(int nt, int rank, int size, double *checksum) {
+    int y0 = (int)((long)rank * NY / size), ny = (int)((long)(rank + 1) * NY / size) - y0;
+    int up = rank &gt; 0 ? rank - 1 : MPI_PROC_NULL, down = rank &lt; size - 1 ? rank + 1 : MPI_PROC_NULL;
+    size_t cells = (size_t)(ny + 2) * NX;
+    double *u = malloc(cells * sizeof(double)), *v = malloc(cells * sizeof(double));
+    #pragma omp parallel for num_threads(nt) schedule(static)   /* first touch by the threads */
+    for (int i = 0; i &lt; ny + 2; i++)
+        for (int j = 0; j &lt; NX; j++) {
+            double b = (i == 0 &amp;&amp; up == MPI_PROC_NULL) ? 1.0 : 0.0;   /* top boundary = 1 */
+            u[(size_t)i * NX + j] = v[(size_t)i * NX + j] = b;
+        }
+    MPI_Barrier(MPI_COMM_WORLD);
+    double t0 = MPI_Wtime();
+    for (int it = 0; it &lt; ITERS; it++) {
+        /* communication: outside the parallel region, by the main thread only */
+        MPI_Sendrecv(&amp;u[1 * NX], NX, MPI_DOUBLE, up, 0, &amp;u[(size_t)(ny + 1) * NX], NX, MPI_DOUBLE, down, 0,
+                     MPI_COMM_WORLD, MPI_STATUS_IGNORE);
+        MPI_Sendrecv(&amp;u[(size_t)ny * NX], NX, MPI_DOUBLE, down, 1, &amp;u[0], NX, MPI_DOUBLE, up, 1,
+                     MPI_COMM_WORLD, MPI_STATUS_IGNORE);
+        /* computation: all threads */
+        #pragma omp parallel for num_threads(nt) schedule(static)
+        for (int i = 1; i &lt;= ny; i++)
+            for (int j = 1; j &lt; NX - 1; j++)              /* columns 0 and NX-1: fixed at 0 */
+                v[(size_t)i * NX + j] = 0.25 * (u[(size_t)(i - 1) * NX + j] + u[(size_t)(i + 1) * NX + j] +
+                                                u[(size_t)i * NX + j - 1] + u[(size_t)i * NX + j + 1]);
+        double *t = u; u = v; v = t;
+    }
+    double t = MPI_Wtime() - t0, s = 0, tmax;
+    #pragma omp parallel for num_threads(nt) reduction(+:s)
+    for (int i = 1; i &lt;= ny; i++)
+        for (int j = 0; j &lt; NX; j++) s += u[(size_t)i * NX + j] * (1 + (y0 + i + j) % 3);
+    MPI_Allreduce(&amp;s, checksum, 1, MPI_DOUBLE, MPI_SUM, MPI_COMM_WORLD);
+    MPI_Allreduce(&amp;t, &amp;tmax, 1, MPI_DOUBLE, MPI_MAX, MPI_COMM_WORLD);
+    free(u); free(v);
+    return tmax;
+}
+
+int main(int argc, char **argv) {
+    int provided;
+    MPI_Init_thread(&amp;argc, &amp;argv, MPI_THREAD_FUNNELED, &amp;provided);
+    int rank, size;
+    MPI_Comm_rank(MPI_COMM_WORLD, &amp;rank);
+    MPI_Comm_size(MPI_COMM_WORLD, &amp;size);
+    if (provided &lt; MPI_THREAD_FUNNELED) MPI_Abort(MPI_COMM_WORLD, 1);
+
+    /* where does each thread of each process run? */
+    MPI_Comm node;
+    MPI_Comm_split_type(MPI_COMM_WORLD, MPI_COMM_TYPE_SHARED, rank, MPI_INFO_NULL, &amp;node);
+    int lrank, lsize;
+    MPI_Comm_rank(node, &amp;lrank);
+    MPI_Comm_size(node, &amp;lsize);
+    char where[256];
+    int len = snprintf(where, sizeof where, &quot;rank %d (node-local %d of %d):&quot;, rank, lrank, lsize);
+    #pragma omp parallel num_threads(2)
+    {
+        int tid = omp_get_thread_num(), cpu = sched_getcpu();
+        #pragma omp critical
+        len += snprintf(where + len, sizeof where - len, &quot; thread %d on cpu %d&quot;, tid, cpu);
+    }
+    char all[64][256];
+    MPI_Gather(where, 256, MPI_CHAR, all, 256, MPI_CHAR, 0, MPI_COMM_WORLD);
+    if (rank == 0) {
+        printf(&quot;thread level provided: %d (FUNNELED = %d), %d processes\n&quot;, provided, MPI_THREAD_FUNNELED, size);
+        for (int r = 0; r &lt; size; r++) printf(&quot;  %s\n&quot;, all[r]);
+    }
+
+    /* threads per process so that processes x threads = cores of the node */
+    int cores = omp_get_num_procs();
+    int nt = cores / lsize + (lrank &lt; cores % lsize);
+    if (nt &lt; 1) nt = 1;
+    double c1, c2, c0;
+    double t0 = run(1, rank, size, &amp;c0);              /* MPI only */
+    double t1 = run(nt, rank, size, &amp;c1);             /* hybrid, filling the node */
+    double t2 = run(2 * nt, rank, size, &amp;c2);         /* hybrid, oversubscribed 2x */
+    if (rank == 0) {
+        printf(&quot;%d cores on the node, %d processes on it -&gt; %d thread(s) per process\n&quot;, cores, lsize, nt);
+        printf(&quot;%d x %d thread(s): %.3f s, checksum %.10f\n&quot;, size, 1, t0, c0);
+        printf(&quot;%d x %d thread(s): %.3f s, checksum %.10f\n&quot;, size, nt, t1, c1);
+        printf(&quot;%d x %d thread(s): %.3f s, checksum %.10f  (oversubscribed)\n&quot;, size, 2 * nt, t2, c2);
+    }
+    MPI_Comm_free(&amp;node);
+    MPI_Finalize();
+    return 0;
+}</textarea></div>
+<p><strong>Line by line</strong></p>
+<ul>
+<li><strong>L2</strong> <code>_GNU_SOURCE</code> makes <code>sched_getcpu()</code> (a GNU extension in <code>&lt;sched.h&gt;</code>) available.</li>
+<li><strong>L15–L17</strong> Each process owns <code>ny</code> consecutive rows starting at global row <code>y0</code>; its neighbours above and below, or <code>MPI_PROC_NULL</code> at the domain's top and bottom.</li>
+<li><strong>L18–L19</strong> The local array with one ghost row above and below.</li>
+<li><strong>L20–L25</strong> Parallel initialisation with the same <code>static</code> schedule as the sweep: each thread first touches (and thereby places, on a NUMA system) the rows it will later update. The top ghost row of the top process holds the boundary value 1.</li>
+<li><strong>L30–L33</strong> The halo exchange, master-only: this code runs between parallel regions, on the main thread, which is all that <code>MPI_THREAD_FUNNELED</code> allows. Whole rows are contiguous, so no datatypes are needed.</li>
+<li><strong>L35–L39</strong> The Jacobi sweep, divided over <code>nt</code> threads by rows. The two outer columns stay 0 (boundary).</li>
+<li><strong>L40</strong> Swap the arrays (on the main thread, after the implied barrier at the end of the parallel loop).</li>
+<li><strong>L43–L46</strong> The checksum: an OpenMP reduction over the process's rows, then an MPI reduction over the processes, weighted by the global position.</li>
+<li><strong>L47</strong> The slowest process's time.</li>
+<li><strong>L54–L58</strong> Ask for FUNNELED and check what was provided.</li>
+<li><strong>L61–L65</strong> The processes on this node and this process's position among them.</li>
+<li><strong>L66–L79</strong> Every process runs a 2-thread parallel region in which each thread appends "thread t on cpu c" to a string (<code>critical</code>, because they write the same string); the strings are gathered to rank 0 and printed. On a real cluster, with binding, this immediately shows whether processes and threads land where intended.</li>
+<li><strong>L82–L84</strong> The node's cores divided among its processes (with remainder), at least one thread each: the rule of the third exercise.</li>
+<li><strong>L86–L88</strong> Three runs of the same solver: pure MPI, hybrid filling the node exactly, and hybrid with twice as many threads as cores.</li>
+<li><strong>L89–L94</strong> The times and checksums.</li>
+</ul>
+<p><strong>Output on the course runner</strong></p>
+<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">@@OUT23@@
+</span></code></pre><textarea class="raw" hidden>@@OUT23@@</textarea></div>
+<p>@@INTERP23@@</p></div></details>
+  <div class="module-done"><button class="btn" id="mark-done" data-mod="23-hybrid">Mark module as completed ✓</button></div>
+  <nav class="prevnext"><a class="prev" href="22-mpi-advanced.html">← 22. MPI IX: Threads, Errors, Tools and the Rest of the Standard</a><a class="next" href="../progress.html">See your progress →</a></nav>
+</article></main>
+</div>
+<div id="toast" class="toast" hidden></div>
+<script src="../assets/search-index.js?v=3df6094edd" defer></script>
+<script src="../assets/memviz.js?v=3df6094edd" defer></script>
+<script src="../assets/widgets.js?v=3df6094edd" defer></script>
+<script src="../assets/app.js?v=3df6094edd" defer></script>
+</body>
+</html>
