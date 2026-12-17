@@ -72,7 +72,7 @@ The tests show why padding matters: a stride of 4096 doubles (32 KiB) puts every
 #include <stdio.h>
 #include <omp.h>
 
-#define N 2048
+#define N 1024
 static double A[N][N];
 
 int main(void) {
@@ -87,7 +87,7 @@ int main(void) {
 }
 ```
 
-Down a column, each access uses 8 bytes of a 64-byte line and the next access is 16 KiB away, so the line is usually evicted before its other 7 values are used: about 8 times more memory traffic, and no help from the hardware's sequential prefetching.
+Down a column, each access uses 8 bytes of a 64-byte line and the next access is 8 KiB away, so the line is usually evicted before its other 7 values are used: about 8 times more memory traffic, and no help from the hardware's sequential prefetching.
 
 **Temporal locality**: reuse data while it is still in the cache. **Loop tiling** (blocking) restructures a loop nest so that it works on blocks small enough to fit in cache. Matrix transposition is the simplest example: reading rows and writing columns means one of the two arrays is always accessed with a large stride. Processing 32 × 32 tiles keeps both the source tile and the destination tile in cache:
 
@@ -479,10 +479,10 @@ Each tile of T × T doubles needs a source tile and a destination tile in cache:
 
 Write `memlab.c`, four small experiments that each isolate one effect of this module:
 
-1. **Loop order**: sum a 2048 × 2048 matrix along rows and down columns.
+1. **Loop order**: sum a 1024 × 1024 matrix along rows and down columns.
 2. **Blocking**: transpose it naively and with 32 × 32 tiles; check the result.
 3. **False sharing**: two threads each increment their own counter 2·10⁷ times, with the counters (a) in the same cache line, (b) padded to separate lines, (c) in local variables.
-4. **Data layout**: sum the masses of 2 Mi particles stored as an array of 64-byte structures and as a plain array of masses.
+4. **Data layout**: sum the masses of 1 Mi particles stored as an array of 64-byte structures and as a plain array of masses.
 
 **Design decisions**
 
@@ -492,7 +492,7 @@ Write `memlab.c`, four small experiments that each isolate one effect of this mo
 
 **Milestones**: one experiment at a time, each with its own printout; then the predictions versus measurements.
 
-**Extensions**: vary the tile size; repeat the loop-order experiment with N = 4096 and N = 4096 + 8 to see conflict misses; add a two-thread STREAM triad with serial versus parallel initialisation (on a 2-socket machine); compare AoS and SoA for a loop that uses all fields.
+**Extensions**: vary the tile size; repeat the loop-order experiment with N = 2048 and N = 2048 + 8 to see conflict misses (on a machine with enough memory); add a two-thread STREAM triad with serial versus parallel initialisation (on a 2-socket machine); compare AoS and SoA for a loop that uses all fields.
 
 :::answer Full solution with line-by-line explanation
 ```c perf
@@ -500,8 +500,8 @@ Write `memlab.c`, four small experiments that each isolate one effect of this mo
 #include <stdlib.h>
 #include <omp.h>
 
-#define N 2048
-static double A[N][N], Bm[N][N];
+#define N 1024
+static double A[N][N], Bm[N][N];                         /* 8 MiB each */
 
 static double best_of(int reps, double (*f)(void)) {
     double best = 1e30;
@@ -545,7 +545,7 @@ static double count_local(void) {
     return 0;
 }
 /* --- 4. array of structures vs structure of arrays --- */
-#define NP (1 << 21)
+#define NP (1 << 20)
 typedef struct { double x, y, z, vx, vy, vz, m, q; } Particle;   /* 64 bytes per particle */
 static Particle *aos;
 static double *soa_m;
@@ -572,7 +572,7 @@ int main(void) {
     return sink == 42.0;           /* use the results so they are not optimised away (exit code 0) */
 }
 ```
-- **L5–L6** Two 2048 × 2048 matrices (32 MiB each), static so they don't use the stack.
+- **L5–L6** Two 1024 × 1024 matrices (8 MiB each, larger than the caches), static so they don't use the stack.
 - **L8–L11** A helper running a function several times and returning the best time.
 - **L14–L16** Loop order: the same sum along rows (inner loop over `j`) and down columns (inner loop over `i`). Each adds its result to `sink`.
 - **L18–L21** The naive transpose: reads `A` along rows, writes `Bm` down columns.
@@ -581,7 +581,7 @@ int main(void) {
 - **L34–L38** Two threads increment adjacent counters in the shared line.
 - **L39–L43** The same with padded counters.
 - **L44–L48** The same with a local counter (on each thread's stack; `volatile` keeps it in memory), written once at the end.
-- **L50–L55** 2 Mi particles of 64 bytes (128 MiB) versus an 8-byte mass array (16 MiB), and the two sums.
+- **L50–L55** 1 Mi particles of 64 bytes (64 MiB) versus an 8-byte mass array (8 MiB), and the two sums.
 - **L58–L60** Initialisation.
 - **L62–L72** Run and print each experiment, checking a sample of the transposed elements.
 - **L74** Return 0 (unless `sink` happens to be exactly 42, which it never is): using `sink` keeps the compiler from removing the sums.
@@ -589,8 +589,25 @@ int main(void) {
 Output on the course's runner:
 
 ```text
-@@OUT09@@
+1. sum of a 1024x1024 matrix   along rows:    1.3 ms   along columns:    4.8 ms
+2. transpose                naive:    6.9 ms   blocked 32x32:    4.4 ms   (correct)
+3. 2 threads x 20000000 increments   same cache line:   90.0 ms   padded:   59.1 ms   local:   25.1 ms
+4. total mass of 1048576 particles   array of structs:   6.28 ms   struct of arrays:   1.37 ms
 ```
 
-@@INTERP09@@
+On a dedicated 2-core machine (an AMD EPYC core, 32 KiB L1 and 512 KiB L2 per core):
+
+```text
+1. sum of a 1024x1024 matrix   along rows:    0.7 ms   along columns:    9.3 ms
+2. transpose                naive:   11.6 ms   blocked 32x32:    4.2 ms   (correct)
+3. 2 threads x 20000000 increments   same cache line:   44.7 ms   padded:    6.4 ms   local:    5.8 ms
+4. total mass of 1048576 particles   array of structs:   2.67 ms   struct of arrays:    0.71 ms
+```
+
+1. **Loop order**: columns are 13 times slower than rows on the dedicated machine (3.7 on the runner, whose caches and memory behave differently). More than the 8× that "one useful double per line" predicts: the 8 KiB stride between consecutive accesses is a power of two, so the column walk also suffers conflict misses and a TLB miss every few accesses, and the hardware prefetcher can't help.
+2. **Blocking**: the 32 × 32 tiled transpose is 2.8 times faster than the naive one (1.6 on the runner). In the naive version every write to `Bm[j][i]` touches a different line 8 KiB away; with tiles, the 32 lines being written stay in L1 until all 8 doubles of each are filled.
+3. **False sharing**: on the dedicated machine, two threads incrementing neighbouring counters take 7 times longer than with the counters on separate lines: each increment must take the line away from the other core. Padding fixes it completely (6.4 ms ≈ the local-variable time). On the runner, the two threads rarely run at the same instant (its CPU quota makes them take turns), so the effect shrinks and everything is slower: a reminder that false sharing only exists when threads run truly concurrently, which is exactly the situation on a real HPC node.
+4. **Layout**: the structure of arrays is 3.8 times (runner: 4.6 times) faster for a loop over one field. The array of structures moves 64 bytes per particle to use 8; the gain is less than 8× because the hardware prefetcher keeps the AoS stream flowing and part of the time goes to the additions.
+
+Each of these effects is a factor of 3 to 13 on a single core, larger than the speedup most codes get from their first few threads, which is why memory-aware code comes first and parallelisation second.
 :::
