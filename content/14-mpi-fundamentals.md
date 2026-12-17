@@ -682,8 +682,19 @@ int main(int argc, char **argv) {
 Output on the course's runner (4 processes):
 
 ```text
-@@OUT14@@
+rank  0:  12500000 intervals in 0.062 s
+rank  1:  12500000 intervals in 0.063 s
+rank  2:  12500000 intervals in 0.062 s
+rank  3:  12500000 intervals in 0.064 s
+pi = 3.141592653589738  error -5.51e-14  (slowest rank 0.064 s)
+
+array of 1000003 elements on 4 processes (250000 to 250001 per process)
+min -0.995299119  max 0.998430915  mean 0.000793566
 ```
 
-@@INTERP14@@
+**Results**: π is correct to 5·10⁻¹⁴, at the level of rounding errors in summing 5·10⁷ terms. The array statistics are identical to those computed by Open MPI and by any other number of processes (try `-np 1`, `-np 3` or `-np 7`): each element is generated from its global index, and the results are combined in a fixed order, so the decomposition changes only who computes what, not the answer. (The mean, a floating-point sum, can differ in its last digits for different process counts; the printed 9 digits don't change.)
+
+**Load balance**: 5·10⁷ is divisible by 4, so every process got exactly 12.5 million intervals and they all took about the same time; with m = 1 000 003 array elements, three processes get 250 001 elements and one gets 250 000, which is as even as possible.
+
+**Timing**: each process needed about 0.06 s for its quarter of the integral. Note what this measures: four processes sharing the runner's limited CPU allowance. On a real cluster, with one core per process, each would take about a quarter of the serial time, here roughly 0.02 s, and the total would scale with the process count until the final gathering of the results becomes significant (Module 2's models).
 :::
