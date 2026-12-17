@@ -356,7 +356,7 @@ BF int MPI_Comm_set_errhandler(MPI_Comm comm, MPI_Errhandler eh) {
     c->eh = eh;
     return MPI_SUCCESS;
 }
-BF int MPI_Comm_get_errhandler(MPI_Comm comm, MPI_Errhandler *eh) {
+BF int MPI_Comm_get_errhandler(MPI_Comm comm, MPI_Errhandler *eh) { *eh = MPI_ERRHANDLER_NULL;
     BCOMM(c, comm);
     *eh = c->eh;
     return MPI_SUCCESS;
