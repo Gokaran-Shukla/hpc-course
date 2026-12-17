@@ -374,7 +374,8 @@ BF int MPI_Win_get_attr(MPI_Win win, int key, void *val, int *flag) {
     }
     return 0;
 }
-BF int MPI_Win_get_group(MPI_Win win, MPI_Group *g) { BWIN(w, win); return MPI_Comm_group(w->comm, g); }
+BF int MPI_Win_get_group(MPI_Win win, MPI_Group *g) {
+    *g = MPI_GROUP_NULL; BWIN(w, win); return MPI_Comm_group(w->comm, g); }
 BF int MPI_Win_set_name(MPI_Win win, const char *name) { BWIN(w, win); snprintf(w->name, sizeof w->name, "%s", name); return 0; }
 BF int MPI_Win_get_name(MPI_Win win, char *name, int *len) {
     BWIN(w, win); snprintf(name, MPI_MAX_OBJECT_NAME, "%s", w->name); *len = (int)strlen(name); return 0;
@@ -496,7 +497,8 @@ BF int MPI_File_get_size(MPI_File fh, MPI_Offset *size) {
     return 0;
 }
 BF int MPI_File_get_amode(MPI_File fh, int *amode) { BFILE(f, fh); *amode = f->amode; return 0; }
-BF int MPI_File_get_group(MPI_File fh, MPI_Group *g) { BFILE(f, fh); return MPI_Comm_group(f->comm, g); }
+BF int MPI_File_get_group(MPI_File fh, MPI_Group *g) {
+    *g = MPI_GROUP_NULL; BFILE(f, fh); return MPI_Comm_group(f->comm, g); }
 BF int MPI_File_set_view(MPI_File fh, MPI_Offset disp, MPI_Datatype etype, MPI_Datatype ftype, const char *datarep, MPI_Info info) {
     BFILE(f, fh);
     if (strcmp(datarep, "native")) return bmpi_ferr(f, MPI_ERR_UNSUPPORTED_DATAREP, "MPI_File_set_view", "only \"native\" is supported");
@@ -729,6 +731,7 @@ BF int MPI_Session_get_pset_info(MPI_Session s, const char *pset, MPI_Info *info
     return 0;
 }
 BF int MPI_Group_from_session_pset(MPI_Session s, const char *pset, MPI_Group *g) {
+    *g = MPI_GROUP_NULL;
     if (!strcmp(pset, "mpi://SELF")) { int me = bme; *g = bmpi_group_new(1, &me); return 0; }
     if (strcmp(pset, "mpi://WORLD")) BRAISE(MPI_COMM_WORLD, MPI_ERR_ARG, "unknown process set \"%s\"", pset);
     int *w = (int *)malloc(sizeof(int) * bnp);
@@ -738,6 +741,7 @@ BF int MPI_Group_from_session_pset(MPI_Session s, const char *pset, MPI_Group *g
     return 0;
 }
 BF int MPI_Comm_create_from_group(MPI_Group group, const char *tag, MPI_Info info, MPI_Errhandler eh, MPI_Comm *out) {
+    *out = MPI_COMM_NULL;
     bgroup *g = bmpi_g(group);
     int me = bmpi_group_rank_of(g, bme);
     *out = MPI_COMM_NULL;

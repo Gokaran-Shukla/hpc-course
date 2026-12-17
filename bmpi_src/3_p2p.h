@@ -246,8 +246,8 @@ BF int MPI_Init(int *argc, char ***argv) {
 }
 BF int MPI_Initialized(int *flag) { *flag = b_inited; return MPI_SUCCESS; }
 BF int MPI_Finalized(int *flag) { *flag = b_finalized; return MPI_SUCCESS; }
-BF int MPI_Query_thread(int *p) { *p = b_thread_level; return MPI_SUCCESS; }
-BF int MPI_Is_thread_main(int *flag) { *flag = pthread_equal(pthread_self(), b_main_thread); return MPI_SUCCESS; }
+BF int MPI_Query_thread(int *p) { *p = 0; *p = b_thread_level; return MPI_SUCCESS; }
+BF int MPI_Is_thread_main(int *flag) { *flag = 0; *flag = pthread_equal(pthread_self(), b_main_thread); return MPI_SUCCESS; }
 BF int MPI_Finalize(void) {
     BINIT();
     BLOCK();
@@ -283,27 +283,27 @@ BF int MPI_Get_library_version(char *v, int *len) {
     *len = (int)strlen(v);
     return MPI_SUCCESS;
 }
-BF int MPI_Comm_size(MPI_Comm comm, int *size) {
+BF int MPI_Comm_size(MPI_Comm comm, int *size) { *size = 0;
     *size = 0;
     BINIT();
     BCOMM(c, comm);
     *size = c->size;
     return MPI_SUCCESS;
 }
-BF int MPI_Comm_rank(MPI_Comm comm, int *rank) {
+BF int MPI_Comm_rank(MPI_Comm comm, int *rank) { *rank = 0;
     *rank = MPI_UNDEFINED;
     BINIT();
     BCOMM(c, comm);
     *rank = c->rank;
     return MPI_SUCCESS;
 }
-BF int MPI_Comm_remote_size(MPI_Comm comm, int *size) {
+BF int MPI_Comm_remote_size(MPI_Comm comm, int *size) { *size = 0;
     BCOMM(c, comm);
     if (!c->inter) BRAISE(comm, MPI_ERR_COMM, "not an intercommunicator");
     *size = c->rsize;
     return MPI_SUCCESS;
 }
-BF int MPI_Comm_test_inter(MPI_Comm comm, int *flag) {
+BF int MPI_Comm_test_inter(MPI_Comm comm, int *flag) { *flag = 0;
     BCOMM(c, comm);
     *flag = c->inter;
     return MPI_SUCCESS;
