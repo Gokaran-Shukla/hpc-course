@@ -595,7 +595,7 @@ Output on the course's runner:
 4. total mass of 1048576 particles   array of structs:   6.28 ms   struct of arrays:   1.37 ms
 ```
 
-On a dedicated 2-core machine (an AMD EPYC core, 32 KiB L1 and 512 KiB L2 per core):
+On a dedicated 2-core cloud machine (Intel Xeon at 2.1 GHz, 48 KiB L1 and 2 MiB L2 per core):
 
 ```text
 1. sum of a 1024x1024 matrix   along rows:    0.7 ms   along columns:    9.3 ms
