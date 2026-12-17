@@ -709,8 +709,36 @@ int main(void) {
 Output (on the course's runner, 2 cores):
 
 ```text
-@@OUT02@@
+kernel                 threads  time (ms)  speedup efficiency Karp-Flatt
+compute-bound                1     100.03     1.00       100%          -
+compute-bound                2      68.95     1.45        73%      0.379
+compute-bound                4      68.83     1.45        36%      0.584
+memory-bound (triad)         1      17.51     1.00       100%          -
+memory-bound (triad)         2      12.66     1.38        69%      0.447
+memory-bound (triad)         4      13.19     1.33        33%      0.671
+partly serial                1      21.05     1.00       100%          -
+partly serial                2      17.04     1.24        62%      0.619
+partly serial                4      17.58     1.20        30%      0.780
+
+triad with 2 threads: 15.7 GB/s, 1.31 GFLOP/s (intensity 0.083 FLOP/byte)
+(checksum 2.468e+11)
 ```
 
-@@INTERP02@@
+**Reading these numbers (and distrusting them).** This run is a lesson in section 2.1. The runner is a *shared* machine: other people's programs were using its cores at the same time, so our second thread only got part of a core. You can see it in the data: even the compute-bound kernel, which has no serial part and touches no memory, reached only 1.45× on 2 threads, and its Karp–Flatt value (0.38) is absurd for a loop with nothing serial in it. When a kernel that *must* scale doesn't, suspect the machine before the code. Running the same program twice more on the runner gave compute-bound speedups of 1.34 and 1.55 and a partly-serial "speedup" of 0.84: the numbers move by tens of percent from run to run.
+
+On a quiet 2-core machine the same program gives approximately:
+
+| kernel | 1 thread | 2 threads | speedup | Karp–Flatt |
+|---|---|---|---|---|
+| compute-bound | 61.9 ms | 31.2 ms | 1.98 | 0.01 |
+| memory-bound (triad) | 14.2 ms | 7.9 ms | 1.80 | 0.11 |
+| partly serial | 19.9 ms | 11.4 ms | 1.75 | 0.14 |
+
+and that is what the models predict:
+
+- **Compute-bound**: almost perfect speedup (1.98) because each core works on its own registers. With 4 threads on 2 cores the time does *not* improve (the threads take turns on the cores), which is why you should never run more compute threads than cores.
+- **Memory-bound**: the triad moves 24 bytes per 2 FLOP (intensity 0.083), so it's limited by memory bandwidth, not arithmetic. On this small machine one core can't quite saturate the memory system, so a second core still helps (1.8×); on a large server, the triad speedup flattens after a few cores per socket, exactly the plateau of challenge 2. The measured 15–27 GB/s times 0.083 FLOP/byte gives 1.3–2.3 GFLOP/s, about 1% of the arithmetic peak: a textbook point on the slanted part of the roofline.
+- **Partly serial**: the serial loop is about 7% of the single-thread time, and Amdahl predicts S(2) = 1/(0.07 + 0.93/2) ≈ 1.87; the measured 1.75 and Karp–Flatt value 0.14 show some additional overhead (the parallel loop's `sqrt` competes for the same memory traffic, and the threads must start and join). With many cores this kernel could never exceed 1/0.07 ≈ 14×.
+
+**What to take from this project**: time with `omp_get_wtime`, keep the best of several runs, compare each kernel with the model that applies to it, and when the numbers disagree with every model, check whether the machine was really yours. On a cluster, request exclusive nodes (`--exclusive` in SLURM, Module 4) for performance measurements.
 :::
