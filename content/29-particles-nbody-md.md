@@ -555,8 +555,34 @@ int main(int argc, char **argv) {
 **Output on the course runner**
 
 ```text
-@@OUT29@@
+1024 bodies, 4 processes, 1048576 interactions per force evaluation
+one force evaluation: allgather 0.0172 s, ring 0.0201 s
+largest force difference between the algorithms: 2.9e-15 (relative 1.5e-15)
+
+  step     time         energy     rms radius
+     0    0.000    -0.60563360       0.773099
+    25    0.125    -0.60563354       0.767144
+    50    0.250    -0.60563332       0.749104
+    75    0.375    -0.60563287       0.718422
+   100    0.500    -0.60563200       0.674069
+
+relative energy change 2.6e-06
+100 steps in 1.875 s: 55.94 million interactions per second
 ```
 
-@@INTERP29@@
+**Reading the results.**
+
+- **The two algorithms agree.** Their forces differ by at most 1.5·10⁻¹⁵ relative to the largest force. That is rounding from adding the same terms in a different order: the ring starts with each process's own block. With one process, the difference is exactly 0.
+- **Physics.** The cold sphere starts to collapse under its own gravity: the rms radius shrinks from 0.773 to 0.674 in 0.5 time units, and potential energy turns into kinetic energy. The total energy stays constant to 2.6·10⁻⁶, and the error grows as the system contracts and the bodies speed up. Halving the time step (Δt = 0.0025, 200 steps) reduces the change to 6.6·10⁻⁷, a factor of 3.9. That is the second-order behaviour of velocity Verlet, and a useful test: if the energy error does *not* fall like Δt², the forces are inconsistent with the potential (a bug).
+- **Reproducibility.** The energies and radii are identical with 1, 2 or 4 processes, and with Open MPI, to all printed digits. The initial conditions depend only on global indices.
+- **Times on the course runner.** One force evaluation took 17–20 ms on the runner, and 100 steps took 1.9 s: 56 million interactions per second. With 4 processes on 2 shared cores, the ring's 3 shifts per evaluation also cost a context switch each.
+- **Measured on a dedicated machine.** I ran Open MPI on 2 dedicated cores, three times each:
+
+  | Processes | Time for 100 steps | Interactions per second |
+  |---|---|---|
+  | 1 | 0.36–0.47 s | 220–290 million |
+  | 2 | 0.19–0.34 s | 310–550 million |
+
+  The force loop is compute-bound, about 20 flops per pair, so it scales almost perfectly once the machine is quiet. One evaluation is 1M interactions in a few ms, while the ring moves just 24 KB per shift.
+- **Room for improvement.** About 300 million interactions per second per core is far from the hardware limit. A structure-of-arrays layout with `#pragma omp simd` and single-precision reciprocal square roots, the standard tricks, reaches several billion per core. Newton's third law (challenge 1) halves the arithmetic again. On a GPU, the same N² algorithm runs at hundreds of billions of interactions per second.
 :::
