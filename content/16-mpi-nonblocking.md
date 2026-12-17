@@ -897,8 +897,16 @@ int main(int argc, char **argv) {
 **Output on the course runner**
 
 ```text
-@@OUT16@@
+blocking Sendrecv      checksum 1333328.000000000   0.235 s  (3.13 ns per point-update)
+nonblocking + overlap  checksum 1333328.000000000   0.301 s  (4.01 ns per point-update)
+persistent + overlap   checksum 1333328.000000000   0.973 s  (12.97 ns per point-update)
 ```
 
-@@INTERP16@@
+**Correctness.** The three checksums are identical to the last digit, and they stay the same with `// mpirun -np 1`, `2` or `3` (try it): all three exchanges deliver exactly the same ghost values at every step, and the decomposition doesn't change the arithmetic of any point. Because the update of each point reads the same three values in the same order in every version, the results agree **bit for bit**, not just approximately.
+
+**Timing: why there is no gain here, and why the runner's numbers jump around.** Each process updates 250 000 points per step, about 0.2–0.5 ms of work, and exchanges two 8-byte messages, a few microseconds even in the slowest MPI. Communication is around 1 % of a step, so overlap can save at most 1 %: far below the noise. The runner's numbers (the third version appearing four times slower) are noise of a different kind: the runner gives the 4 processes much less than 4 cores, so the operating system time-slices them, and a process that's waiting in `MPI_Waitall` busy-polls and takes CPU time from the processes that are computing. Whichever version happens to run during a busy period looks slow.
+
+On the dedicated 2-core test machine (still 4 processes on 2 cores, so also oversubscribed), the three versions take 0.275, 0.211 and 0.170 s with the course's MPI, and 0.149, 0.141 and 0.153 s with Open MPI: the same within the run-to-run variation. With 2 processes on 2 cores, Open MPI gives 0.141 / 0.139 / 0.128 s, i.e. 0.85–0.94 ns per point-update per core, which is close to the memory-bandwidth limit of this loop (24 bytes moved per update).
+
+**When would the versions differ?** When communication is a significant part of a step: small subdomains (strong scaling to many processes), multi-dimensional decompositions with large faces, or a slow network. Then overlap can hide up to min(T_comp, T_comm), and persistent requests save the per-message setup cost, which matters when a step sends many small messages. The second challenge question works through such an estimate. The lesson of this project is the method: three versions that must agree exactly, a checksum that is independent of the decomposition, and timings interpreted against an estimate of T_comp and T_comm, not taken at face value.
 :::
