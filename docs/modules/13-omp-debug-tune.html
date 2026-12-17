@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpenMP IX: Debugging, Correctness Tools and Performance Tuning · HPC Mastery</title>
+<meta name="description" content="Learn parallel programming with OpenMP and MPI, from your first parallel loop to hybrid codes that scale on supercomputers: shared and distributed memory, performance, parallel algorithms and real scientific applications">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23b4412f'/><text x='50' y='68' text-anchor='middle' fill='white' font-family='monospace' font-weight='bold' font-size='40'>HPC</text></svg>">
+<script>try{var t=localStorage.getItem('hpc-theme');if(t)document.documentElement.dataset.theme=t;else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark';}catch(e){}</script>
+<link rel="stylesheet" href="../assets/style.css?v=e5b2fe2ff9">
+<link rel="stylesheet" href="../assets/pygments.css?v=e5b2fe2ff9">
+
+</head>
+<body data-page="module" data-root="../">
+<div class="progress-bar" id="readbar"></div>
+<header class="topbar">
+  <button class="icon-btn" id="menu-btn" aria-label="Open navigation">☰</button>
+  <a class="brand" href="../index.html"><span class="logo">HPC</span> <span>HPC Mastery</span></a>
+  <div class="search-wrap">
+    <input id="search" type="search" placeholder="Search the course…  ( / )" autocomplete="off" aria-label="Search">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <nav class="top-links">
+    <a href="../playground.html">Playground</a>
+    <a href="../arena.html">Practice Arena</a>
+    <a href="../progress.html">Progress</a>
+  </nav>
+  <button class="icon-btn" id="theme-btn" aria-label="Toggle dark mode">◐</button>
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar"><div class="side-head">Course modules</div><ol class="modlist"><li class="side-part">Part I · Foundations of Parallel Computing</li><li class=""><a href="../modules/01-why-parallel.html" data-mod="01-why-parallel"><span class="mnum">1</span><span class="mtitle">Why Parallel Computing: From One Core to a Supercomputer</span><span class="mprog" data-mod="01-why-parallel"></span></a></li><li class=""><a href="../modules/02-performance-models.html" data-mod="02-performance-models"><span class="mnum">2</span><span class="mtitle">Measuring and Modelling Parallel Performance</span><span class="mprog" data-mod="02-performance-models"></span></a></li><li class=""><a href="../modules/03-concurrency.html" data-mod="03-concurrency"><span class="mnum">3</span><span class="mtitle">Concurrency Fundamentals: Threads, Races, Memory Models and Dependences</span><span class="mprog" data-mod="03-concurrency"></span></a></li><li class=""><a href="../modules/04-toolchain.html" data-mod="04-toolchain"><span class="mnum">4</span><span class="mtitle">The HPC Toolchain: Compilers, Builds, Clusters and Batch Jobs</span><span class="mprog" data-mod="04-toolchain"></span></a></li><li class="side-part">Part II · Shared-Memory Programming with OpenMP</li><li class=""><a href="../modules/05-omp-parallel.html" data-mod="05-omp-parallel"><span class="mnum">5</span><span class="mtitle">OpenMP I: Parallel Regions and the Data Environment</span><span class="mprog" data-mod="05-omp-parallel"></span></a></li><li class=""><a href="../modules/06-omp-worksharing.html" data-mod="06-omp-worksharing"><span class="mnum">6</span><span class="mtitle">OpenMP II: Work-Sharing Constructs and Loop Scheduling</span><span class="mprog" data-mod="06-omp-worksharing"></span></a></li><li class=""><a href="../modules/07-omp-sync.html" data-mod="07-omp-sync"><span class="mnum">7</span><span class="mtitle">OpenMP III: Synchronisation, Reductions and the Memory Model</span><span class="mprog" data-mod="07-omp-sync"></span></a></li><li class=""><a href="../modules/08-omp-tasks.html" data-mod="08-omp-tasks"><span class="mnum">8</span><span class="mtitle">OpenMP IV: Tasks, Dependences and Taskloops</span><span class="mprog" data-mod="08-omp-tasks"></span></a></li><li class=""><a href="../modules/09-omp-memory-numa.html" data-mod="09-omp-memory-numa"><span class="mnum">9</span><span class="mtitle">OpenMP V: Memory, Caches, NUMA and Thread Affinity</span><span class="mprog" data-mod="09-omp-memory-numa"></span></a></li><li class=""><a href="../modules/10-omp-simd.html" data-mod="10-omp-simd"><span class="mnum">10</span><span class="mtitle">OpenMP VI: SIMD Vectorisation</span><span class="mprog" data-mod="10-omp-simd"></span></a></li><li class=""><a href="../modules/11-omp-advanced.html" data-mod="11-omp-advanced"><span class="mnum">11</span><span class="mtitle">OpenMP VII: Advanced Features, Libraries and Portability</span><span class="mprog" data-mod="11-omp-advanced"></span></a></li><li class=""><a href="../modules/12-omp-offload.html" data-mod="12-omp-offload"><span class="mnum">12</span><span class="mtitle">OpenMP VIII: Offloading to GPUs and Accelerators</span><span class="mprog" data-mod="12-omp-offload"></span></a></li><li class="active"><a href="../modules/13-omp-debug-tune.html" data-mod="13-omp-debug-tune"><span class="mnum">13</span><span class="mtitle">OpenMP IX: Debugging, Correctness Tools and Performance Tuning</span><span class="mprog" data-mod="13-omp-debug-tune"></span></a></li></ol><div class="side-foot"><a href="../index.html#plan">Study plan</a> · <a href="../cheatsheet.html">Cheat sheet</a></div></aside>
+  <main class="content" id="main">
+<article class="module" data-module="13-omp-debug-tune">
+  <div class="module-hero">
+    <div class="kicker">Module 13 <span class="pill focus">★★★ Core</span><span class="pill">⏱ 10 h</span><span class="pill">12 quizzes</span><span class="pill">4 exercises</span></div>
+    <h1>OpenMP IX: Debugging, Correctness Tools and Performance Tuning</h1>
+    <p class="lede">Finding and fixing what goes wrong in shared-memory programs, and making them fast. A catalogue of OpenMP bugs and their symptoms; a systematic debugging procedure (one thread, serial build, varying thread counts, default(none)); ThreadSanitizer and how it works (happens-before, vector clocks, shadow memory), its false positives with GCC&#x27;s runtime and the Archer tool; AddressSanitizer, UndefinedBehaviorSanitizer, Valgrind&#x27;s Helgrind and DRD; debugging deadlocks and crashes with gdb and parallel debuggers; reproducible floating-point results; profiling (perf, likwid, VTune, Score-P, TAU, HPCToolkit) and hardware counters; reading a profile; a tuning checklist in the right order; the cost of OpenMP constructs. Project - debugging and tuning a broken program step by step.</p>
+    <div class="mod-score" data-mod="13-omp-debug-tune"></div>
+  </div>
+  <details class="toc" open><summary>In this module</summary><ol><li><a href="#13-1-a-catalogue-of-openmp-bugs">13.1 A catalogue of OpenMP bugs</a></li><li><a href="#13-2-a-debugging-procedure">13.2 A debugging procedure</a></li><li><a href="#13-3-race-detectors">13.3 Race detectors</a></li><li><a href="#13-4-reproducible-results">13.4 Reproducible results</a></li><li><a href="#13-5-stack-overflows">13.5 Stack overflows</a></li><li><a href="#13-6-profiling-and-hardware-counters">13.6 Profiling and hardware counters</a></li><li><a href="#13-7-a-tuning-checklist-in-the-right-order">13.7 A tuning checklist, in the right order</a></li><li><a href="#review-quiz">Review quiz</a></li><li><a href="#challenge-questions">Challenge questions</a></li><li><a href="#plan-your-project-debug-and-tune-a-broken-program">Plan your project: debug and tune a broken program</a></li></ol></details>
+  <p>Parallel programs fail in ways serial programs don't: results that change from run to run, hangs that appear once in a hundred runs, crashes only with many threads, and code that gets slower with more cores. This module gives you a method and the tools for both correctness and performance, the skills that separate someone who can write OpenMP from someone who can deliver a working, fast OpenMP code.</p>
+<h2 id="13-1-a-catalogue-of-openmp-bugs"><a class="anchor" href="#13-1-a-catalogue-of-openmp-bugs">#</a>13.1 A catalogue of OpenMP bugs</h2>
+<table>
+<thead>
+<tr>
+<th>Bug</th>
+<th>Typical symptom</th>
+<th>Cure</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Data race</strong> on a shared variable (missing <code>private</code>, <code>reduction</code>, <code>atomic</code>)</td>
+<td>results vary between runs and thread counts; correct with 1 thread</td>
+<td>privatise, reduce, or synchronise</td>
+</tr>
+<tr>
+<td><strong>Uninitialised private</strong> (<code>private</code> where <code>firstprivate</code> was meant)</td>
+<td>garbage values, sometimes zero</td>
+<td><code>firstprivate</code>, or initialise inside</td>
+</tr>
+<tr>
+<td><strong>Missing barrier</strong> / wrong <code>nowait</code></td>
+<td>stale values, rarely wrong</td>
+<td>remove <code>nowait</code>, add a barrier</td>
+</tr>
+<tr>
+<td><strong>Barrier or work-sharing construct not reached by all threads</strong> (inside <code>if (tid == 0)</code>, inside a loop iteration)</td>
+<td>hang (deadlock)</td>
+<td>restructure: every thread must meet every barrier</td>
+</tr>
+<tr>
+<td><strong>Lock-order deadlock</strong></td>
+<td>hang, sometimes</td>
+<td>acquire locks in a fixed order</td>
+</tr>
+<tr>
+<td><strong>Stack overflow</strong> from large private arrays or deep recursion in threads</td>
+<td>segmentation fault only with OpenMP</td>
+<td>heap allocation, or <code>OMP_STACKSIZE</code></td>
+</tr>
+<tr>
+<td><strong>Lost task results</strong> (firstprivate default)</td>
+<td>zeros or stale values from tasks</td>
+<td><code>shared(result)</code> + <code>taskwait</code></td>
+</tr>
+<tr>
+<td><strong>Hidden shared state</strong> in library calls (<code>rand</code>, <code>strtok</code>, static buffers)</td>
+<td>wrong or slow results</td>
+<td>reentrant (<code>_r</code>) versions, private state</td>
+</tr>
+<tr>
+<td><strong>Floating-point non-reproducibility</strong></td>
+<td>last digits change with thread count</td>
+<td>fixed-order combination (section 13.4)</td>
+</tr>
+<tr>
+<td><strong>False sharing</strong>, <strong>oversubscription</strong>, <strong>missing binding / first touch</strong></td>
+<td>correct but slow</td>
+<td>Module 9</td>
+</tr>
+</tbody>
+</table>
+<h2 id="13-2-a-debugging-procedure"><a class="anchor" href="#13-2-a-debugging-procedure">#</a>13.2 A debugging procedure</h2>
+<p>When a parallel program gives wrong results:</p>
+<ol>
+<li><strong>Run with <code>OMP_NUM_THREADS=1</code>.</strong> Still wrong? The bug is not a race; debug it as serial code (the parallel version may still have privatisation errors that show with one thread, e.g. uninitialised private variables).</li>
+<li><strong>Compile without <code>-fopenmp</code></strong> (the serial build). It should give the same results as one thread; if it doesn't, look for code that depends on OpenMP being present.</li>
+<li><strong>Run with 2, 3, 4, … threads, several times each.</strong> Results that differ between runs indicate a race or non-deterministic floating-point combination; results that differ by thread count but are stable per count suggest work-division logic (block bounds, remainders) or reduction order.</li>
+<li><strong>Add <code>default(none)</code></strong> to the suspicious regions and fix every compile error: half of all races are found this way.</li>
+<li><strong>Run a race detector</strong> (section 13.3).</li>
+<li><strong>Make it fail more often</strong>: more threads than cores (<code>OMP_NUM_THREADS=16</code> on 2 cores) changes interleavings; small schedules (<code>schedule(dynamic,1)</code>) mix iterations across threads.</li>
+<li><strong>Bisect</strong>: disable parallel regions one at a time (an <code>if(0)</code> clause) until the problem disappears.</li>
+</ol>
+<p>For hangs: attach a debugger and look at every thread's stack (<code>gdb -p PID</code>, then <code>thread apply all bt</code>). Threads waiting in a barrier (<code>gomp_team_barrier_wait</code>, <code>__kmp_wait</code>) while another is elsewhere tell you which barrier is unbalanced; threads in <code>omp_set_lock</code> reveal lock cycles. Parallel debuggers (Linaro DDT, TotalView) show all threads (and MPI processes) side by side.</p>
+<h2 id="13-3-race-detectors"><a class="anchor" href="#13-3-race-detectors">#</a>13.3 Race detectors</h2>
+<p><strong>ThreadSanitizer</strong> (TSan, <code>-fsanitize=thread -g</code>, in GCC and Clang) instruments every memory access and synchronisation operation. For each thread it maintains a <strong>vector clock</strong> (its own logical time and what it knows of every other thread's time); synchronisation (lock release then acquire, barrier, thread join) propagates clocks and so builds the <strong>happens-before</strong> relation of Module 3. For every memory location TSan keeps a few recent accesses in <strong>shadow memory</strong>; an access that conflicts with a previous one (different thread, at least one write) that does not happen before it is reported as a data race, with both stack traces. Programs run 5–15 times slower and use 5–10 times more memory.</p>
+<p>Two practical caveats:</p>
+<ul>
+<li>TSan finds races that <strong>occur in the run</strong>; code paths not executed are not checked. Run tests that exercise all parallel paths.</li>
+<li>TSan only understands synchronisation it sees. GCC's OpenMP runtime (libgomp) is not built with TSan instrumentation, so barriers and reductions inside libgomp are invisible and TSan may report <strong>false positives</strong> across OpenMP synchronisation. The LLVM toolchain provides <strong>Archer</strong>, a TSan-based tool that receives OpenMP's synchronisation events through OMPT and is accurate for OpenMP programs (<code>clang -fopenmp -fsanitize=thread</code>, with Archer loaded via <code>OMP_TOOL_LIBRARIES</code>). Intel Inspector is another OpenMP-aware option.</li>
+</ul>
+<div class="code runnable" data-lang="c" data-mode="exit"><div class="code-head"><span class="code-label">C · OpenMP · fails on purpose</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="c1">// gcc-flags: -fsanitize=thread -g -O1</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="n">count</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="cp">#pragma omp parallel for num_threads(2)</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">100000</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="n">count</span><span class="o">++</span><span class="p">;</span><span class="w">     </span><span class="cm">/* a real race: every thread updates count */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"count = %ld</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">count</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>// gcc-flags: -fsanitize=thread -g -O1
+#include &lt;stdio.h&gt;
+
+int main(void) {
+    long count = 0;
+    #pragma omp parallel for num_threads(2)
+    for (int i = 0; i &lt; 100000; i++) count++;     /* a real race: every thread updates count */
+    printf(&quot;count = %ld\n&quot;, count);
+    return 0;
+}</textarea></div>
+<p>TSan reports the race on <code>count</code> with the two conflicting accesses and exits with status 66 (if your environment supports TSan; some sandboxes don't allow its memory layout). Fix it with <code>reduction(+:count)</code> and the report disappears. <strong>Valgrind</strong>'s Helgrind and DRD find races without recompiling, much more slowly and also with false positives around OpenMP runtimes. <strong>AddressSanitizer</strong> (<code>-fsanitize=address</code>) catches out-of-bounds accesses and use-after-free, which in threaded code often come from wrong block bounds or freeing data while other threads still use it; <strong>UndefinedBehaviorSanitizer</strong> (<code>-fsanitize=undefined</code>) catches integer overflow in index computations and similar errors.</p>
+<div class="exercise" data-eid="13-omp-debug-tune-ex1"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Vector clocks: does a happen before b?</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Race detectors decide ordering with vector clocks: event <em>a</em> (with clock <code>va</code>) happens before event <em>b</em> (clock <code>vb</code>) if <code>va[k] ≤ vb[k]</code> for every thread k and <code>va ≠ vb</code>. Two events are <strong>concurrent</strong> if neither happens before the other. Write <code>int happens_before(const int *va, const int *vb, int n)</code> and <code>int concurrent(const int *va, const int *vb, int n)</code>.</p></div><textarea class="ex-starter" hidden>int happens_before(const int *va, const int *vb, int n) {
+    for (int k = 0; k &lt; n; k++) if (va[k] &lt; vb[k]) return 1;
+    return 0;
+}
+int concurrent(const int *va, const int *vb, int n) {
+    return !happens_before(va, vb, n);
+}</textarea><textarea class="ex-tests" hidden>int main(void) {
+    int a[3] = {2, 0, 0}, b[3] = {2, 1, 0}, c[3] = {0, 1, 0}, d[3] = {3, 0, 0};
+    CHECK_INT(happens_before(a, b, 3), 1);      /* b saw a&#x27;s work and did more */
+    CHECK_INT(happens_before(b, a, 3), 0);
+    CHECK_INT(happens_before(a, a, 3), 0);      /* an event doesn&#x27;t happen before itself */
+    CHECK_INT(happens_before(c, d, 3), 0);
+    CHECK_INT(concurrent(c, d, 3), 1);          /* unsynchronised: a write in either is a race */
+    CHECK_INT(concurrent(a, b, 3), 0);
+    CHECK_INT(concurrent(d, b, 3), 1);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with gcc and run on Compiler Explorer (MPI tests run as several processes) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 7 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(happens_before(a, b, 3), 1);      /* b saw a&#x27;s work and did more */</code></li><li><code>CHECK_INT(happens_before(b, a, 3), 0);</code></li><li><code>CHECK_INT(happens_before(a, a, 3), 0);      /* an event doesn&#x27;t happen before itself */</code></li><li><code>CHECK_INT(happens_before(c, d, 3), 0);</code></li><li><code>CHECK_INT(concurrent(c, d, 3), 1);          /* unsynchronised: a write in either is a race */</code></li><li><code>CHECK_INT(concurrent(a, b, 3), 0);</code></li><li><code>CHECK_INT(concurrent(d, b, 3), 1);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">a</span><span class="p">[</span><span class="mi">3</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">},</span><span class="w"> </span><span class="n">b</span><span class="p">[</span><span class="mi">3</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">},</span><span class="w"> </span><span class="n">c</span><span class="p">[</span><span class="mi">3</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">},</span><span class="w"> </span><span class="n">d</span><span class="p">[</span><span class="mi">3</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">};</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">happens_before</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">),</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span><span class="w">      </span><span class="cm">/* b saw a's work and did more */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">happens_before</span><span class="p">(</span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">happens_before</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span><span class="w">      </span><span class="cm">/* an event doesn't happen before itself */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">happens_before</span><span class="p">(</span><span class="n">c</span><span class="p">,</span><span class="w"> </span><span class="n">d</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">concurrent</span><span class="p">(</span><span class="n">c</span><span class="p">,</span><span class="w"> </span><span class="n">d</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">),</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span><span class="w">          </span><span class="cm">/* unsynchronised: a write in either is a race */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">concurrent</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">concurrent</span><span class="p">(</span><span class="n">d</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">),</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>int main(void) {
+    int a[3] = {2, 0, 0}, b[3] = {2, 1, 0}, c[3] = {0, 1, 0}, d[3] = {3, 0, 0};
+    CHECK_INT(happens_before(a, b, 3), 1);      /* b saw a&#x27;s work and did more */
+    CHECK_INT(happens_before(b, a, 3), 0);
+    CHECK_INT(happens_before(a, a, 3), 0);      /* an event doesn&#x27;t happen before itself */
+    CHECK_INT(happens_before(c, d, 3), 0);
+    CHECK_INT(concurrent(c, d, 3), 1);          /* unsynchronised: a write in either is a race */
+    CHECK_INT(concurrent(a, b, 3), 0);
+    CHECK_INT(concurrent(d, b, 3), 1);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">happens_before</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="o">*</span><span class="n">va</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="o">*</span><span class="n">vb</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">n</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">strictly</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="n">k</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">va</span><span class="p">[</span><span class="n">k</span><span class="p">]</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">vb</span><span class="p">[</span><span class="n">k</span><span class="p">])</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w">        </span><span class="cm">/* a knows something b doesn't: not before b */</span>
+</span><span class="ln"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">va</span><span class="p">[</span><span class="n">k</span><span class="p">]</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">vb</span><span class="p">[</span><span class="n">k</span><span class="p">])</span><span class="w"> </span><span class="n">strictly</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w">    </span><span class="cm">/* b has seen more in at least one component */</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">strictly</span><span class="p">;</span><span class="w">                         </span><span class="cm">/* all &lt;= and not all equal */</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">concurrent</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="o">*</span><span class="n">va</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="o">*</span><span class="n">vb</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">n</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="o">!</span><span class="n">happens_before</span><span class="p">(</span><span class="n">va</span><span class="p">,</span><span class="w"> </span><span class="n">vb</span><span class="p">,</span><span class="w"> </span><span class="n">n</span><span class="p">)</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="o">!</span><span class="n">happens_before</span><span class="p">(</span><span class="n">vb</span><span class="p">,</span><span class="w"> </span><span class="n">va</span><span class="p">,</span><span class="w"> </span><span class="n">n</span><span class="p">);</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>int happens_before(const int *va, const int *vb, int n) {
+    int strictly = 0;
+    for (int k = 0; k &lt; n; k++) {
+        if (va[k] &gt; vb[k]) return 0;        /* a knows something b doesn&#x27;t: not before b */
+        if (va[k] &lt; vb[k]) strictly = 1;    /* b has seen more in at least one component */
+    }
+    return strictly;                         /* all &lt;= and not all equal */
+}
+int concurrent(const int *va, const int *vb, int n) {
+    return !happens_before(va, vb, n) &amp;&amp; !happens_before(vb, va, n);
+}</textarea></div><ul>
+<li><strong>L4</strong> If a's clock is ahead of b's in any component, a includes knowledge that b doesn't have, so a can't have happened before b. The starter returned "before" as soon as any single component was smaller, ignoring components that were larger.</li>
+<li><strong>L5–L7</strong> All components ≤, and at least one strictly smaller: a happens before b. Equal clocks are the same event, not "before".</li>
+<li><strong>L9–L10</strong> Concurrent means unordered in both directions. Two conflicting accesses with concurrent clocks are exactly what TSan reports as a data race. The starter called every non-"before" pair concurrent, including pairs where b happens before a.</li>
+</ul></div></details></div>
+<h2 id="13-4-reproducible-results"><a class="anchor" href="#13-4-reproducible-results">#</a>13.4 Reproducible results</h2>
+<p>Floating-point addition is not associative, so a parallel sum depends on how it's grouped: with <code>reduction(+:s)</code> the result changes with the thread count (and possibly with scheduling). For regression testing, debugging, and some scientific requirements, you want <strong>bit-identical</strong> results regardless of the number of threads. The standard technique: decouple the grouping from the thread count.</p>
+<ul>
+<li>Split the data into a <strong>fixed number of blocks</strong> (independent of the thread count); sum each block serially in index order; store the partial sums in an array; add the partial sums in a fixed order.</li>
+<li>Any scheduling of the blocks over threads then gives the same result.</li>
+<li>For results independent even of the block count and machine, use compensated (Kahan/Neumaier) summation within blocks, or exact methods (superaccumulators, binned summation as in the ReproBLAS library).</li>
+</ul>
+<div class="exercise" data-eid="13-omp-debug-tune-ex2"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">A sum that doesn&#x27;t depend on the thread count</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p><code>repro_sum(x, n, T)</code> must return exactly the same bits for any number of threads T. The starter uses a plain <code>reduction</code>, whose grouping depends on T. Rewrite it with a fixed number of blocks (<code>NB = 64</code>), each summed serially in order into <code>part[b]</code>, and the parts added in order.</p></div><textarea class="ex-starter" hidden>#include &lt;omp.h&gt;
+double repro_sum(const double *x, long n, int T) {
+    double s = 0;
+    #pragma omp parallel for reduction(+:s) num_threads(T)
+    for (long i = 0; i &lt; n; i++) s += x[i];
+    return s;
+}</textarea><textarea class="ex-tests" hidden>#include &lt;stdlib.h&gt;
+int main(void) {
+    long n = 100000;
+    double *x = malloc(n * sizeof(double));
+    for (long i = 0; i &lt; n; i++)
+        x[i] = (i % 3 ? 1.0 : -1.0) / (1 + i % 977) * (i % 7 == 0 ? 1e8 : 1.0);   /* order-sensitive data */
+    double s1 = repro_sum(x, n, 1);
+    int same = 1;
+    for (int T = 2; T &lt;= 4; T++) if (repro_sum(x, n, T) != s1) same = 0;
+    CHECK(same);                                        /* bit-identical for 1, 2, 3, 4 threads */
+    CHECK_DBL(s1, 3708559875.755, 1e-3);
+    free(x);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with gcc and run on Compiler Explorer (MPI tests run as several processes) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 2 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK(same);                                        /* bit-identical for 1, 2, 3, 4 threads */</code></li><li><code>CHECK_DBL(s1, 3708559875.755, 1e-3);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdlib.h&gt;</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">100000</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="o">*</span><span class="n">x</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">malloc</span><span class="p">(</span><span class="n">n</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="k">sizeof</span><span class="p">(</span><span class="kt">double</span><span class="p">));</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span>
+</span><span class="ln"><span class="w">        </span><span class="n">x</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">i</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="mi">3</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="mf">1.0</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="mf">-1.0</span><span class="p">)</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="p">(</span><span class="mi">1</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="mi">977</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="p">(</span><span class="n">i</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="mi">7</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="mf">1e8</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="mf">1.0</span><span class="p">);</span><span class="w">   </span><span class="cm">/* order-sensitive data */</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">s1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">repro_sum</span><span class="p">(</span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">same</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">T</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">2</span><span class="p">;</span><span class="w"> </span><span class="n">T</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="mi">4</span><span class="p">;</span><span class="w"> </span><span class="n">T</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">repro_sum</span><span class="p">(</span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="n">T</span><span class="p">)</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">s1</span><span class="p">)</span><span class="w"> </span><span class="n">same</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK</span><span class="p">(</span><span class="n">same</span><span class="p">);</span><span class="w">                                        </span><span class="cm">/* bit-identical for 1, 2, 3, 4 threads */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_DBL</span><span class="p">(</span><span class="n">s1</span><span class="p">,</span><span class="w"> </span><span class="mf">3708559875.755</span><span class="p">,</span><span class="w"> </span><span class="mf">1e-3</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">free</span><span class="p">(</span><span class="n">x</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdlib.h&gt;
+int main(void) {
+    long n = 100000;
+    double *x = malloc(n * sizeof(double));
+    for (long i = 0; i &lt; n; i++)
+        x[i] = (i % 3 ? 1.0 : -1.0) / (1 + i % 977) * (i % 7 == 0 ? 1e8 : 1.0);   /* order-sensitive data */
+    double s1 = repro_sum(x, n, 1);
+    int same = 1;
+    for (int T = 2; T &lt;= 4; T++) if (repro_sum(x, n, T) != s1) same = 0;
+    CHECK(same);                                        /* bit-identical for 1, 2, 3, 4 threads */
+    CHECK_DBL(s1, 3708559875.755, 1e-3);
+    free(x);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · OpenMP · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;omp.h&gt;</span>
+</span><span class="ln"><span class="k">enum</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">NB</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">64</span><span class="w"> </span><span class="p">};</span>
+</span><span class="ln"><span class="kt">double</span><span class="w"> </span><span class="nf">repro_sum</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="o">*</span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">T</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">part</span><span class="p">[</span><span class="n">NB</span><span class="p">];</span>
+</span><span class="ln"><span class="w">    </span><span class="cp">#pragma omp parallel for num_threads(T) schedule(dynamic)</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">NB</span><span class="p">;</span><span class="w"> </span><span class="n">b</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w">                      </span><span class="cm">/* any thread may take any block */</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">long</span><span class="w"> </span><span class="n">lo</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">NB</span><span class="p">,</span><span class="w"> </span><span class="n">hi</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="p">(</span><span class="n">b</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">NB</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">double</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">lo</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">hi</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">x</span><span class="p">[</span><span class="n">i</span><span class="p">];</span><span class="w">      </span><span class="cm">/* fixed order inside the block */</span>
+</span><span class="ln"><span class="w">        </span><span class="n">part</span><span class="p">[</span><span class="n">b</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">s</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">NB</span><span class="p">;</span><span class="w"> </span><span class="n">b</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">part</span><span class="p">[</span><span class="n">b</span><span class="p">];</span><span class="w">         </span><span class="cm">/* fixed order across blocks */</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">s</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;omp.h&gt;
+enum { NB = 64 };
+double repro_sum(const double *x, long n, int T) {
+    double part[NB];
+    #pragma omp parallel for num_threads(T) schedule(dynamic)
+    for (int b = 0; b &lt; NB; b++) {                      /* any thread may take any block */
+        long lo = n * b / NB, hi = n * (b + 1) / NB;
+        double s = 0;
+        for (long i = lo; i &lt; hi; i++) s += x[i];      /* fixed order inside the block */
+        part[b] = s;
+    }
+    double s = 0;
+    for (int b = 0; b &lt; NB; b++) s += part[b];         /* fixed order across blocks */
+    return s;
+}</textarea></div><ul>
+<li><strong>L2</strong> The number of blocks is a constant, not the number of threads: this is what makes the grouping of the additions independent of T.</li>
+<li><strong>L5–L11</strong> Blocks are distributed dynamically (to show that even the assignment doesn't matter), but each block is summed serially in index order into its own slot <code>part[b]</code>; no slot is shared, so there is no race.</li>
+<li><strong>L12–L13</strong> The 64 partial sums are added by one thread in block order: the same sequence of additions for any T. With the starter's reduction, the four thread counts gave four different results in the last 4–5 digits for this data.</li>
+</ul></div></details></div>
+<h2 id="13-5-stack-overflows"><a class="anchor" href="#13-5-stack-overflows">#</a>13.5 Stack overflows</h2>
+<p>Each OpenMP thread has its own stack. The initial thread's stack is usually set by <code>ulimit -s</code> (often 8 MB), and the threads created by the runtime get a size chosen by the runtime (<code>OMP_STACKSIZE</code>, e.g. <code>OMP_STACKSIZE=64M</code>; GCC's default is the system's pthread default). Large automatic arrays inside parallel regions, <code>private</code> copies of large arrays, and deep recursion in tasks can overflow these stacks: the program crashes with a segmentation fault that appears only with OpenMP enabled, sometimes only with more threads. Prefer heap allocation for anything larger than a few hundred kilobytes.</p>
+<div class="exercise" data-eid="13-omp-debug-tune-ex3"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">A big scratch array</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Each thread needs a 16 MB scratch array (2 Mi doubles) inside a parallel region. The starter declares it on the thread's stack, which overflows the threads' default stacks and crashes. Allocate it on the heap instead, and free it.</p></div><textarea class="ex-starter" hidden>#include &lt;omp.h&gt;
+#define M (2 * 1024 * 1024)
+double scratch_work(int T) {
+    double total = 0;
+    #pragma omp parallel num_threads(T) reduction(+:total)
+    {
+        double scratch[M];
+        for (long i = 0; i &lt; M; i++) scratch[i] = i * 0.5;
+        total += scratch[M - 1];
+    }
+    return total;
+}</textarea><textarea class="ex-tests" hidden>int main(void) {
+    CHECK_DBL(scratch_work(2), 2 * (2 * 1024 * 1024 - 1) * 0.5, 1e-6);
+    CHECK_DBL(scratch_work(3), 3 * (2 * 1024 * 1024 - 1) * 0.5, 1e-6);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with gcc and run on Compiler Explorer (MPI tests run as several processes) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 2 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_DBL(scratch_work(2), 2 * (2 * 1024 * 1024 - 1) * 0.5, 1e-6);</code></li><li><code>CHECK_DBL(scratch_work(3), 3 * (2 * 1024 * 1024 - 1) * 0.5, 1e-6);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_DBL</span><span class="p">(</span><span class="n">scratch_work</span><span class="p">(</span><span class="mi">2</span><span class="p">),</span><span class="w"> </span><span class="mi">2</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="p">(</span><span class="mi">2</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">1024</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">1024</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mf">0.5</span><span class="p">,</span><span class="w"> </span><span class="mf">1e-6</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_DBL</span><span class="p">(</span><span class="n">scratch_work</span><span class="p">(</span><span class="mi">3</span><span class="p">),</span><span class="w"> </span><span class="mi">3</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="p">(</span><span class="mi">2</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">1024</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">1024</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mf">0.5</span><span class="p">,</span><span class="w"> </span><span class="mf">1e-6</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>int main(void) {
+    CHECK_DBL(scratch_work(2), 2 * (2 * 1024 * 1024 - 1) * 0.5, 1e-6);
+    CHECK_DBL(scratch_work(3), 3 * (2 * 1024 * 1024 - 1) * 0.5, 1e-6);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · OpenMP · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;omp.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdlib.h&gt;</span>
+</span><span class="ln"><span class="cp">#define M (2 * 1024 * 1024)</span>
+</span><span class="ln"><span class="kt">double</span><span class="w"> </span><span class="nf">scratch_work</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">T</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">total</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="cp">#pragma omp parallel num_threads(T) reduction(+:total)</span>
+</span><span class="ln"><span class="w">    </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">double</span><span class="w"> </span><span class="o">*</span><span class="n">scratch</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">malloc</span><span class="p">(</span><span class="n">M</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="k">sizeof</span><span class="p">(</span><span class="kt">double</span><span class="p">));</span><span class="w">     </span><span class="cm">/* 16 MB on the heap, one per thread */</span>
+</span><span class="ln"><span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">M</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="n">scratch</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mf">0.5</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="n">total</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">scratch</span><span class="p">[</span><span class="n">M</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">];</span>
+</span><span class="ln"><span class="w">        </span><span class="n">free</span><span class="p">(</span><span class="n">scratch</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">total</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;omp.h&gt;
+#include &lt;stdlib.h&gt;
+#define M (2 * 1024 * 1024)
+double scratch_work(int T) {
+    double total = 0;
+    #pragma omp parallel num_threads(T) reduction(+:total)
+    {
+        double *scratch = malloc(M * sizeof(double));     /* 16 MB on the heap, one per thread */
+        for (long i = 0; i &lt; M; i++) scratch[i] = i * 0.5;
+        total += scratch[M - 1];
+        free(scratch);
+    }
+    return total;
+}</textarea></div><ul>
+<li><strong>L8</strong> <code>malloc</code> takes the 16 MB from the heap, which has no such limit; each thread allocates its own block (the pointer is private because it's declared inside the region). The starter's <code>double scratch[M]</code> put 16 MB on each thread's stack: the worker threads' stacks are smaller than that, so the program crashed with a segmentation fault before printing anything.</li>
+<li><strong>L9–L10</strong> The work is unchanged.</li>
+<li><strong>L11</strong> Free the memory inside the region, by the thread that allocated it.</li>
+</ul></div></details></div>
+<h2 id="13-6-profiling-and-hardware-counters"><a class="anchor" href="#13-6-profiling-and-hardware-counters">#</a>13.6 Profiling and hardware counters</h2>
+<p><strong>Measure before optimising.</strong> Tools, from simple to comprehensive:</p>
+<table>
+<thead>
+<tr>
+<th>Tool</th>
+<th>What it gives</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>omp_get_wtime()</code> timers</td>
+<td>time of regions you choose</td>
+</tr>
+<tr>
+<td><code>perf stat -e cycles,instructions,cache-misses,…</code></td>
+<td>hardware counters for the whole run: IPC, cache and TLB misses, branch mispredictions</td>
+</tr>
+<tr>
+<td><code>perf record</code> / <code>perf report</code> (or <code>gprof</code>)</td>
+<td>where time is spent, by function and line (sampling)</td>
+</tr>
+<tr>
+<td><strong>likwid-perfctr</strong></td>
+<td>per-thread FLOP/s, memory bandwidth, cache traffic using predefined groups (<code>-g MEM_DP</code>, <code>-g FLOPS_DP</code>); <code>likwid-pin</code> for binding</td>
+</tr>
+<tr>
+<td>Intel VTune, AMD uProf</td>
+<td>hotspots, threading efficiency (spin and overhead time), memory access analysis, roofline</td>
+</tr>
+<tr>
+<td>Score-P + Scalasca/Cube/Vampir, TAU, HPCToolkit</td>
+<td>traces and profiles of OpenMP regions, barriers, tasks (and MPI): imbalance and waiting time per region</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Reading a profile.</strong> For each parallel region, compare the time inside the work with the time threads spend <strong>waiting</strong> (at barriers, in locks, idle at the end of an imbalanced loop) and the time in <strong>serial</strong> code between regions. Typical findings and their remedies:</p>
+<ul>
+<li>large serial time → parallelise more code (Amdahl), including initialisation and I/O;</li>
+<li>barrier waiting with uneven per-thread work → load imbalance: change the schedule or decomposition;</li>
+<li>time in locks, atomics, critical sections → contention: privatise;</li>
+<li>low IPC with high cache misses and bandwidth near the machine's limit → memory-bound: improve locality, use the roofline;</li>
+<li>bandwidth far below the machine limit with many threads → NUMA placement or binding problems;</li>
+<li>runtime functions (<code>gomp_*</code>, <code>__kmp_*</code>) high in the profile → too many small regions or tasks.</li>
+</ul>
+<div class="exercise" data-eid="13-omp-debug-tune-ex4"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Estimate the serial fraction from measurements</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Measured run times <code>t[k]</code> on <code>p[k]</code> threads follow Amdahl's law: t(p) = a + b/p, where a is the serial time and b the parallelisable time. Write <code>double serial_fraction(const int *p, const double *t, int m)</code> that fits a and b by least squares (a linear regression of t on x = 1/p) and returns s = a / (a + b).</p></div><textarea class="ex-starter" hidden>double serial_fraction(const int *p, const double *t, int m) {
+    double sx = 0, sy = 0, sxx = 0, sxy = 0;
+    for (int k = 0; k &lt; m; k++) {
+        double x = p[k];
+        sx += x; sy += t[k]; sxx += x * x; sxy += x * t[k];
+    }
+    double b = (m * sxy - sx * sy) / (m * sxx - sx * sx);
+    double a = (sy - b * sx) / m;
+    return a / (a + b);
+}</textarea><textarea class="ex-tests" hidden>int main(void) {
+    int p[5] = {1, 2, 4, 8, 16};
+    double t[5];
+    for (int k = 0; k &lt; 5; k++) t[k] = 10.0 * (0.05 + 0.95 / p[k]);     /* exact Amdahl, s = 0.05 */
+    CHECK_DBL(serial_fraction(p, t, 5), 0.05, 1e-12);
+    double t2[5] = {100.0, 52.0, 27.5, 15.0, 9.0};                       /* measured, noisy */
+    CHECK_DBL(serial_fraction(p, t2, 5), 0.0322, 2e-3);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with gcc and run on Compiler Explorer (MPI tests run as several processes) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 2 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_DBL(serial_fraction(p, t, 5), 0.05, 1e-12);</code></li><li><code>CHECK_DBL(serial_fraction(p, t2, 5), 0.0322, 2e-3);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">p</span><span class="p">[</span><span class="mi">5</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">,</span><span class="w"> </span><span class="mi">16</span><span class="p">};</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">t</span><span class="p">[</span><span class="mi">5</span><span class="p">];</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">5</span><span class="p">;</span><span class="w"> </span><span class="n">k</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="n">t</span><span class="p">[</span><span class="n">k</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">10.0</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="p">(</span><span class="mf">0.05</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mf">0.95</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">p</span><span class="p">[</span><span class="n">k</span><span class="p">]);</span><span class="w">     </span><span class="cm">/* exact Amdahl, s = 0.05 */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_DBL</span><span class="p">(</span><span class="n">serial_fraction</span><span class="p">(</span><span class="n">p</span><span class="p">,</span><span class="w"> </span><span class="n">t</span><span class="p">,</span><span class="w"> </span><span class="mi">5</span><span class="p">),</span><span class="w"> </span><span class="mf">0.05</span><span class="p">,</span><span class="w"> </span><span class="mf">1e-12</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">t2</span><span class="p">[</span><span class="mi">5</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="mf">100.0</span><span class="p">,</span><span class="w"> </span><span class="mf">52.0</span><span class="p">,</span><span class="w"> </span><span class="mf">27.5</span><span class="p">,</span><span class="w"> </span><span class="mf">15.0</span><span class="p">,</span><span class="w"> </span><span class="mf">9.0</span><span class="p">};</span><span class="w">                       </span><span class="cm">/* measured, noisy */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_DBL</span><span class="p">(</span><span class="n">serial_fraction</span><span class="p">(</span><span class="n">p</span><span class="p">,</span><span class="w"> </span><span class="n">t2</span><span class="p">,</span><span class="w"> </span><span class="mi">5</span><span class="p">),</span><span class="w"> </span><span class="mf">0.0322</span><span class="p">,</span><span class="w"> </span><span class="mf">2e-3</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>int main(void) {
+    int p[5] = {1, 2, 4, 8, 16};
+    double t[5];
+    for (int k = 0; k &lt; 5; k++) t[k] = 10.0 * (0.05 + 0.95 / p[k]);     /* exact Amdahl, s = 0.05 */
+    CHECK_DBL(serial_fraction(p, t, 5), 0.05, 1e-12);
+    double t2[5] = {100.0, 52.0, 27.5, 15.0, 9.0};                       /* measured, noisy */
+    CHECK_DBL(serial_fraction(p, t2, 5), 0.0322, 2e-3);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">double</span><span class="w"> </span><span class="nf">serial_fraction</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="o">*</span><span class="n">p</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="o">*</span><span class="n">t</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">m</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">sx</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">sy</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">sxx</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">sxy</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">m</span><span class="p">;</span><span class="w"> </span><span class="n">k</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">double</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">1.0</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">p</span><span class="p">[</span><span class="n">k</span><span class="p">];</span><span class="w">                         </span><span class="cm">/* t = a + b * (1/p): linear in 1/p */</span>
+</span><span class="ln"><span class="w">        </span><span class="n">sx</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">x</span><span class="p">;</span><span class="w"> </span><span class="n">sy</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">t</span><span class="p">[</span><span class="n">k</span><span class="p">];</span><span class="w"> </span><span class="n">sxx</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">x</span><span class="p">;</span><span class="w"> </span><span class="n">sxy</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">t</span><span class="p">[</span><span class="n">k</span><span class="p">];</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">m</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">sxy</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">sx</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">sy</span><span class="p">)</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="p">(</span><span class="n">m</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">sxx</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">sx</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">sx</span><span class="p">);</span><span class="w">   </span><span class="cm">/* slope: parallel part */</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">sy</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">sx</span><span class="p">)</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">m</span><span class="p">;</span><span class="w">                           </span><span class="cm">/* intercept: serial part */</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="p">(</span><span class="n">a</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">b</span><span class="p">);</span><span class="w">                                     </span><span class="cm">/* fraction of the 1-thread time */</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>double serial_fraction(const int *p, const double *t, int m) {
+    double sx = 0, sy = 0, sxx = 0, sxy = 0;
+    for (int k = 0; k &lt; m; k++) {
+        double x = 1.0 / p[k];                         /* t = a + b * (1/p): linear in 1/p */
+        sx += x; sy += t[k]; sxx += x * x; sxy += x * t[k];
+    }
+    double b = (m * sxy - sx * sy) / (m * sxx - sx * sx);   /* slope: parallel part */
+    double a = (sy - b * sx) / m;                           /* intercept: serial part */
+    return a / (a + b);                                     /* fraction of the 1-thread time */
+}</textarea></div><ul>
+<li><strong>L4</strong> Amdahl's time is a straight line in x = 1/p (intercept a: serial time, slope b: parallel time). The starter used x = p, fitting a quantity that isn't linear at all.</li>
+<li><strong>L5</strong> Accumulate the sums for the least-squares formulas.</li>
+<li><strong>L7–L8</strong> The standard closed form of linear regression: slope b = (m·Σxy − Σx·Σy)/(m·Σx² − (Σx)²) and intercept a = (Σy − b·Σx)/m.</li>
+<li><strong>L9</strong> At p = 1 the time is a + b, of which a is serial. For the noisy measurements of the second test, the fit gives s ≈ 3.2%, a Karp–Flatt-style estimate that uses all measurements at once instead of one per thread count.</li>
+</ul></div></details></div>
+<h2 id="13-7-a-tuning-checklist-in-the-right-order"><a class="anchor" href="#13-7-a-tuning-checklist-in-the-right-order">#</a>13.7 A tuning checklist, in the right order</h2>
+<ol>
+<li><strong>Algorithm and problem size</strong>: an O(n log n) method beats any parallelisation of an O(n²) one.</li>
+<li><strong>Serial efficiency</strong>: compiler flags, vectorisation (Module 10), memory layout and locality (Module 9). Parallel speedups measured against a slow serial code are worthless.</li>
+<li><strong>Parallel coverage</strong>: is everything that takes time parallel? (Amdahl, Module 2.)</li>
+<li><strong>Load balance</strong>: schedules, decomposition (Module 6).</li>
+<li><strong>Synchronisation and sharing</strong>: fewer barriers, privatised updates, no false sharing (Modules 7, 9).</li>
+<li><strong>Memory placement and affinity</strong>: first touch, binding (Module 9).</li>
+<li><strong>Thread count and hardware threads</strong>: sometimes fewer threads than cores is fastest for memory-bound codes (less contention), sometimes SMT helps latency-bound codes.</li>
+<li><strong>Re-measure after every change</strong>, keep the best, and record what you did.</li>
+</ol>
+<p>Typical costs of OpenMP operations, from microbenchmarks such as the EPCC OpenMP suite (orders of magnitude on a modern 2-socket node; few threads at the low end, a full node at the high end):</p>
+<table>
+<thead>
+<tr>
+<th>Operation</th>
+<th>Cost</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>parallel</code> region (fork + join)</td>
+<td>1–10 µs</td>
+</tr>
+<tr>
+<td>barrier</td>
+<td>0.2–5 µs</td>
+</tr>
+<tr>
+<td><code>for</code> with static schedule (incl. barrier)</td>
+<td>0.5–5 µs</td>
+</tr>
+<tr>
+<td><code>dynamic</code> chunk</td>
+<td>0.05–0.5 µs per chunk</td>
+</tr>
+<tr>
+<td><code>single</code>, <code>critical</code> (uncontended / contended)</td>
+<td>0.1–1 µs / up to 10 µs</td>
+</tr>
+<tr>
+<td><code>atomic</code> (uncontended / contended)</td>
+<td>10–20 ns / 100+ ns</td>
+</tr>
+<tr>
+<td><code>reduction</code> (in a <code>for</code>)</td>
+<td>a barrier plus a combination step</td>
+</tr>
+<tr>
+<td>task creation and execution</td>
+<td>0.1–1 µs</td>
+</tr>
+</tbody>
+</table>
+<h2 id="review-quiz"><a class="anchor" href="#review-quiz">#</a>Review quiz</h2>
+<div class="quiz" data-qid="13-omp-debug-tune-q1" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>A program gives correct results with <code>OMP_NUM_THREADS=1</code> and wrong, varying results with 4 threads. What is the most likely class of bug?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="13-omp-debug-tune-q1"><span class="opt-text">A compiler bug</span></label><label class="opt" data-correct="1"><input type="radio" name="13-omp-debug-tune-q1"><span class="opt-text">A data race (or another missing synchronisation)</span></label><label class="opt" data-correct="0"><input type="radio" name="13-omp-debug-tune-q1"><span class="opt-text">Stack overflow</span></label><label class="opt" data-correct="0"><input type="radio" name="13-omp-debug-tune-q1"><span class="opt-text">An algorithmic error</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Run-to-run variation with more than one thread is the signature of a race.</p></div></div>
+<div class="quiz" data-qid="13-omp-debug-tune-q2" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which statements about ThreadSanitizer are true?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="13-omp-debug-tune-q2"><span class="opt-text">It reports races that actually occurred in the executed run</span></label><label class="opt" data-correct="1"><input type="checkbox" name="13-omp-debug-tune-q2"><span class="opt-text">It slows the program down by roughly an order of magnitude</span></label><label class="opt" data-correct="0"><input type="checkbox" name="13-omp-debug-tune-q2"><span class="opt-text">It proves the absence of races in all possible executions</span></label><label class="opt" data-correct="1"><input type="checkbox" name="13-omp-debug-tune-q2"><span class="opt-text">With GCC's libgomp it can report false positives, because the runtime's synchronisation isn't instrumented</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>LLVM's Archer integrates OpenMP's synchronisation semantics via OMPT.</p></div></div>
+<div class="quiz" data-qid="13-omp-debug-tune-q3" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>A program hangs. <code>gdb</code> shows three threads waiting in a barrier function and one thread inside <code>omp_set_lock</code>. What is your first hypothesis?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="13-omp-debug-tune-q3"><span class="opt-text">A data race</span></label><label class="opt" data-correct="1"><input type="radio" name="13-omp-debug-tune-q3"><span class="opt-text">The fourth thread is waiting for a lock held by one of the others, which in turn waits at the barrier: a barrier reached while holding a lock (or a lock never released)</span></label><label class="opt" data-correct="0"><input type="radio" name="13-omp-debug-tune-q3"><span class="opt-text">Stack overflow</span></label><label class="opt" data-correct="0"><input type="radio" name="13-omp-debug-tune-q3"><span class="opt-text">False sharing</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Never wait at a barrier while holding a lock that another thread needs to reach that barrier.</p></div></div>
+<div class="quiz" data-qid="13-omp-debug-tune-q4" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which of these produce bit-identical sums for any thread count?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="checkbox" name="13-omp-debug-tune-q4"><span class="opt-text"><code>reduction(+:s)</code> with schedule(static)</span></label><label class="opt" data-correct="1"><input type="checkbox" name="13-omp-debug-tune-q4"><span class="opt-text">Partial sums over a fixed number of blocks, combined in a fixed order</span></label><label class="opt" data-correct="1"><input type="checkbox" name="13-omp-debug-tune-q4"><span class="opt-text">Exact (superaccumulator) summation</span></label><label class="opt" data-correct="0"><input type="checkbox" name="13-omp-debug-tune-q4"><span class="opt-text">Atomic additions into a shared double</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Atomic additions happen in timing-dependent order.</p></div></div>
+<div class="quiz" data-qid="13-omp-debug-tune-q5" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>A code crashes with a segmentation fault inside a parallel region only when more than one thread is used. The region declares <code>double tmp[1000000];</code>. What is the likely cause?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="13-omp-debug-tune-q5"><span class="opt-text">A data race on tmp</span></label><label class="opt" data-correct="1"><input type="radio" name="13-omp-debug-tune-q5"><span class="opt-text">The 8 MB array overflows the stack of the runtime-created threads</span></label><label class="opt" data-correct="0"><input type="radio" name="13-omp-debug-tune-q5"><span class="opt-text">tmp is shared</span></label><label class="opt" data-correct="0"><input type="radio" name="13-omp-debug-tune-q5"><span class="opt-text">A compiler bug</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Allocate on the heap or raise OMP_STACKSIZE.</p></div></div>
+<div class="quiz" data-qid="13-omp-debug-tune-q6" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which profile observations point to load imbalance?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="13-omp-debug-tune-q6"><span class="opt-text">Large waiting time at the implicit barrier at the end of a loop, concentrated on some threads</span></label><label class="opt" data-correct="1"><input type="checkbox" name="13-omp-debug-tune-q6"><span class="opt-text">Per-thread work counts that differ strongly</span></label><label class="opt" data-correct="0"><input type="checkbox" name="13-omp-debug-tune-q6"><span class="opt-text">High time in <code>omp_set_lock</code></span></label><label class="opt" data-correct="0"><input type="checkbox" name="13-omp-debug-tune-q6"><span class="opt-text">Many cache misses with uniform per-thread time</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Lock time indicates contention; cache misses indicate memory behaviour.</p></div></div>
+<div class="quiz" data-qid="13-omp-debug-tune-q7" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>Why should you optimise serial efficiency before measuring parallel speedup?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="13-omp-debug-tune-q7"><span class="opt-text">Because parallel code can't be vectorised</span></label><label class="opt" data-correct="1"><input type="radio" name="13-omp-debug-tune-q7"><span class="opt-text">Because a slow serial baseline inflates the speedup and hides that the absolute performance is poor; optimising the serial code may also change the bottleneck (e.g. make it memory-bound)</span></label><label class="opt" data-correct="0"><input type="radio" name="13-omp-debug-tune-q7"><span class="opt-text">Because OpenMP disables optimisations</span></label><label class="opt" data-correct="0"><input type="radio" name="13-omp-debug-tune-q7"><span class="opt-text">It doesn't matter</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Report absolute performance (time, FLOP/s, bandwidth) alongside speedups.</p></div></div>
+<div class="quiz" data-qid="13-omp-debug-tune-q8" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which tools give per-thread hardware-counter data such as memory bandwidth or FLOP rate?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="13-omp-debug-tune-q8"><span class="opt-text">likwid-perfctr</span></label><label class="opt" data-correct="1"><input type="checkbox" name="13-omp-debug-tune-q8"><span class="opt-text">Intel VTune / AMD uProf</span></label><label class="opt" data-correct="1"><input type="checkbox" name="13-omp-debug-tune-q8"><span class="opt-text">perf stat (per CPU or per thread with appropriate options)</span></label><label class="opt" data-correct="0"><input type="checkbox" name="13-omp-debug-tune-q8"><span class="opt-text">gdb</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Debuggers inspect state; profilers and counter tools measure behaviour.</p></div></div>
+<div class="quiz" data-qid="13-omp-debug-tune-q9" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>In a vector-clock race detector, two writes to the same location by different threads are reported when:</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="13-omp-debug-tune-q9"><span class="opt-text">Both clocks are equal</span></label><label class="opt" data-correct="1"><input type="radio" name="13-omp-debug-tune-q9"><span class="opt-text">Neither event's clock happens before the other's (they are concurrent)</span></label><label class="opt" data-correct="0"><input type="radio" name="13-omp-debug-tune-q9"><span class="opt-text">One clock is larger in every component</span></label><label class="opt" data-correct="0"><input type="radio" name="13-omp-debug-tune-q9"><span class="opt-text">The threads used different locks</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Ordering by synchronisation makes conflicting accesses legal; concurrency makes them a race.</p></div></div>
+<div class="quiz" data-qid="13-omp-debug-tune-q10" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>What does running a program with <code>OMP_NUM_THREADS=16</code> on a 2-core machine help with when debugging?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="13-omp-debug-tune-q10"><span class="opt-text">Speed</span></label><label class="opt" data-correct="1"><input type="radio" name="13-omp-debug-tune-q10"><span class="opt-text">It changes and multiplies thread interleavings (more preemption), making intermittent races appear more often</span></label><label class="opt" data-correct="0"><input type="radio" name="13-omp-debug-tune-q10"><span class="opt-text">It removes races</span></label><label class="opt" data-correct="0"><input type="radio" name="13-omp-debug-tune-q10"><span class="opt-text">It enables TSan</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Oversubscription is bad for performance but useful for exposing timing-dependent bugs.</p></div></div>
+<div class="quiz" data-qid="13-omp-debug-tune-q11" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which bugs does <code>default(none)</code> help find at compile time?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="13-omp-debug-tune-q11"><span class="opt-text">A temporary variable declared outside the region and accidentally shared</span></label><label class="opt" data-correct="1"><input type="checkbox" name="13-omp-debug-tune-q11"><span class="opt-text">A forgotten reduction variable</span></label><label class="opt" data-correct="0"><input type="checkbox" name="13-omp-debug-tune-q11"><span class="opt-text">A barrier inside a conditional</span></label><label class="opt" data-correct="0"><input type="checkbox" name="13-omp-debug-tune-q11"><span class="opt-text">False sharing</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>default(none) forces a decision for every variable from outside the region; control-flow and performance problems need other tools.</p></div></div>
+<div class="quiz" data-qid="13-omp-debug-tune-q12" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>In the EPCC-style cost table, roughly how much does creating and executing one OpenMP task cost?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="13-omp-debug-tune-q12"><span class="opt-text">1 ns</span></label><label class="opt" data-correct="0"><input type="radio" name="13-omp-debug-tune-q12"><span class="opt-text">10 ns</span></label><label class="opt" data-correct="1"><input type="radio" name="13-omp-debug-tune-q12"><span class="opt-text">0.1–1 µs</span></label><label class="opt" data-correct="0"><input type="radio" name="13-omp-debug-tune-q12"><span class="opt-text">1 ms</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Hence tasks should do at least tens of microseconds of work.</p></div></div>
+<h2 id="challenge-questions"><a class="anchor" href="#challenge-questions">#</a>Challenge questions</h2>
+<ol>
+<li><strong>The bug that appears once in 50 runs.</strong> A code produces a wrong final energy in about 2% of runs with 32 threads, never with 1. TSan reports nothing on your 4-thread test case. What do you do?</li>
+</ol>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><p>TSan only finds races that occur in the run it watches, and some races need particular interleavings or more threads, or happen in code paths that the small test doesn't reach. Steps: (1) run TSan (or Archer, if available, to avoid false positives) with the production input or a reduced input that still exercises all parallel paths, with more threads (16–32, even if oversubscribed), several times; (2) add <code>default(none)</code> to all parallel regions touched by the energy computation and review every shared variable; (3) check for <code>nowait</code> clauses, hidden shared state in functions called from parallel loops (static locals, library calls with internal state), and reductions implemented by hand; (4) make the problem appear more often: <code>schedule(dynamic,1)</code>, oversubscription, inserting small random delays (<code>usleep</code>) in suspect regions under a debug flag; (5) bisect by serialising regions with <code>if(0)</code> until the failure rate drops to zero.</p></div></details>
+<ol start="2">
+<li><strong>The slower-with-more-threads code.</strong> A loop runs in 1.0 s with 1 thread, 0.6 s with 2, 0.5 s with 4 and 0.9 s with 16 threads on a 16-core node. List the hypotheses and the measurements that would distinguish them.</li>
+</ol>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><p>Hypotheses: (a) memory bandwidth saturation: time flattens but shouldn't increase much; measure bandwidth with likwid-perfctr <code>-g MEM</code> at each thread count; if it plateaus near the node's STREAM value, the loop is memory-bound. (b) Synchronisation/contention (atomic, critical, lock in the loop): time increases with threads; profile shows time in runtime lock functions; perf shows many cache-line transfers (HITM events). (c) False sharing: increases with threads; check per-thread arrays written in the loop (perf c2c finds contended cache lines). (d) Poor NUMA placement or no binding at 16 threads spanning two sockets: check placement with <code>OMP_DISPLAY_AFFINITY</code> and <code>numastat</code>; compare serial vs parallel initialisation. (e) Region/scheduling overhead with small loops: profile shows time in <code>gomp_</code> functions; the loop's per-iteration work is tiny. Each hypothesis has a distinct signature, so measure before changing code.</p></div></details>
+<ol start="3">
+<li><strong>Is the speedup real?</strong> A paper reports a 60× speedup on 64 cores against "the serial version", which was compiled with <code>-O0</code>. What is wrong, and what should be reported?</li>
+</ol>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><p><code>-O0</code> disables register allocation, vectorisation and most optimisations: the serial baseline is artificially slow (often 3–10× slower than <code>-O2</code>/<code>-O3</code>), so the speedup is inflated and says nothing about the parallel efficiency of a well-optimised code. Report: the baseline compiled with the same optimisation flags (ideally the best serial implementation), absolute times, and absolute performance metrics (GFLOP/s, GB/s compared with the machine's peak and STREAM bandwidth), the hardware, compiler versions and flags, thread placement, and the problem size. A speedup curve without absolute numbers can't be judged.</p></div></details>
+<h2 id="plan-your-project-debug-and-tune-a-broken-program"><a class="anchor" href="#plan-your-project-debug-and-tune-a-broken-program">#</a>Plan your project: debug and tune a broken program</h2>
+<p>You are given <code>stats.c</code>, a program that computes, for 10⁶ samples, (1) the histogram of values into 64 bins, (2) the mean and the maximum, and (3) a "normalised score" per sample. It has four bugs that a reviewer found:</p>
+<ol>
+<li>the histogram is updated by all threads without synchronisation (a race);</li>
+<li>a temporary used inside the main loop is declared outside the region (shared: a race);</li>
+<li>the maximum is computed with <code>if (v &gt; max) max = v;</code> on a shared variable (a race);</li>
+<li>per-thread counters of "large" samples are stored in an array <code>big[thread]</code> updated in the loop (false sharing).</li>
+</ol>
+<p>Fix the program step by step and check each step:</p>
+<ul>
+<li><strong>Step A</strong>: fix the correctness bugs (1–3): array reduction for the histogram, declare the temporary inside the loop, <code>reduction(max:…)</code>. Check the results against a serial reference and run with different thread counts.</li>
+<li><strong>Step B</strong>: fix the performance bug (4): local counter, written once.</li>
+<li><strong>Step C</strong>: make the mean reproducible across thread counts (fixed blocks), and verify bit-identical output for 1–4 threads.</li>
+</ul>
+<p><strong>What to report</strong>: for the buggy and fixed versions, whether the results match the serial reference, and the timings.</p>
+<p><strong>Extensions</strong>: run the buggy version under ThreadSanitizer and map each report to a bug; measure the false-sharing fix on a real multi-core node; add <code>default(none)</code> and see which bugs the compiler alone would have found.</p>
+<details class="answer"><summary>Full solution with line-by-line explanation</summary><div class="answer-body"><div class="code runnable" data-lang="c" data-mode="perf"><div class="code-head"><span class="code-label">C · OpenMP</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;string.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;math.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;omp.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="cp">#define N 1000000</span>
+</span><span class="ln"><span class="cp">#define NBINS 64</span>
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">v</span><span class="p">[</span><span class="n">N</span><span class="p">],</span><span class="w"> </span><span class="n">score</span><span class="p">[</span><span class="n">N</span><span class="p">];</span>
+</span><span class="ln">
+</span><span class="ln"><span class="cm">/* ---------- the original program, with its four bugs ---------- */</span>
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">buggy</span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="n">hist</span><span class="p">[</span><span class="n">NBINS</span><span class="p">],</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="o">*</span><span class="n">mean</span><span class="p">,</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="o">*</span><span class="n">vmax</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="o">*</span><span class="n">nbig</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="n">big</span><span class="p">[</span><span class="mi">16</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="mi">0</span><span class="p">};</span><span class="w">                                 </span><span class="cm">/* bug 4: per-thread counters side by side */</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">sum</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">mx</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">t</span><span class="p">;</span><span class="w">                          </span><span class="cm">/* bug 2: t shared by all threads */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">memset</span><span class="p">(</span><span class="n">hist</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">NBINS</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="k">sizeof</span><span class="p">(</span><span class="kt">long</span><span class="p">));</span>
+</span><span class="ln"><span class="w">    </span><span class="cp">#pragma omp parallel for reduction(+:sum)</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">N</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="n">t</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">v</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">v</span><span class="p">[</span><span class="n">i</span><span class="p">];</span>
+</span><span class="ln"><span class="w">        </span><span class="n">score</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sqrt</span><span class="p">(</span><span class="n">t</span><span class="p">)</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="p">(</span><span class="mf">1.0</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">t</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="n">hist</span><span class="p">[(</span><span class="kt">int</span><span class="p">)(</span><span class="n">v</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">NBINS</span><span class="p">)]</span><span class="o">++</span><span class="p">;</span><span class="w">                    </span><span class="cm">/* bug 1: unsynchronised histogram */</span>
+</span><span class="ln"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">v</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">mx</span><span class="p">)</span><span class="w"> </span><span class="n">mx</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">v</span><span class="p">[</span><span class="n">i</span><span class="p">];</span><span class="w">                       </span><span class="cm">/* bug 3: racy maximum */</span>
+</span><span class="ln"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">v</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mf">0.9</span><span class="p">)</span><span class="w"> </span><span class="n">big</span><span class="p">[</span><span class="n">omp_get_thread_num</span><span class="p">()]</span><span class="o">++</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="n">sum</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">v</span><span class="p">[</span><span class="n">i</span><span class="p">];</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="o">*</span><span class="n">mean</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sum</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">N</span><span class="p">;</span><span class="w"> </span><span class="o">*</span><span class="n">vmax</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">mx</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="o">*</span><span class="n">nbig</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">16</span><span class="p">;</span><span class="w"> </span><span class="n">k</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="n">nbig</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">big</span><span class="p">[</span><span class="n">k</span><span class="p">];</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="cm">/* ---------- the fixed program ---------- */</span>
+</span><span class="ln"><span class="k">enum</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">NBLK</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">64</span><span class="w"> </span><span class="p">};</span>
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">fixed</span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="n">hist</span><span class="p">[</span><span class="n">NBINS</span><span class="p">],</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="o">*</span><span class="n">mean</span><span class="p">,</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="o">*</span><span class="n">vmax</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="o">*</span><span class="n">nbig</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">mx</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">part</span><span class="p">[</span><span class="n">NBLK</span><span class="p">];</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="n">nb</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">h</span><span class="p">[</span><span class="n">NBINS</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="mi">0</span><span class="p">};</span>
+</span><span class="ln"><span class="w">    </span><span class="cp">#pragma omp parallel for reduction(+:h[:NBINS], nb) reduction(max:mx)   </span><span class="cm">/* fixes 1, 3 and 4 */</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">N</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">double</span><span class="w"> </span><span class="n">t</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">v</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">v</span><span class="p">[</span><span class="n">i</span><span class="p">];</span><span class="w">                         </span><span class="cm">/* fix 2: t is private */</span>
+</span><span class="ln"><span class="w">        </span><span class="n">score</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sqrt</span><span class="p">(</span><span class="n">t</span><span class="p">)</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="p">(</span><span class="mf">1.0</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">t</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="n">h</span><span class="p">[(</span><span class="kt">int</span><span class="p">)(</span><span class="n">v</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">NBINS</span><span class="p">)]</span><span class="o">++</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">v</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">mx</span><span class="p">)</span><span class="w"> </span><span class="n">mx</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">v</span><span class="p">[</span><span class="n">i</span><span class="p">];</span>
+</span><span class="ln"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">v</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mf">0.9</span><span class="p">)</span><span class="w"> </span><span class="n">nb</span><span class="o">++</span><span class="p">;</span><span class="w">                           </span><span class="cm">/* fix 4: counted in a private copy */</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="cp">#pragma omp parallel for                            </span><span class="cm">/* reproducible mean: fixed blocks */</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">NBLK</span><span class="p">;</span><span class="w"> </span><span class="n">b</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">long</span><span class="w"> </span><span class="n">lo</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="kt">long</span><span class="p">)</span><span class="n">N</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">NBLK</span><span class="p">,</span><span class="w"> </span><span class="n">hi</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="kt">long</span><span class="p">)</span><span class="n">N</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="p">(</span><span class="n">b</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">NBLK</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">double</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">lo</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">hi</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">v</span><span class="p">[</span><span class="n">i</span><span class="p">];</span>
+</span><span class="ln"><span class="w">        </span><span class="n">part</span><span class="p">[</span><span class="n">b</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">s</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">sum</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">NBLK</span><span class="p">;</span><span class="w"> </span><span class="n">b</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="n">sum</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">part</span><span class="p">[</span><span class="n">b</span><span class="p">];</span>
+</span><span class="ln"><span class="w">    </span><span class="n">memcpy</span><span class="p">(</span><span class="n">hist</span><span class="p">,</span><span class="w"> </span><span class="n">h</span><span class="p">,</span><span class="w"> </span><span class="k">sizeof</span><span class="w"> </span><span class="n">h</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="o">*</span><span class="n">mean</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sum</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">N</span><span class="p">;</span><span class="w"> </span><span class="o">*</span><span class="n">vmax</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">mx</span><span class="p">;</span><span class="w"> </span><span class="o">*</span><span class="n">nbig</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">nb</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="nf">same</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="o">*</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="o">*</span><span class="n">b</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">memcmp</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="n">NBINS</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="k">sizeof</span><span class="p">(</span><span class="kt">long</span><span class="p">))</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">unsigned</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">N</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">1103515245u</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">12345u</span><span class="p">;</span><span class="w"> </span><span class="n">v</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">s</span><span class="w"> </span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="mi">8</span><span class="p">)</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mf">16777216.0</span><span class="p">;</span><span class="w"> </span><span class="p">}</span><span class="w">  </span><span class="cm">/* [0,1) */</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="n">href</span><span class="p">[</span><span class="n">NBINS</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="mi">0</span><span class="p">},</span><span class="w"> </span><span class="n">nref</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">mref</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">xref</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">N</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w">                      </span><span class="cm">/* serial reference */</span>
+</span><span class="ln"><span class="w">        </span><span class="n">href</span><span class="p">[(</span><span class="kt">int</span><span class="p">)(</span><span class="n">v</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">NBINS</span><span class="p">)]</span><span class="o">++</span><span class="p">;</span><span class="w"> </span><span class="n">mref</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">v</span><span class="p">[</span><span class="n">i</span><span class="p">];</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">v</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">xref</span><span class="p">)</span><span class="w"> </span><span class="n">xref</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">v</span><span class="p">[</span><span class="n">i</span><span class="p">];</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">v</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mf">0.9</span><span class="p">)</span><span class="w"> </span><span class="n">nref</span><span class="o">++</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="n">mref</span><span class="w"> </span><span class="o">/=</span><span class="w"> </span><span class="n">N</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"serial reference: mean %.17g  max %.9f  big %ld</span><span class="se">\n\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">mref</span><span class="p">,</span><span class="w"> </span><span class="n">xref</span><span class="p">,</span><span class="w"> </span><span class="n">nref</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">version</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">version</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">2</span><span class="p">;</span><span class="w"> </span><span class="n">version</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="n">printf</span><span class="p">(</span><span class="s">"%s version:</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">version</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="s">"fixed"</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="s">"buggy"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">T</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="n">T</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="mi">4</span><span class="p">;</span><span class="w"> </span><span class="n">T</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">            </span><span class="n">omp_set_num_threads</span><span class="p">(</span><span class="n">T</span><span class="p">);</span>
+</span><span class="ln"><span class="w">            </span><span class="kt">long</span><span class="w"> </span><span class="n">h</span><span class="p">[</span><span class="n">NBINS</span><span class="p">],</span><span class="w"> </span><span class="n">nbig</span><span class="p">;</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">mean</span><span class="p">,</span><span class="w"> </span><span class="n">mx</span><span class="p">;</span>
+</span><span class="ln"><span class="w">            </span><span class="kt">double</span><span class="w"> </span><span class="n">t0</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">omp_get_wtime</span><span class="p">();</span>
+</span><span class="ln"><span class="w">            </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">rep</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">rep</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">5</span><span class="p">;</span><span class="w"> </span><span class="n">rep</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">(</span><span class="n">version</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="n">fixed</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">buggy</span><span class="p">)(</span><span class="n">h</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">mean</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">mx</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">nbig</span><span class="p">);</span>
+</span><span class="ln"><span class="w">            </span><span class="kt">double</span><span class="w"> </span><span class="n">dt</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">omp_get_wtime</span><span class="p">()</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">t0</span><span class="p">)</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mi">5</span><span class="p">;</span>
+</span><span class="ln"><span class="w">            </span><span class="n">printf</span><span class="p">(</span><span class="s">"  %d threads: hist %s, max %s, big %s, mean %.17g  (%.1f ms)</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">T</span><span class="p">,</span>
+</span><span class="ln"><span class="w">                   </span><span class="n">same</span><span class="p">(</span><span class="n">h</span><span class="p">,</span><span class="w"> </span><span class="n">href</span><span class="p">)</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="s">"ok   "</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="s">"WRONG"</span><span class="p">,</span><span class="w"> </span><span class="n">mx</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">xref</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="s">"ok   "</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="s">"WRONG"</span><span class="p">,</span>
+</span><span class="ln"><span class="w">                   </span><span class="n">nbig</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">nref</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="s">"ok   "</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="s">"WRONG"</span><span class="p">,</span><span class="w"> </span><span class="n">mean</span><span class="p">,</span><span class="w"> </span><span class="n">dt</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mf">1e3</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdio.h&gt;
+#include &lt;string.h&gt;
+#include &lt;math.h&gt;
+#include &lt;omp.h&gt;
+
+#define N 1000000
+#define NBINS 64
+static double v[N], score[N];
+
+/* ---------- the original program, with its four bugs ---------- */
+static void buggy(long hist[NBINS], double *mean, double *vmax, long *nbig) {
+    long big[16] = {0};                                 /* bug 4: per-thread counters side by side */
+    double sum = 0, mx = 0, t;                          /* bug 2: t shared by all threads */
+    memset(hist, 0, NBINS * sizeof(long));
+    #pragma omp parallel for reduction(+:sum)
+    for (long i = 0; i &lt; N; i++) {
+        t = v[i] * v[i];
+        score[i] = sqrt(t) / (1.0 + t);
+        hist[(int)(v[i] * NBINS)]++;                    /* bug 1: unsynchronised histogram */
+        if (v[i] &gt; mx) mx = v[i];                       /* bug 3: racy maximum */
+        if (v[i] &gt; 0.9) big[omp_get_thread_num()]++;
+        sum += v[i];
+    }
+    *mean = sum / N; *vmax = mx;
+    *nbig = 0; for (int k = 0; k &lt; 16; k++) *nbig += big[k];
+}
+
+/* ---------- the fixed program ---------- */
+enum { NBLK = 64 };
+static void fixed(long hist[NBINS], double *mean, double *vmax, long *nbig) {
+    double mx = 0, part[NBLK];
+    long nb = 0, h[NBINS] = {0};
+    #pragma omp parallel for reduction(+:h[:NBINS], nb) reduction(max:mx)   /* fixes 1, 3 and 4 */
+    for (long i = 0; i &lt; N; i++) {
+        double t = v[i] * v[i];                         /* fix 2: t is private */
+        score[i] = sqrt(t) / (1.0 + t);
+        h[(int)(v[i] * NBINS)]++;
+        if (v[i] &gt; mx) mx = v[i];
+        if (v[i] &gt; 0.9) nb++;                           /* fix 4: counted in a private copy */
+    }
+    #pragma omp parallel for                            /* reproducible mean: fixed blocks */
+    for (int b = 0; b &lt; NBLK; b++) {
+        long lo = (long)N * b / NBLK, hi = (long)N * (b + 1) / NBLK;
+        double s = 0;
+        for (long i = lo; i &lt; hi; i++) s += v[i];
+        part[b] = s;
+    }
+    double sum = 0;
+    for (int b = 0; b &lt; NBLK; b++) sum += part[b];
+    memcpy(hist, h, sizeof h);
+    *mean = sum / N; *vmax = mx; *nbig = nb;
+}
+
+static int same(const long *a, const long *b) { return memcmp(a, b, NBINS * sizeof(long)) == 0; }
+
+int main(void) {
+    unsigned s = 1;
+    for (long i = 0; i &lt; N; i++) { s = s * 1103515245u + 12345u; v[i] = (s &gt;&gt; 8) / 16777216.0; }  /* [0,1) */
+    long href[NBINS] = {0}, nref = 0; double mref = 0, xref = 0;
+    for (long i = 0; i &lt; N; i++) {                      /* serial reference */
+        href[(int)(v[i] * NBINS)]++; mref += v[i]; if (v[i] &gt; xref) xref = v[i]; if (v[i] &gt; 0.9) nref++;
+    }
+    mref /= N;
+    printf(&quot;serial reference: mean %.17g  max %.9f  big %ld\n\n&quot;, mref, xref, nref);
+    for (int version = 0; version &lt; 2; version++) {
+        printf(&quot;%s version:\n&quot;, version ? &quot;fixed&quot; : &quot;buggy&quot;);
+        for (int T = 1; T &lt;= 4; T++) {
+            omp_set_num_threads(T);
+            long h[NBINS], nbig; double mean, mx;
+            double t0 = omp_get_wtime();
+            for (int rep = 0; rep &lt; 5; rep++) (version ? fixed : buggy)(h, &amp;mean, &amp;mx, &amp;nbig);
+            double dt = (omp_get_wtime() - t0) / 5;
+            printf(&quot;  %d threads: hist %s, max %s, big %s, mean %.17g  (%.1f ms)\n&quot;, T,
+                   same(h, href) ? &quot;ok   &quot; : &quot;WRONG&quot;, mx == xref ? &quot;ok   &quot; : &quot;WRONG&quot;,
+                   nbig == nref ? &quot;ok   &quot; : &quot;WRONG&quot;, mean, dt * 1e3);
+        }
+    }
+    return 0;
+}</textarea></div>
+<ul>
+<li><strong>L6–L8</strong> One million samples in [0, 1) and a score per sample.</li>
+<li><strong>L11–L26</strong> The original code. Its four bugs: <code>big[16]</code> puts every thread's counter in the same two cache lines (L12, bug 4, false sharing on L21); the temporary <code>t</code> is declared outside the region, so it is shared and threads overwrite each other's value between L17 and L18 (bug 2); the histogram is incremented by all threads without synchronisation (L19, bug 1); the maximum is read and written by all threads (L20, bug 3). Only the sum has a reduction (L15).</li>
+<li><strong>L29–L52</strong> The fixed code. One <code>parallel for</code> (L33) with an array-section reduction for the histogram (fix 1), a sum reduction for the count of large samples (fix 4: each thread counts in a private copy, no shared cache line), and a max reduction (fix 3). <code>t</code> is declared inside the loop (L35, fix 2). The mean is computed separately over 64 fixed blocks combined in order (L41–L49), so it is bit-identical for any thread count (Step C).</li>
+<li><strong>L54</strong> Compares two histograms exactly.</li>
+<li><strong>L57–L63</strong> Generate the samples with a linear congruential generator and compute the serial reference results.</li>
+<li><strong>L65–L77</strong> Run both versions with 1–4 threads (5 repetitions each, average time) and check every result against the reference.</li>
+</ul>
+<p>Output on the course's runner:</p>
+<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">@@OUT13@@
+</span></code></pre><textarea class="raw" hidden>@@OUT13@@</textarea></div>
+<p>@@INTERP13@@</p></div></details>
+  <div class="module-done"><button class="btn" id="mark-done" data-mod="13-omp-debug-tune">Mark module as completed ✓</button></div>
+  <nav class="prevnext"><a class="prev" href="12-omp-offload.html">← 12. OpenMP VIII: Offloading to GPUs and Accelerators</a><a class="next" href="../progress.html">See your progress →</a></nav>
+</article></main>
+</div>
+<div id="toast" class="toast" hidden></div>
+<script src="../assets/search-index.js?v=e5b2fe2ff9" defer></script>
+<script src="../assets/memviz.js?v=e5b2fe2ff9" defer></script>
+<script src="../assets/widgets.js?v=e5b2fe2ff9" defer></script>
+<script src="../assets/app.js?v=e5b2fe2ff9" defer></script>
+</body>
+</html>
