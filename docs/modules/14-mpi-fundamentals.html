@@ -7,8 +7,8 @@
 <meta name="description" content="Learn parallel programming with OpenMP and MPI, from your first parallel loop to hybrid codes that scale on supercomputers: shared and distributed memory, performance, parallel algorithms and real scientific applications">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23b4412f'/><text x='50' y='68' text-anchor='middle' fill='white' font-family='monospace' font-weight='bold' font-size='40'>HPC</text></svg>">
 <script>try{var t=localStorage.getItem('hpc-theme');if(t)document.documentElement.dataset.theme=t;else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark';}catch(e){}</script>
-<link rel="stylesheet" href="../assets/style.css?v=21ee397f27">
-<link rel="stylesheet" href="../assets/pygments.css?v=21ee397f27">
+<link rel="stylesheet" href="../assets/style.css?v=1e542f2dde">
+<link rel="stylesheet" href="../assets/pygments.css?v=1e542f2dde">
 
 </head>
 <body data-page="module" data-root="../">
@@ -900,17 +900,33 @@ int main(int argc, char **argv) {
 <li><strong>L78–L80</strong> Free and finalise.</li>
 </ul>
 <p>Output on the course's runner (4 processes):</p>
-<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">@@OUT14@@
-</span></code></pre><textarea class="raw" hidden>@@OUT14@@</textarea></div>
-<p>@@INTERP14@@</p></div></details>
+<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">rank  0:  12500000 intervals in 0.062 s
+</span><span class="ln">rank  1:  12500000 intervals in 0.063 s
+</span><span class="ln">rank  2:  12500000 intervals in 0.062 s
+</span><span class="ln">rank  3:  12500000 intervals in 0.064 s
+</span><span class="ln">pi = 3.141592653589738  error -5.51e-14  (slowest rank 0.064 s)
+</span><span class="ln">
+</span><span class="ln">array of 1000003 elements on 4 processes (250000 to 250001 per process)
+</span><span class="ln">min -0.995299119  max 0.998430915  mean 0.000793566
+</span></code></pre><textarea class="raw" hidden>rank  0:  12500000 intervals in 0.062 s
+rank  1:  12500000 intervals in 0.063 s
+rank  2:  12500000 intervals in 0.062 s
+rank  3:  12500000 intervals in 0.064 s
+pi = 3.141592653589738  error -5.51e-14  (slowest rank 0.064 s)
+
+array of 1000003 elements on 4 processes (250000 to 250001 per process)
+min -0.995299119  max 0.998430915  mean 0.000793566</textarea></div>
+<p><strong>Results</strong>: π is correct to 5·10⁻¹⁴, at the level of rounding errors in summing 5·10⁷ terms. The array statistics are identical to those computed by Open MPI and by any other number of processes (try <code>-np 1</code>, <code>-np 3</code> or <code>-np 7</code>): each element is generated from its global index, and the results are combined in a fixed order, so the decomposition changes only who computes what, not the answer. (The mean, a floating-point sum, can differ in its last digits for different process counts; the printed 9 digits don't change.)</p>
+<p><strong>Load balance</strong>: 5·10⁷ is divisible by 4, so every process got exactly 12.5 million intervals and they all took about the same time; with m = 1 000 003 array elements, three processes get 250 001 elements and one gets 250 000, which is as even as possible.</p>
+<p><strong>Timing</strong>: each process needed about 0.06 s for its quarter of the integral. Note what this measures: four processes sharing the runner's limited CPU allowance. On a real cluster, with one core per process, each would take about a quarter of the serial time, here roughly 0.02 s, and the total would scale with the process count until the final gathering of the results becomes significant (Module 2's models).</p></div></details>
   <div class="module-done"><button class="btn" id="mark-done" data-mod="14-mpi-fundamentals">Mark module as completed ✓</button></div>
   <nav class="prevnext"><a class="prev" href="13-omp-debug-tune.html">← 13. OpenMP IX: Debugging, Correctness Tools and Performance Tuning</a><a class="next" href="../progress.html">See your progress →</a></nav>
 </article></main>
 </div>
 <div id="toast" class="toast" hidden></div>
-<script src="../assets/search-index.js?v=21ee397f27" defer></script>
-<script src="../assets/memviz.js?v=21ee397f27" defer></script>
-<script src="../assets/widgets.js?v=21ee397f27" defer></script>
-<script src="../assets/app.js?v=21ee397f27" defer></script>
+<script src="../assets/search-index.js?v=1e542f2dde" defer></script>
+<script src="../assets/memviz.js?v=1e542f2dde" defer></script>
+<script src="../assets/widgets.js?v=1e542f2dde" defer></script>
+<script src="../assets/app.js?v=1e542f2dde" defer></script>
 </body>
 </html>
