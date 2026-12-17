@@ -577,8 +577,20 @@ int main(void) {
 Output on the course's runner:
 
 ```text
-@@OUT12@@
+devices available: 0; target regions run on the HOST (fallback)
+
+version 1 (map every iteration): 0.226 s,  1677.7 MB host<->device, u(8, N/2) = 0.424324
+version 2 (target data region):  0.793 s,     8.4 MB host<->device, u(8, N/2) = 0.424324
+last max change 1.21e-03
+
+at 25 GB/s (PCIe 4.0 x16) the transfers alone would take 0.067 s vs 0.0003 s
 ```
 
-@@INTERP12@@
+**What ran where**: the runner has no GPU, so every target region ran on the host. Both versions computed exactly the same solution (u = 0.424324 at the check point), which confirms that the mapping logic is correct: version 2's pointer swaps inside the data region work because both arrays are mapped.
+
+**The times mean nothing here**: on the host there is no separate memory, so maps copy nothing, and the two versions differ only by the runner's noise (0.23 s vs 0.79 s on this run; on another dedicated 2-core machine 0.37 s vs 0.35 s). That is exactly why `OMP_TARGET_OFFLOAD=MANDATORY` matters in practice: a code that silently falls back to the host still produces correct results.
+
+**The traffic is the real result.** Version 1 moves 1678 MB across the host-device link (both 2 MiB arrays, in and out, 200 times); version 2 moves 8.4 MB (once in, once out). Over PCIe 4.0 that is 67 ms against 0.3 ms. On an H100, one sweep of this 512 × 512 grid reads and writes about 4 MB and takes a few microseconds, so 200 sweeps take about 1 ms of kernel time: version 1 would spend **98% of its time copying**, version 2 almost none. For a bigger grid the ratio stays the same: per sweep, version 1 copies 4× the data the kernel itself touches, at 1/100 of the device's memory bandwidth.
+
+**Next steps on a real system**: compile with an offloading compiler (for example `nvc -mp=gpu` or `clang -fopenmp --offload-arch=…`), run with `OMP_TARGET_OFFLOAD=MANDATORY`, and profile (`nsys profile ./jacobi`) to see the memcpy and kernel timeline of both versions.
 :::
