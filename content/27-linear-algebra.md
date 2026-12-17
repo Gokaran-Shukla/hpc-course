@@ -558,8 +558,34 @@ int main(int argc, char **argv) {
 **Output on the course runner**
 
 ```text
-@@OUT27@@
+process grid 2 x 2, panel width 32
+C = A B with N = 512 on 4 processes (268.4 MFLOP)
+
+method         time s   words received    GFLOP/s    sum(C)
+1-D            0.0758           196608       3.54      -0.6
+SUMMA          0.1329           131072       2.02      -0.6
+expected sum -0.6; weighted checksums -31.4 and -31.4: identical
+
+words received per process (model, N = 512): 1-D N^2 (P-1)/P, SUMMA 2 N^2 (sqrt P - 1)/P
+  P =    4: 1-D   196608   SUMMA   131072   ratio   1.5
+  P =   16: 1-D   245760   SUMMA    98304   ratio   2.5
+  P =   64: 1-D   258048   SUMMA    57344   ratio   4.5
+  P =  256: 1-D   261120   SUMMA    30720   ratio   8.5
+  P = 1024: 1-D   261888   SUMMA    15872   ratio  16.5
+  P = 4096: 1-D   262080   SUMMA     8064   ratio  32.5
 ```
 
-@@INTERP27@@
+**Reading the results.**
+
+- **Correctness.** Both algorithms give exactly the same matrix. The plain sums equal the independently computed −0.6, and the weighted checksums agree bit for bit. Because all the values are exactly representable, this is a strict test that a tolerance-based comparison could not offer: a single misplaced panel or a wrong broadcast root would change the weighted sum.
+- **Communication volume.** The measured counts match the model exactly: 196608 words for the 1-D algorithm and 131072 for SUMMA on 4 processes. At this scale, SUMMA's advantage is only a factor of 1.5. The model shows how the gap opens with P. The 1-D volume tends to N² = 262144 words per process. SUMMA's volume falls like 2N²/√P, so the ratio is 16.5 at 1024 processes and 32.5 at 4096.
+- **Times on the course runner.** SUMMA was the slower of the two here: 0.133 s against 0.076 s. On the runner, 4 processes share 2 throttled cores. SUMMA performs 32 broadcasts (two per panel), and each one synchronises its row or column of processes. On an oversubscribed machine, every synchronisation can mean waiting for a descheduled process to get CPU time again. The 1-D algorithm synchronises only once.
+- **Measured on a dedicated machine.** I ran Open MPI on 2 dedicated cores:
+  - 1 process: 0.069 s and 0.070 s (about 3.9 GFLOP/s), so the panel-by-panel computation costs nothing extra.
+  - 2 processes: 0.030 s for 1-D and 0.036 s for SUMMA. With 2 processes, the grid is 2 × 1 and both algorithms move the same 131072 words.
+  
+  The superlinear speedup of the 1-D version (0.069 → 0.030 s) comes from the cache: each process's half of A and C fits better.
+- **What this means.** On a handful of processes, both algorithms work, and the simpler one may even be faster. SUMMA's advantage is asymptotic: it is the only one of the two whose communication shrinks with P. That shrinking is what decides the result at hundreds or thousands of processes, as in challenge 1, and it is what you'd find in ScaLAPACK's and SLATE's distributed gemm. Two caveats about the local kernel:
+  - Its 3.5–4 GFLOP/s per core is about a tenth of what a tuned `dgemm` reaches. With BLAS, the computation becomes 10 times faster, while the communication stays the same. Communication then matters 10 times more, which strengthens the case for SUMMA.
+  - The next improvement would be to overlap: start the broadcast of panel k + 1 with `MPI_Ibcast` while computing with panel k.
 :::
