@@ -1,0 +1,1 @@
+window.CM_QUIZBANK=[{"id": "00-test-q1", "type": "single", "concept": "A section", "q": "<p>Q?</p>", "options": ["a", "b"], "correct": [0], "explain": "<p>because</p>", "module": "00-test", "moduleTitle": "Smoke test"}];

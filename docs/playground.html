@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Playground · HPC Mastery</title>
+<meta name="description" content="Learn parallel programming with OpenMP and MPI, from your first parallel loop to hybrid codes that scale on supercomputers: shared and distributed memory, performance, parallel algorithms and real scientific applications">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23b4412f'/><text x='50' y='68' text-anchor='middle' fill='white' font-family='monospace' font-weight='bold' font-size='40'>HPC</text></svg>">
+<script>try{var t=localStorage.getItem('hpc-theme');if(t)document.documentElement.dataset.theme=t;else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark';}catch(e){}</script>
+<link rel="stylesheet" href="assets/style.css?v=adb063f078">
+<link rel="stylesheet" href="assets/pygments.css?v=adb063f078">
+
+</head>
+<body data-page="playground" data-root="">
+<div class="progress-bar" id="readbar"></div>
+<header class="topbar">
+  <button class="icon-btn" id="menu-btn" aria-label="Open navigation">☰</button>
+  <a class="brand" href="index.html"><span class="logo">HPC</span> <span>HPC Mastery</span></a>
+  <div class="search-wrap">
+    <input id="search" type="search" placeholder="Search the course…  ( / )" autocomplete="off" aria-label="Search">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <nav class="top-links">
+    <a href="playground.html">Playground</a>
+    <a href="arena.html">Practice Arena</a>
+    <a href="progress.html">Progress</a>
+  </nav>
+  <button class="icon-btn" id="theme-btn" aria-label="Toggle dark mode">◐</button>
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar"><div class="side-head">Course modules</div><ol class="modlist"><li class="side-part">Part I · Foundations</li><li class=""><a href="modules/00-test.html" data-mod="00-test"><span class="mnum">0</span><span class="mtitle">Smoke test</span><span class="mprog" data-mod="00-test"></span></a></li></ol><div class="side-foot"><a href="index.html#plan">Study plan</a> · <a href="cheatsheet.html">Cheat sheet</a></div></aside>
+  <main class="content" id="main">
+<h1>Playground</h1>
+<p class="lede">Write any C program here and press <kbd>Ctrl</kbd>+<kbd>Enter</kbd> to compile it with gcc
+(<code>-O2 -fopenmp</code>) and run it on Compiler Explorer. Programs that include <code>&lt;mpi.h&gt;</code> run as
+several MPI processes: put <code>// mpirun -np 4</code> (any number from 1 to 16) in the program to choose how many.
+The runner has 2 CPU cores. Your code is saved in this browser.</p>
+<div class="code runnable playground" data-lang="c" data-mode="" id="pg">
+<div class="code-head"><span class="code-label">C · playground</span><span class="code-actions"></span></div>
+<pre><code></code></pre>
+<textarea class="raw" hidden>// mpirun -np 4
+#include &lt;stdio.h&gt;
+#include &lt;mpi.h&gt;
+
+int main(int argc, char **argv) {
+    MPI_Init(&amp;argc, &amp;argv);
+    int rank, size;
+    MPI_Comm_rank(MPI_COMM_WORLD, &amp;rank);       // who am I?
+    MPI_Comm_size(MPI_COMM_WORLD, &amp;size);       // how many of us?
+    int mine = rank * rank, total;
+    MPI_Allreduce(&amp;mine, &amp;total, 1, MPI_INT, MPI_SUM, MPI_COMM_WORLD);
+    printf("rank %d of %d: sum of squares = %d\n", rank, size, total);
+    MPI_Finalize();
+    return 0;
+}</textarea>
+</div>
+<h3>Examples to load</h3><div class="examples" id="pg-examples"></div>
+<h3>Interactive tools</h3>
+<div class="widget" data-widget="scaling" data-args=""></div>
+<div class="widget" data-widget="schedule" data-args=""></div>
+<div class="widget" data-widget="falseshare" data-args=""></div>
+<div class="widget" data-widget="collective" data-args=""></div>
+<div class="widget" data-widget="halo" data-args=""></div>
+<div class="widget" data-widget="alphabeta" data-args=""></div>
+<div class="widget" data-widget="roofline" data-args=""></div>
+</main>
+</div>
+<div id="toast" class="toast" hidden></div>
+<script src="assets/search-index.js?v=adb063f078" defer></script>
+<script src="assets/memviz.js?v=adb063f078" defer></script>
+<script src="assets/widgets.js?v=adb063f078" defer></script>
+<script src="assets/app.js?v=adb063f078" defer></script>
+</body>
+</html>
