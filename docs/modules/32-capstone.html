@@ -7,8 +7,8 @@
 <meta name="description" content="Learn parallel programming with OpenMP and MPI, from your first parallel loop to hybrid codes that scale on supercomputers: shared and distributed memory, performance, parallel algorithms and real scientific applications">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23b4412f'/><text x='50' y='68' text-anchor='middle' fill='white' font-family='monospace' font-weight='bold' font-size='40'>HPC</text></svg>">
 <script>try{var t=localStorage.getItem('hpc-theme');if(t)document.documentElement.dataset.theme=t;else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark';}catch(e){}</script>
-<link rel="stylesheet" href="../assets/style.css?v=811fd48418">
-<link rel="stylesheet" href="../assets/pygments.css?v=811fd48418">
+<link rel="stylesheet" href="../assets/style.css?v=02437abd99">
+<link rel="stylesheet" href="../assets/pygments.css?v=02437abd99">
 
 </head>
 <body data-page="module" data-root="../">
@@ -858,9 +858,72 @@ int main(int argc, char **argv) {
   - the checkpoint verdict.
 - <strong>L166–L170</strong> Free the datatype, the communicator and the arrays. A well-behaved program cleans up what it created.</p>
 <p><strong>Output on the course runner</strong></p>
-<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">@@OUT32@@
-</span></code></pre><textarea class="raw" hidden>@@OUT32@@</textarea></div>
-<p>@@INTERP32@@</p></div></details>
+<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">heat equation on 128 x 128 points, 2 x 2 processes x 1 threads, 1480 steps (k = 0.225)
+</span><span class="ln">max error vs exact solution at t = 0.020: 2.233e-05 (peak value 0.6738)
+</span><span class="ln">time 0.124 s: 194.8 Mupdates/s; compute 0.023 s (max) / 0.022 s (mean), halo wait 0.103 / 0.102 s
+</span><span class="ln">load balance (mean/max compute) 0.97; checkpoint write + read back: identical
+</span></code></pre><textarea class="raw" hidden>heat equation on 128 x 128 points, 2 x 2 processes x 1 threads, 1480 steps (k = 0.225)
+max error vs exact solution at t = 0.020: 2.233e-05 (peak value 0.6738)
+time 0.124 s: 194.8 Mupdates/s; compute 0.023 s (max) / 0.022 s (mean), halo wait 0.103 / 0.102 s
+load balance (mean/max compute) 0.97; checkpoint write + read back: identical</textarea></div>
+<p><strong>Reading the results.</strong></p>
+<ul>
+<li><strong>Correctness.</strong> The maximum error, 2.233·10⁻⁵, is identical with 1, 2, 3 and 4 processes (1 × 1, 2 × 1, 3 × 1 and 2 × 2 grids, the 3 × 1 one with unequal blocks), with 2 threads per process, and with both MPI implementations. With N = 256 it falls to 5.630·10⁻⁶: an observed order of 2.0, which is the fourth exercise applied to the real code. The checkpoint reads back bit for bit. The decomposition, the halos, the datatypes, the overlap and the I/O are all verified.</li>
+<li><strong>Scale.</strong> The error is 3.3·10⁻⁵ relative to the peak of the solution, 0.674. That is the accuracy of a 128 × 128 grid with this scheme, and the convergence study says how to improve it.</li>
+<li><strong>Times on the course runner.</strong> The run took 0.124 s. Of that, 0.023 s was computation (the largest on any process; the mean was 0.022 s, so the load balance is 0.97). The other 0.10 s was spent waiting for halos. Each block is only 64 × 64 cells, about 4 µs of work per step on a dedicated core. The runner shares 2 throttled cores among 4 processes, so each of the 1480 halo exchanges usually means waiting for a neighbour that isn't running at that moment. The wait time measures that, not the network.</li>
+<li><strong>Measured on a dedicated machine.</strong> I ran Open MPI on 2 dedicated cores, one thread per process unless stated.</li>
+</ul>
+<table>
+<thead>
+<tr>
+<th>N</th>
+<th>Configuration</th>
+<th>Time</th>
+<th>Updates/s</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>128</td>
+<td>1 process</td>
+<td>0.024 s</td>
+<td>1.0 billion</td>
+</tr>
+<tr>
+<td>128</td>
+<td>2 processes</td>
+<td>0.025 s</td>
+<td>—</td>
+</tr>
+<tr>
+<td>128</td>
+<td>4 processes on 2 cores</td>
+<td>0.052 s</td>
+<td>—</td>
+</tr>
+<tr>
+<td>512 (23 393 steps)</td>
+<td>1 process</td>
+<td>7.3 s</td>
+<td>0.84 billion</td>
+</tr>
+<tr>
+<td>512</td>
+<td>1 process × 2 threads</td>
+<td>4.4 s</td>
+<td>—</td>
+</tr>
+<tr>
+<td>512</td>
+<td>2 processes</td>
+<td>4.6 s</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<p>At N = 128, 2 processes bring no speedup: the problem is too small. Oversubscribing with 4 processes doubles the time. At N = 512, both 2 threads and 2 processes speed the run up by 1.6. The two cores share one memory system, and the stencil is memory-bound (Module 26), so pure MPI and pure OpenMP perform alike. That is typical on one node; across nodes, the hybrid layout reduces the number of messages and the halo memory (Module 23).
+- <strong>A lesson from building it.</strong> The first version of this program parallelised every update with OpenMP, including the one-cell-wide boundary strips, and used 2 threads per process regardless of the core count. Under the course's test harness (4 processes × 2 threads on 2 cores), it ran so slowly that the run timed out. Two fixes solved it: the <code>if</code> clause, so that tiny updates run serially, and the default thread count that divides the cores among the ranks of a node. Both are now in the code. One parallel region per time step would reduce the fork/join overhead further (see the quiz).
+- <strong>Where to go next.</strong> Follow the project plan's milestone 7. On a real cluster, measure strong and weak scaling, compare P × T layouts, and use the compute/wait breakdown to see where efficiency is lost. Then pick an extension. Each one is a step towards a production solver.</p></div></details>
 <h2 id="where-to-go-from-here"><a class="anchor" href="#where-to-go-from-here">#</a>Where to go from here</h2>
 <p>You now have the foundations that the rest of HPC builds on. Some directions to go deeper:</p>
 <ul>
@@ -878,9 +941,9 @@ int main(int argc, char **argv) {
 </article></main>
 </div>
 <div id="toast" class="toast" hidden></div>
-<script src="../assets/search-index.js?v=811fd48418" defer></script>
-<script src="../assets/memviz.js?v=811fd48418" defer></script>
-<script src="../assets/widgets.js?v=811fd48418" defer></script>
-<script src="../assets/app.js?v=811fd48418" defer></script>
+<script src="../assets/search-index.js?v=02437abd99" defer></script>
+<script src="../assets/memviz.js?v=02437abd99" defer></script>
+<script src="../assets/widgets.js?v=02437abd99" defer></script>
+<script src="../assets/app.js?v=02437abd99" defer></script>
 </body>
 </html>
