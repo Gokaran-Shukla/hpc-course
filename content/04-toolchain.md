@@ -449,6 +449,53 @@ A colleague reports "the code got 30% slower since last month" on the cluster. W
 > Any of these can explain a 30% change: code, toolchain, hardware, layout, or interference from other jobs.
 :::
 
+## Review quiz
+
+:::quiz single
+What does `mpicc --showme` (Open MPI) display?
+- [ ] The MPI processes currently running
+- [x] The full underlying compiler command, with MPI's include and library flags
+- [ ] The MPI version only
+- [ ] The nodes in the allocation
+> Wrapper compilers just add flags; `--showme` (MPICH: `-show`) reveals them, useful for debugging build problems.
+:::
+
+:::quiz multi
+Which SLURM commands give information about a job that has already finished?
+- [x] `sacct -j JOBID`
+- [ ] `squeue -j JOBID`
+- [x] The job's output file written via `--output`
+- [ ] `sinfo`
+> `squeue` shows only pending and running jobs; `sinfo` shows partitions and nodes.
+:::
+
+:::quiz single
+A job array is submitted with `#SBATCH --array=1-50%5`. What happens?
+- [ ] 50 nodes are allocated to one job
+- [x] 50 independent tasks are created, of which at most 5 run at the same time; each sees its index in `SLURM_ARRAY_TASK_ID`
+- [ ] The job runs 5 times with 50 ranks
+- [ ] Tasks 1 to 5 run, the rest are discarded
+> Job arrays are the standard way to run parameter studies of independent runs.
+:::
+
+:::quiz multi
+Why should HPC jobs normally bind processes and threads to cores?
+- [x] Threads that migrate between cores lose their cached data
+- [x] Without binding, two threads may share a core while another core idles
+- [x] Binding keeps a thread near the NUMA memory it first touched
+- [ ] Binding increases the clock frequency
+> Placement is a recurring theme: Module 9 measures its effect.
+:::
+
+:::quiz single
+Your hybrid job starts 16 ranks per node with `mpirun` but **without** binding the ranks, then uses 4 threads per rank with `OMP_PROC_BIND=spread`. It is much slower than expected. A likely reason?
+- [ ] spread is always slower than close
+- [x] Every rank sees the whole node as its places, so each rank spreads its 4 threads over the same few cores of the node, and threads of different ranks pile up on those cores while others idle
+- [ ] spread disables vectorisation
+- [ ] spread changes the number of threads
+> OpenMP places threads within the CPU set the process was given. Without per-rank binding that set is the whole node for every rank, so all ranks choose the same cores. Bind ranks first (`srun --cpu-bind=cores`, `--map-by … --bind-to core`), then spread or close works within each rank's own cores.
+:::
+
 ## Challenge questions
 
 1. **The mysterious slow cluster run.** A hybrid code runs in 100 s on your workstation (1 rank × 16 threads). On the cluster, with `#SBATCH --nodes=1 --ntasks=1` and `OMP_NUM_THREADS=16`, it takes 900 s. Diagnose.

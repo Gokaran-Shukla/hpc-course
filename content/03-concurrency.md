@@ -736,6 +736,44 @@ int main(void) {
 - **L20–L23** The merge must add the histograms of **all** threads, starting at `t = 0`; the starter skipped thread 0's slice and lost a quarter of the data. This private-then-merge pattern is exactly what OpenMP's array reductions (`reduction(+:bins[:B])`) do for you.
 :::
 
+## Review quiz
+
+:::quiz single
+A program forks into two processes with `fork()`, and each process starts 4 threads. How many separate address spaces are there?
+- [ ] 8
+- [x] 2
+- [ ] 10
+- [ ] 1
+> Each process has one address space shared by all its threads.
+:::
+
+:::quiz multi
+Which statements about deadlock are true?
+- [x] It requires a cycle of threads each waiting for a resource held by the next
+- [x] Acquiring locks in one global order prevents it
+- [ ] It can only happen with at least three threads
+- [x] Two MPI processes that both call a blocking receive before sending can deadlock, without any locks
+> Two threads suffice (A holds X and waits for Y, B holds Y and waits for X). Message passing has the same circular-wait structure.
+:::
+
+:::quiz single
+Which loop has a loop-carried **anti** dependence?
+- [ ] `for (i = 1; i < n; i++) a[i] = a[i-1] + 1;`
+- [x] `for (i = 0; i < n-1; i++) a[i] = a[i+1] + 1;`
+- [ ] `for (i = 0; i < n; i++) a[i] = a[i] + 1;`
+- [ ] `for (i = 0; i < n; i++) b[i] = a[i] + 1;`
+> Iteration i reads a[i+1] before iteration i+1 writes it: read-then-write, an anti dependence of distance 1. The first loop is a flow dependence; the last two have none carried.
+:::
+
+:::quiz multi
+Which are valid reasons to prefer a reduction (private partial results combined at the end) over an atomic update of one shared variable in every iteration?
+- [x] Far fewer synchronised operations
+- [x] No contention for one cache line during the loop
+- [ ] Reductions give bit-identical floating-point results for any thread count
+- [x] The loop body becomes free of shared writes, which also helps vectorisation
+> The order of combining partial sums depends on the thread count, so floating-point results can differ in the last bits.
+:::
+
 ## Challenge questions
 
 1. **The broken singleton.** Several threads call `get_table()`, which does `if (table == NULL) table = build_table(); return table;`. List everything that can go wrong and give two correct versions.
