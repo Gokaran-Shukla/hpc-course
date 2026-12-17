@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpenMP VIII: Offloading to GPUs and Accelerators · HPC Mastery</title>
+<meta name="description" content="Learn parallel programming with OpenMP and MPI, from your first parallel loop to hybrid codes that scale on supercomputers: shared and distributed memory, performance, parallel algorithms and real scientific applications">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23b4412f'/><text x='50' y='68' text-anchor='middle' fill='white' font-family='monospace' font-weight='bold' font-size='40'>HPC</text></svg>">
+<script>try{var t=localStorage.getItem('hpc-theme');if(t)document.documentElement.dataset.theme=t;else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark';}catch(e){}</script>
+<link rel="stylesheet" href="../assets/style.css?v=bdddab27bc">
+<link rel="stylesheet" href="../assets/pygments.css?v=bdddab27bc">
+
+</head>
+<body data-page="module" data-root="../">
+<div class="progress-bar" id="readbar"></div>
+<header class="topbar">
+  <button class="icon-btn" id="menu-btn" aria-label="Open navigation">☰</button>
+  <a class="brand" href="../index.html"><span class="logo">HPC</span> <span>HPC Mastery</span></a>
+  <div class="search-wrap">
+    <input id="search" type="search" placeholder="Search the course…  ( / )" autocomplete="off" aria-label="Search">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <nav class="top-links">
+    <a href="../playground.html">Playground</a>
+    <a href="../arena.html">Practice Arena</a>
+    <a href="../progress.html">Progress</a>
+  </nav>
+  <button class="icon-btn" id="theme-btn" aria-label="Toggle dark mode">◐</button>
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar"><div class="side-head">Course modules</div><ol class="modlist"><li class="side-part">Part I · Foundations of Parallel Computing</li><li class=""><a href="../modules/01-why-parallel.html" data-mod="01-why-parallel"><span class="mnum">1</span><span class="mtitle">Why Parallel Computing: From One Core to a Supercomputer</span><span class="mprog" data-mod="01-why-parallel"></span></a></li><li class=""><a href="../modules/02-performance-models.html" data-mod="02-performance-models"><span class="mnum">2</span><span class="mtitle">Measuring and Modelling Parallel Performance</span><span class="mprog" data-mod="02-performance-models"></span></a></li><li class=""><a href="../modules/03-concurrency.html" data-mod="03-concurrency"><span class="mnum">3</span><span class="mtitle">Concurrency Fundamentals: Threads, Races, Memory Models and Dependences</span><span class="mprog" data-mod="03-concurrency"></span></a></li><li class=""><a href="../modules/04-toolchain.html" data-mod="04-toolchain"><span class="mnum">4</span><span class="mtitle">The HPC Toolchain: Compilers, Builds, Clusters and Batch Jobs</span><span class="mprog" data-mod="04-toolchain"></span></a></li><li class="side-part">Part II · Shared-Memory Programming with OpenMP</li><li class=""><a href="../modules/05-omp-parallel.html" data-mod="05-omp-parallel"><span class="mnum">5</span><span class="mtitle">OpenMP I: Parallel Regions and the Data Environment</span><span class="mprog" data-mod="05-omp-parallel"></span></a></li><li class=""><a href="../modules/06-omp-worksharing.html" data-mod="06-omp-worksharing"><span class="mnum">6</span><span class="mtitle">OpenMP II: Work-Sharing Constructs and Loop Scheduling</span><span class="mprog" data-mod="06-omp-worksharing"></span></a></li><li class=""><a href="../modules/07-omp-sync.html" data-mod="07-omp-sync"><span class="mnum">7</span><span class="mtitle">OpenMP III: Synchronisation, Reductions and the Memory Model</span><span class="mprog" data-mod="07-omp-sync"></span></a></li><li class=""><a href="../modules/08-omp-tasks.html" data-mod="08-omp-tasks"><span class="mnum">8</span><span class="mtitle">OpenMP IV: Tasks, Dependences and Taskloops</span><span class="mprog" data-mod="08-omp-tasks"></span></a></li><li class=""><a href="../modules/09-omp-memory-numa.html" data-mod="09-omp-memory-numa"><span class="mnum">9</span><span class="mtitle">OpenMP V: Memory, Caches, NUMA and Thread Affinity</span><span class="mprog" data-mod="09-omp-memory-numa"></span></a></li><li class=""><a href="../modules/10-omp-simd.html" data-mod="10-omp-simd"><span class="mnum">10</span><span class="mtitle">OpenMP VI: SIMD Vectorisation</span><span class="mprog" data-mod="10-omp-simd"></span></a></li><li class=""><a href="../modules/11-omp-advanced.html" data-mod="11-omp-advanced"><span class="mnum">11</span><span class="mtitle">OpenMP VII: Advanced Features, Libraries and Portability</span><span class="mprog" data-mod="11-omp-advanced"></span></a></li><li class="active"><a href="../modules/12-omp-offload.html" data-mod="12-omp-offload"><span class="mnum">12</span><span class="mtitle">OpenMP VIII: Offloading to GPUs and Accelerators</span><span class="mprog" data-mod="12-omp-offload"></span></a></li></ol><div class="side-foot"><a href="../index.html#plan">Study plan</a> · <a href="../cheatsheet.html">Cheat sheet</a></div></aside>
+  <main class="content" id="main">
+<article class="module" data-module="12-omp-offload">
+  <div class="module-hero">
+    <div class="kicker">Module 12 <span class="pill focus">★★ Important</span><span class="pill">⏱ 11 h</span><span class="pill">12 quizzes</span><span class="pill">3 exercises</span></div>
+    <h1>OpenMP VIII: Offloading to GPUs and Accelerators</h1>
+    <p class="lede">Running OpenMP code on GPUs. Accelerator architecture in brief (streaming multiprocessors, warps, high-bandwidth memory, the host-device link); the device model, the target construct and host fallback; the data environment in full - implicit mapping rules, map types (to, from, tofrom, alloc, release, delete), array sections, the present table and reference counts, target data, target enter/exit data and target update, declare target; the parallelism hierarchy (teams, distribute, parallel for, simd) and the combined constructs; reductions and atomics on devices; device memory routines and pointers (omp_target_alloc, omp_target_memcpy, is_device_ptr, use_device_ptr/addr), unified shared memory; asynchronous offload with nowait and depend; performance rules (transfers, coalescing, occupancy); compilers and OMP_TARGET_OFFLOAD; comparison with OpenACC, CUDA and HIP. Project - a Jacobi solver offloaded with and without a persistent device data region.</p>
+    <div class="mod-score" data-mod="12-omp-offload"></div>
+  </div>
+  <details class="toc" open><summary>In this module</summary><ol><li><a href="#12-1-accelerators-in-brief">12.1 Accelerators in brief</a></li><li><a href="#12-2-the-device-model-and-the-target-construct">12.2 The device model and the target construct</a></li><li><a href="#12-3-mapping-data">12.3 Mapping data</a></li><li><a href="#12-4-parallelism-on-the-device">12.4 Parallelism on the device</a></li><li><a href="#12-5-functions-and-global-variables-on-the-device">12.5 Functions and global variables on the device</a></li><li><a href="#12-6-device-memory-and-pointers">12.6 Device memory and pointers</a></li><li><a href="#12-7-asynchronous-offloading">12.7 Asynchronous offloading</a></li><li><a href="#12-8-unified-shared-memory">12.8 Unified shared memory</a></li><li><a href="#12-9-performance-on-gpus">12.9 Performance on GPUs</a></li><li><a href="#review-quiz">Review quiz</a></li><li><a href="#challenge-questions">Challenge questions</a></li><li><a href="#plan-your-project-a-jacobi-solver-on-the-device">Plan your project: a Jacobi solver on the device</a></li></ol></details>
+  <p>Most of the world's fastest supercomputers get most of their FLOP/s from GPUs: El Capitan and Frontier (AMD MI300A / MI250X), Aurora (Intel Data Center GPU Max), JUPITER and Alps (NVIDIA GH200). Since OpenMP 4.0, the same directive-based approach you have learned can <strong>offload</strong> code regions to such devices: the <code>target</code> construct moves execution (and data) to an accelerator. This module teaches the offloading model completely. The course's runner has no GPU, so target regions there run on the host (<strong>host fallback</strong>): every program in this module is correct and runs, and the module explains what changes on a real device.</p>
+<h2 id="12-1-accelerators-in-brief"><a class="anchor" href="#12-1-accelerators-in-brief">#</a>12.1 Accelerators in brief</h2>
+<p>A GPU consists of many <strong>streaming multiprocessors</strong> (SMs; AMD: compute units), each executing groups of 32 (NVIDIA "warps") or 64 (AMD "wavefronts") threads in lockstep, SIMD-style. A modern GPU has 100+ SMs and runs hundreds of thousands of threads concurrently, switching between groups to hide memory latency. It has its own <strong>high-bandwidth memory</strong> (HBM, 2–8 TB/s), connected to the host through a link that is much slower: PCIe 4.0 x16 gives about 25 GB/s per direction, PCIe 5.0 about 50, NVLink-C2C on GH200 about 450, and on the AMD MI300A (an APU) CPU and GPU share the same HBM.</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>CPU socket (2024)</th>
+<th>GPU (H100 SXM)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>FP64 peak</td>
+<td>~3–5 TFLOP/s</td>
+<td>~34 (vector) / 67 (tensor core) TFLOP/s</td>
+</tr>
+<tr>
+<td>Memory bandwidth</td>
+<td>~0.3–0.6 TB/s</td>
+<td>~3.3 TB/s</td>
+</tr>
+<tr>
+<td>Threads in flight</td>
+<td>~100s</td>
+<td>~100 000s</td>
+</tr>
+<tr>
+<td>Link to the other</td>
+<td>—</td>
+<td>PCIe/NVLink: 25–450 GB/s</td>
+</tr>
+</tbody>
+</table>
+<p>The consequences shape everything below: a kernel must expose <strong>a lot of parallelism</strong> (at least 10⁵–10⁶ independent iterations) and the data must <strong>stay on the device</strong>; copying arrays across the link for every kernel can cost more than the kernel itself.</p>
+<h2 id="12-2-the-device-model-and-the-target-construct"><a class="anchor" href="#12-2-the-device-model-and-the-target-construct">#</a>12.2 The device model and the target construct</h2>
+<p>OpenMP sees a <strong>host device</strong> (where the program starts) and zero or more <strong>target devices</strong>, numbered 0 … <code>omp_get_num_devices()</code> − 1. <code>#pragma omp target</code> executes the following structured block on the default device (<code>device(n)</code> chooses another):</p>
+<div class="code runnable" data-lang="c" data-mode=""><div class="code-head"><span class="code-label">C · OpenMP</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;omp.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">on_host</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">-1</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"target devices: %d (default device %d)</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">omp_get_num_devices</span><span class="p">(),</span><span class="w"> </span><span class="n">omp_get_default_device</span><span class="p">());</span>
+</span><span class="ln"><span class="w">    </span><span class="cp">#pragma omp target map(from: on_host)</span>
+</span><span class="ln"><span class="w">    </span><span class="n">on_host</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">omp_is_initial_device</span><span class="p">();</span><span class="w">          </span><span class="cm">/* executed on the device, if there is one */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"the target region ran on the %s</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">on_host</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="s">"host (fallback)"</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="s">"device"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdio.h&gt;
+#include &lt;omp.h&gt;
+
+int main(void) {
+    int on_host = -1;
+    printf(&quot;target devices: %d (default device %d)\n&quot;, omp_get_num_devices(), omp_get_default_device());
+    #pragma omp target map(from: on_host)
+    on_host = omp_is_initial_device();          /* executed on the device, if there is one */
+    printf(&quot;the target region ran on the %s\n&quot;, on_host ? &quot;host (fallback)&quot; : &quot;device&quot;);
+    return 0;
+}</textarea></div>
+<p>A target region is executed by <strong>one thread of one team</strong> unless it contains (or is combined with) parallel constructs, a common beginner's surprise: <code>#pragma omp target</code> alone over a loop runs the loop serially on the GPU.</p>
+<p>If there is no device, or the code wasn't compiled for one, target regions execute on the host. <code>OMP_TARGET_OFFLOAD=MANDATORY</code> turns that fallback into an error (use it in production to catch silent fallback), <code>DISABLED</code> forces host execution, <code>DEFAULT</code> allows either.</p>
+<h2 id="12-3-mapping-data"><a class="anchor" href="#12-3-mapping-data">#</a>12.3 Mapping data</h2>
+<p>Host and device memory are separate (unless unified memory is used, section 12.8). The <strong>map</strong> clause says which host variables are made available on the device and how:</p>
+<table>
+<thead>
+<tr>
+<th>Map type</th>
+<th>On entry to the region</th>
+<th>On exit</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>to</code></td>
+<td>allocate on the device, copy host → device</td>
+<td>free</td>
+</tr>
+<tr>
+<td><code>from</code></td>
+<td>allocate (uninitialised)</td>
+<td>copy device → host, free</td>
+</tr>
+<tr>
+<td><code>tofrom</code> (the default for mapped arrays)</td>
+<td>allocate and copy in</td>
+<td>copy out and free</td>
+</tr>
+<tr>
+<td><code>alloc</code></td>
+<td>allocate, no copy</td>
+<td>free, no copy</td>
+</tr>
+<tr>
+<td><code>release</code> (exit only)</td>
+<td>—</td>
+<td>decrement the reference count; no copy</td>
+</tr>
+<tr>
+<td><code>delete</code> (exit only)</td>
+<td>—</td>
+<td>force removal, no copy</td>
+</tr>
+</tbody>
+</table>
+<p>Arrays are mapped with <strong>array sections</strong> <code>a[start:length]</code> (for a pointer, <code>p[0:n]</code> maps n elements; mapping just <code>p</code> would map only the pointer).</p>
+<p><strong>Implicit rules</strong> when a variable is used in a target region but not listed:</p>
+<ul>
+<li><strong>scalars</strong> are <strong>firstprivate</strong>: copied in, not copied back. A scalar result computed inside a target region is lost unless mapped <code>from</code>/<code>tofrom</code> (or used in a <code>reduction</code> on a combined construct, which implies <code>tofrom</code>).</li>
+<li><strong>arrays</strong> with a known size (<code>double a[100]</code>) are mapped <code>tofrom</code>.</li>
+<li><strong>pointers</strong> are treated as zero-length array sections: if the pointed-to data is already present on the device, the pointer is translated to its device address; otherwise it is... not useful. Always map the data a pointer points to explicitly.</li>
+<li><code>defaultmap(tofrom: scalar)</code> (and other <code>defaultmap</code> variants) changes these rules; <code>defaultmap(none)</code> forces explicit maps, like <code>default(none)</code>.</li>
+</ul>
+<p><strong>The present table and reference counts.</strong> The runtime keeps a table of host objects currently mapped on each device, each with a <strong>reference count</strong>. Entering a mapping of an object that is already present only increments the count: <strong>no copy is made, even for <code>to</code></strong>. Exiting decrements it, and the copy back (for <code>from</code>) and deallocation happen only when the count reaches 0. This is what makes nested data regions efficient, and it is also a classic source of confusion: inside a <code>target data map(tofrom: a)</code> region, a nested <code>target map(to: a)</code> does <strong>not</strong> refresh the device copy. Use <code>target update to(a)</code> / <code>target update from(a)</code> to copy explicitly while data stays mapped, or the <code>always</code> modifier (<code>map(always, to: a)</code>).</p>
+<p><strong>Structured and unstructured data regions:</strong></p>
+<div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · OpenMP · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#pragma omp target data map(to: a[0:n]) map(tofrom: b[0:n])   </span><span class="cm">/* structured: for the block */</span>
+</span><span class="ln"><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="cp">#pragma omp target teams distribute parallel for            </span><span class="cm">/* a, b present: no copies */</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="n">b</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">a</span><span class="p">[</span><span class="n">i</span><span class="p">];</span>
+</span><span class="ln"><span class="w">    </span><span class="cp">#pragma omp target update from(b[0:n])                       </span><span class="cm">/* copy b to the host now */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">print_checkpoint</span><span class="p">(</span><span class="n">b</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="cp">#pragma omp target teams distribute parallel for</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="n">b</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">*=</span><span class="w"> </span><span class="mi">2</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span><span class="w">                                                                </span><span class="cm">/* b copied back, both freed */</span>
+</span><span class="ln">
+</span><span class="ln"><span class="cp">#pragma omp target enter data map(to: a[0:n])                    </span><span class="cm">/* unstructured: until exit */</span>
+</span><span class="ln"><span class="cm">/* ... any number of target regions, in any functions ... */</span>
+</span><span class="ln"><span class="cp">#pragma omp target exit data map(delete: a[0:n])</span>
+</span></code></pre><textarea class="raw" hidden>#pragma omp target data map(to: a[0:n]) map(tofrom: b[0:n])   /* structured: for the block */
+{
+    #pragma omp target teams distribute parallel for            /* a, b present: no copies */
+    for (int i = 0; i &lt; n; i++) b[i] += a[i];
+    #pragma omp target update from(b[0:n])                       /* copy b to the host now */
+    print_checkpoint(b);
+    #pragma omp target teams distribute parallel for
+    for (int i = 0; i &lt; n; i++) b[i] *= 2;
+}                                                                /* b copied back, both freed */
+
+#pragma omp target enter data map(to: a[0:n])                    /* unstructured: until exit */
+/* ... any number of target regions, in any functions ... */
+#pragma omp target exit data map(delete: a[0:n])</textarea></div>
+<p>Unstructured mapping (<code>enter data</code> / <code>exit data</code>) suits data whose lifetime doesn't follow program blocks, such as arrays allocated in a constructor and freed in a destructor.</p>
+<div class="exercise" data-eid="12-omp-offload-ex1"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">The present table</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Model OpenMP's mapping rules. <code>map_enter(d, p, bytes, to)</code> maps the object <code>p</code>: if it is already present, only its reference count increases; otherwise it is created with count 1, and if <code>to</code> is set, <code>bytes</code> are copied host → device. <code>map_exit(d, p, from)</code> decrements the count; when it reaches 0 the object is removed, and if <code>from</code> is set, its bytes are copied device → host first. Track the bytes copied in each direction in <code>h2d</code> and <code>d2h</code>. The starter copies on every enter and exit. Fix it.</p></div><textarea class="ex-starter" hidden>typedef struct { const void *host; long bytes; int refs; } Entry;
+typedef struct { Entry e[16]; int n; long h2d, d2h; } Device;
+
+static Entry *find(Device *d, const void *p) {
+    for (int k = 0; k &lt; d-&gt;n; k++) if (d-&gt;e[k].host == p) return &amp;d-&gt;e[k];
+    return 0;
+}
+void map_enter(Device *d, const void *p, long bytes, int to) {
+    Entry *e = find(d, p);
+    if (!e) { e = &amp;d-&gt;e[d-&gt;n++]; e-&gt;host = p; e-&gt;bytes = bytes; e-&gt;refs = 0; }
+    e-&gt;refs++;
+    if (to) d-&gt;h2d += bytes;
+}
+void map_exit(Device *d, const void *p, int from) {
+    Entry *e = find(d, p);
+    if (!e) return;
+    e-&gt;refs--;
+    if (from) d-&gt;d2h += e-&gt;bytes;
+    if (e-&gt;refs == 0) *e = d-&gt;e[--d-&gt;n];
+}</textarea><textarea class="ex-tests" hidden>int main(void) {
+    static double a[1000], b[1000];
+    Device d = {.n = 0, .h2d = 0, .d2h = 0};
+    /* target data map(tofrom: a) { two target regions with map(tofrom: a) } */
+    map_enter(&amp;d, a, 8000, 1);
+    for (int r = 0; r &lt; 2; r++) { map_enter(&amp;d, a, 8000, 1); map_exit(&amp;d, a, 1); }
+    map_exit(&amp;d, a, 1);
+    CHECK_INT(d.h2d, 8000);
+    CHECK_INT(d.d2h, 8000);
+    CHECK_INT(d.n, 0);
+    /* enter data map(alloc: b); target map(from: b); exit data map(from: b) */
+    map_enter(&amp;d, b, 8000, 0);
+    map_enter(&amp;d, b, 8000, 0); map_exit(&amp;d, b, 1);
+    CHECK_INT(d.d2h, 8000);                           /* the inner exit didn&#x27;t copy */
+    map_exit(&amp;d, b, 1);
+    CHECK_INT(d.d2h, 16000);
+    CHECK_INT(d.h2d, 8000);                           /* alloc never copies in */
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with gcc and run on Compiler Explorer (MPI tests run as several processes) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 6 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(d.h2d, 8000);</code></li><li><code>CHECK_INT(d.d2h, 8000);</code></li><li><code>CHECK_INT(d.n, 0);</code></li><li><code>CHECK_INT(d.d2h, 8000);                           /* the inner exit didn&#x27;t copy */</code></li><li><code>CHECK_INT(d.d2h, 16000);</code></li><li><code>CHECK_INT(d.h2d, 8000);                           /* alloc never copies in */</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">static</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">a</span><span class="p">[</span><span class="mi">1000</span><span class="p">],</span><span class="w"> </span><span class="n">b</span><span class="p">[</span><span class="mi">1000</span><span class="p">];</span>
+</span><span class="ln"><span class="w">    </span><span class="n">Device</span><span class="w"> </span><span class="n">d</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{.</span><span class="n">n</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="p">.</span><span class="n">h2d</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="p">.</span><span class="n">d2h</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">};</span>
+</span><span class="ln"><span class="w">    </span><span class="cm">/* target data map(tofrom: a) { two target regions with map(tofrom: a) } */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">map_enter</span><span class="p">(</span><span class="o">&amp;</span><span class="n">d</span><span class="p">,</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="mi">8000</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">r</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">r</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">2</span><span class="p">;</span><span class="w"> </span><span class="n">r</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">map_enter</span><span class="p">(</span><span class="o">&amp;</span><span class="n">d</span><span class="p">,</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="mi">8000</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span><span class="w"> </span><span class="n">map_exit</span><span class="p">(</span><span class="o">&amp;</span><span class="n">d</span><span class="p">,</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span><span class="w"> </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="n">map_exit</span><span class="p">(</span><span class="o">&amp;</span><span class="n">d</span><span class="p">,</span><span class="w"> </span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">d</span><span class="p">.</span><span class="n">h2d</span><span class="p">,</span><span class="w"> </span><span class="mi">8000</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">d</span><span class="p">.</span><span class="n">d2h</span><span class="p">,</span><span class="w"> </span><span class="mi">8000</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">d</span><span class="p">.</span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="cm">/* enter data map(alloc: b); target map(from: b); exit data map(from: b) */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">map_enter</span><span class="p">(</span><span class="o">&amp;</span><span class="n">d</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="mi">8000</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">map_enter</span><span class="p">(</span><span class="o">&amp;</span><span class="n">d</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="mi">8000</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span><span class="w"> </span><span class="n">map_exit</span><span class="p">(</span><span class="o">&amp;</span><span class="n">d</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">d</span><span class="p">.</span><span class="n">d2h</span><span class="p">,</span><span class="w"> </span><span class="mi">8000</span><span class="p">);</span><span class="w">                           </span><span class="cm">/* the inner exit didn't copy */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">map_exit</span><span class="p">(</span><span class="o">&amp;</span><span class="n">d</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">d</span><span class="p">.</span><span class="n">d2h</span><span class="p">,</span><span class="w"> </span><span class="mi">16000</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">d</span><span class="p">.</span><span class="n">h2d</span><span class="p">,</span><span class="w"> </span><span class="mi">8000</span><span class="p">);</span><span class="w">                           </span><span class="cm">/* alloc never copies in */</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>int main(void) {
+    static double a[1000], b[1000];
+    Device d = {.n = 0, .h2d = 0, .d2h = 0};
+    /* target data map(tofrom: a) { two target regions with map(tofrom: a) } */
+    map_enter(&amp;d, a, 8000, 1);
+    for (int r = 0; r &lt; 2; r++) { map_enter(&amp;d, a, 8000, 1); map_exit(&amp;d, a, 1); }
+    map_exit(&amp;d, a, 1);
+    CHECK_INT(d.h2d, 8000);
+    CHECK_INT(d.d2h, 8000);
+    CHECK_INT(d.n, 0);
+    /* enter data map(alloc: b); target map(from: b); exit data map(from: b) */
+    map_enter(&amp;d, b, 8000, 0);
+    map_enter(&amp;d, b, 8000, 0); map_exit(&amp;d, b, 1);
+    CHECK_INT(d.d2h, 8000);                           /* the inner exit didn&#x27;t copy */
+    map_exit(&amp;d, b, 1);
+    CHECK_INT(d.d2h, 16000);
+    CHECK_INT(d.h2d, 8000);                           /* alloc never copies in */
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="k">typedef</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="o">*</span><span class="n">host</span><span class="p">;</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">bytes</span><span class="p">;</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">refs</span><span class="p">;</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="n">Entry</span><span class="p">;</span>
+</span><span class="ln"><span class="k">typedef</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">Entry</span><span class="w"> </span><span class="n">e</span><span class="p">[</span><span class="mi">16</span><span class="p">];</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">h2d</span><span class="p">,</span><span class="w"> </span><span class="n">d2h</span><span class="p">;</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="n">Device</span><span class="p">;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="n">Entry</span><span class="w"> </span><span class="o">*</span><span class="nf">find</span><span class="p">(</span><span class="n">Device</span><span class="w"> </span><span class="o">*</span><span class="n">d</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="o">*</span><span class="n">p</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">d</span><span class="o">-&gt;</span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="n">k</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">d</span><span class="o">-&gt;</span><span class="n">e</span><span class="p">[</span><span class="n">k</span><span class="p">].</span><span class="n">host</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">p</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="o">&amp;</span><span class="n">d</span><span class="o">-&gt;</span><span class="n">e</span><span class="p">[</span><span class="n">k</span><span class="p">];</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln"><span class="kt">void</span><span class="w"> </span><span class="nf">map_enter</span><span class="p">(</span><span class="n">Device</span><span class="w"> </span><span class="o">*</span><span class="n">d</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="o">*</span><span class="n">p</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">bytes</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">to</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">Entry</span><span class="w"> </span><span class="o">*</span><span class="n">e</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">find</span><span class="p">(</span><span class="n">d</span><span class="p">,</span><span class="w"> </span><span class="n">p</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">e</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">e</span><span class="o">-&gt;</span><span class="n">refs</span><span class="o">++</span><span class="p">;</span><span class="w"> </span><span class="k">return</span><span class="p">;</span><span class="w"> </span><span class="p">}</span><span class="w">                     </span><span class="cm">/* already present: no copy, even with to */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">e</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">&amp;</span><span class="n">d</span><span class="o">-&gt;</span><span class="n">e</span><span class="p">[</span><span class="n">d</span><span class="o">-&gt;</span><span class="n">n</span><span class="o">++</span><span class="p">];</span>
+</span><span class="ln"><span class="w">    </span><span class="n">e</span><span class="o">-&gt;</span><span class="n">host</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">p</span><span class="p">;</span><span class="w"> </span><span class="n">e</span><span class="o">-&gt;</span><span class="n">bytes</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">bytes</span><span class="p">;</span><span class="w"> </span><span class="n">e</span><span class="o">-&gt;</span><span class="n">refs</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w">       </span><span class="cm">/* new mapping */</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">to</span><span class="p">)</span><span class="w"> </span><span class="n">d</span><span class="o">-&gt;</span><span class="n">h2d</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">bytes</span><span class="p">;</span><span class="w">                          </span><span class="cm">/* copy in only when created */</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln"><span class="kt">void</span><span class="w"> </span><span class="nf">map_exit</span><span class="p">(</span><span class="n">Device</span><span class="w"> </span><span class="o">*</span><span class="n">d</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="o">*</span><span class="n">p</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">from</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">Entry</span><span class="w"> </span><span class="o">*</span><span class="n">e</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">find</span><span class="p">(</span><span class="n">d</span><span class="p">,</span><span class="w"> </span><span class="n">p</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">e</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">--</span><span class="n">e</span><span class="o">-&gt;</span><span class="n">refs</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="p">;</span><span class="w">                        </span><span class="cm">/* still referenced: nothing happens */</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">from</span><span class="p">)</span><span class="w"> </span><span class="n">d</span><span class="o">-&gt;</span><span class="n">d2h</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">e</span><span class="o">-&gt;</span><span class="n">bytes</span><span class="p">;</span><span class="w">                     </span><span class="cm">/* last reference: copy out ... */</span>
+</span><span class="ln"><span class="w">    </span><span class="o">*</span><span class="n">e</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">d</span><span class="o">-&gt;</span><span class="n">e</span><span class="p">[</span><span class="o">--</span><span class="n">d</span><span class="o">-&gt;</span><span class="n">n</span><span class="p">];</span><span class="w">                                </span><span class="cm">/* ... and remove the entry */</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>typedef struct { const void *host; long bytes; int refs; } Entry;
+typedef struct { Entry e[16]; int n; long h2d, d2h; } Device;
+
+static Entry *find(Device *d, const void *p) {
+    for (int k = 0; k &lt; d-&gt;n; k++) if (d-&gt;e[k].host == p) return &amp;d-&gt;e[k];
+    return 0;
+}
+void map_enter(Device *d, const void *p, long bytes, int to) {
+    Entry *e = find(d, p);
+    if (e) { e-&gt;refs++; return; }                     /* already present: no copy, even with to */
+    e = &amp;d-&gt;e[d-&gt;n++];
+    e-&gt;host = p; e-&gt;bytes = bytes; e-&gt;refs = 1;       /* new mapping */
+    if (to) d-&gt;h2d += bytes;                          /* copy in only when created */
+}
+void map_exit(Device *d, const void *p, int from) {
+    Entry *e = find(d, p);
+    if (!e) return;
+    if (--e-&gt;refs &gt; 0) return;                        /* still referenced: nothing happens */
+    if (from) d-&gt;d2h += e-&gt;bytes;                     /* last reference: copy out ... */
+    *e = d-&gt;e[--d-&gt;n];                                /* ... and remove the entry */
+}</textarea></div><ul>
+<li><strong>L10</strong> If the object is already present (an enclosing data region mapped it), entering only increments the reference count. No data moves, even if the map type is <code>to</code>: the device copy is assumed current. The starter copied 8000 bytes on every enter, as if each target region moved the array again.</li>
+<li><strong>L11–L13</strong> A new entry starts with one reference; only then does <code>to</code> copy the host data in.</li>
+<li><strong>L18</strong> Exiting with more references left does nothing at all: no copy back, no deallocation.</li>
+<li><strong>L19–L20</strong> When the last reference goes, <code>from</code> copies the data back, and the entry is removed. With nested regions, data therefore moves once in each direction, at the outermost level; that's why a <code>target data</code> region around a loop of kernels saves all the intermediate transfers.</li>
+</ul></div></details></div>
+<h2 id="12-4-parallelism-on-the-device"><a class="anchor" href="#12-4-parallelism-on-the-device">#</a>12.4 Parallelism on the device</h2>
+<p>A GPU needs two levels of parallelism, which OpenMP expresses as:</p>
+<table>
+<thead>
+<tr>
+<th>Construct</th>
+<th>Creates / does</th>
+<th>GPU mapping (typical)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>teams</code></td>
+<td>a <strong>league</strong> of teams that don't synchronise with each other</td>
+<td>one team per thread block / workgroup</td>
+</tr>
+<tr>
+<td><code>distribute</code></td>
+<td>divides loop iterations among the <strong>teams</strong></td>
+<td>blocks of iterations per thread block</td>
+</tr>
+<tr>
+<td><code>parallel</code></td>
+<td>threads within each team</td>
+<td>threads of a block</td>
+</tr>
+<tr>
+<td><code>for</code></td>
+<td>divides a team's iterations among its threads</td>
+<td></td>
+</tr>
+<tr>
+<td><code>simd</code></td>
+<td>SIMD lanes</td>
+<td>often merged with threads (warps are SIMD)</td>
+</tr>
+</tbody>
+</table>
+<p>They combine into the standard idiom:</p>
+<div class="code runnable" data-lang="c" data-mode=""><div class="code-head"><span class="code-label">C · OpenMP</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;omp.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="mi">20</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">static</span><span class="w"> </span><span class="kt">float</span><span class="w"> </span><span class="n">x</span><span class="p">[</span><span class="mi">1</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="mi">20</span><span class="p">],</span><span class="w"> </span><span class="n">y</span><span class="p">[</span><span class="mi">1</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="mi">20</span><span class="p">];</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">x</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">1.0f</span><span class="p">;</span><span class="w"> </span><span class="n">y</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">2.0f</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="cp">#pragma omp target teams distribute parallel for simd map(to: x[0:n]) map(tofrom: y[0:n])</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span>
+</span><span class="ln"><span class="w">        </span><span class="n">y</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">2.0f</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">x</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">y</span><span class="p">[</span><span class="n">i</span><span class="p">];</span><span class="w">                       </span><span class="cm">/* saxpy on the device */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"y[0] = %g, y[n-1] = %g</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">y</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="n">y</span><span class="p">[</span><span class="n">n</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">]);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdio.h&gt;
+#include &lt;omp.h&gt;
+
+int main(void) {
+    const int n = 1 &lt;&lt; 20;
+    static float x[1 &lt;&lt; 20], y[1 &lt;&lt; 20];
+    for (int i = 0; i &lt; n; i++) { x[i] = 1.0f; y[i] = 2.0f; }
+    #pragma omp target teams distribute parallel for simd map(to: x[0:n]) map(tofrom: y[0:n])
+    for (int i = 0; i &lt; n; i++)
+        y[i] = 2.0f * x[i] + y[i];                       /* saxpy on the device */
+    printf(&quot;y[0] = %g, y[n-1] = %g\n&quot;, y[0], y[n - 1]);
+    return 0;
+}</textarea></div>
+<p>Clauses: <code>num_teams(k)</code> and <code>thread_limit(t)</code> on <code>teams</code>; <code>dist_schedule(static, chunk)</code> on <code>distribute</code>; <code>collapse(n)</code> to expose more iterations from nested loops; <code>reduction</code> works across teams and threads. OpenMP 5.0's <code>#pragma omp target teams loop</code> leaves the mapping of iterations to the compiler and is often the simplest and fastest choice on GPUs (it's what NVIDIA's compiler maps most directly to CUDA-like kernels).</p>
+<p>Inside a target region, <strong>synchronisation is limited</strong>: threads of a team can use barriers, atomics and critical sections, but teams cannot synchronise with each other (except via atomics, carefully). Write kernels as independent iterations.</p>
+<div class="exercise" data-eid="12-omp-offload-ex2"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Which team gets iteration i?</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p><code>#pragma omp distribute dist_schedule(static, chunk)</code> deals chunks of <code>chunk</code> iterations to the teams round-robin; with <code>chunk == 0</code> (no chunk) each team gets one contiguous block of nearly equal size (as the <code>static</code> loop schedule, GCC gives the first n mod T teams one extra iteration). Write <code>int team_of(int i, int n, int teams, int chunk)</code>. The tests compare it with what the runtime does (on the host fallback, with host teams).</p></div><textarea class="ex-starter" hidden>int team_of(int i, int n, int teams, int chunk) {
+    if (chunk == 0) return i * teams / n;
+    return i / chunk;
+}</textarea><textarea class="ex-tests" hidden>#include &lt;omp.h&gt;
+static int check(int n, int T, int chunk) {
+    int owner[200], ok = 1;
+    if (chunk == 0) {
+        #pragma omp target teams num_teams(T) map(from: owner[0:n])
+        #pragma omp distribute
+        for (int i = 0; i &lt; n; i++) owner[i] = omp_get_team_num();
+    } else {
+        #pragma omp target teams num_teams(T) map(from: owner[0:n])
+        #pragma omp distribute dist_schedule(static, chunk)
+        for (int i = 0; i &lt; n; i++) owner[i] = omp_get_team_num();
+    }
+    int got = 0;
+    #pragma omp target teams num_teams(T) map(tofrom: got)
+    if (omp_get_team_num() == 0) got = omp_get_num_teams();
+    if (got != T) return 1;                           /* runtime used fewer teams: skip the comparison */
+    for (int i = 0; i &lt; n; i++) if (team_of(i, n, T, chunk) != owner[i]) ok = 0;
+    return ok;
+}
+int main(void) {
+    CHECK(check(20, 4, 3));
+    CHECK(check(100, 3, 7));
+    CHECK(check(10, 4, 0));
+    CHECK(check(103, 4, 0));
+    CHECK_INT(team_of(19, 20, 4, 3), 2);
+    CHECK_INT(team_of(9, 10, 4, 0), 3);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with gcc and run on Compiler Explorer (MPI tests run as several processes) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 6 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK(check(20, 4, 3));</code></li><li><code>CHECK(check(100, 3, 7));</code></li><li><code>CHECK(check(10, 4, 0));</code></li><li><code>CHECK(check(103, 4, 0));</code></li><li><code>CHECK_INT(team_of(19, 20, 4, 3), 2);</code></li><li><code>CHECK_INT(team_of(9, 10, 4, 0), 3);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · OpenMP · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;omp.h&gt;</span>
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="nf">check</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">T</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">chunk</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">owner</span><span class="p">[</span><span class="mi">200</span><span class="p">],</span><span class="w"> </span><span class="n">ok</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">chunk</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="cp">#pragma omp target teams num_teams(T) map(from: owner[0:n])</span>
+</span><span class="ln"><span class="w">        </span><span class="cp">#pragma omp distribute</span>
+</span><span class="ln"><span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="n">owner</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">omp_get_team_num</span><span class="p">();</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="cp">#pragma omp target teams num_teams(T) map(from: owner[0:n])</span>
+</span><span class="ln"><span class="w">        </span><span class="cp">#pragma omp distribute dist_schedule(static, chunk)</span>
+</span><span class="ln"><span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="n">owner</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">omp_get_team_num</span><span class="p">();</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">got</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="cp">#pragma omp target teams num_teams(T) map(tofrom: got)</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">omp_get_team_num</span><span class="p">()</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="n">got</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">omp_get_num_teams</span><span class="p">();</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">got</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">T</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w">                           </span><span class="cm">/* runtime used fewer teams: skip the comparison */</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">team_of</span><span class="p">(</span><span class="n">i</span><span class="p">,</span><span class="w"> </span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="n">T</span><span class="p">,</span><span class="w"> </span><span class="n">chunk</span><span class="p">)</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">owner</span><span class="p">[</span><span class="n">i</span><span class="p">])</span><span class="w"> </span><span class="n">ok</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">ok</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK</span><span class="p">(</span><span class="n">check</span><span class="p">(</span><span class="mi">20</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">));</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK</span><span class="p">(</span><span class="n">check</span><span class="p">(</span><span class="mi">100</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="mi">7</span><span class="p">));</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK</span><span class="p">(</span><span class="n">check</span><span class="p">(</span><span class="mi">10</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">));</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK</span><span class="p">(</span><span class="n">check</span><span class="p">(</span><span class="mi">103</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">));</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">team_of</span><span class="p">(</span><span class="mi">19</span><span class="p">,</span><span class="w"> </span><span class="mi">20</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">),</span><span class="w"> </span><span class="mi">2</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">team_of</span><span class="p">(</span><span class="mi">9</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">),</span><span class="w"> </span><span class="mi">3</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;omp.h&gt;
+static int check(int n, int T, int chunk) {
+    int owner[200], ok = 1;
+    if (chunk == 0) {
+        #pragma omp target teams num_teams(T) map(from: owner[0:n])
+        #pragma omp distribute
+        for (int i = 0; i &lt; n; i++) owner[i] = omp_get_team_num();
+    } else {
+        #pragma omp target teams num_teams(T) map(from: owner[0:n])
+        #pragma omp distribute dist_schedule(static, chunk)
+        for (int i = 0; i &lt; n; i++) owner[i] = omp_get_team_num();
+    }
+    int got = 0;
+    #pragma omp target teams num_teams(T) map(tofrom: got)
+    if (omp_get_team_num() == 0) got = omp_get_num_teams();
+    if (got != T) return 1;                           /* runtime used fewer teams: skip the comparison */
+    for (int i = 0; i &lt; n; i++) if (team_of(i, n, T, chunk) != owner[i]) ok = 0;
+    return ok;
+}
+int main(void) {
+    CHECK(check(20, 4, 3));
+    CHECK(check(100, 3, 7));
+    CHECK(check(10, 4, 0));
+    CHECK(check(103, 4, 0));
+    CHECK_INT(team_of(19, 20, 4, 3), 2);
+    CHECK_INT(team_of(9, 10, 4, 0), 3);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">team_of</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">teams</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">chunk</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">chunk</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="p">(</span><span class="n">i</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">chunk</span><span class="p">)</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="n">teams</span><span class="p">;</span><span class="w">        </span><span class="cm">/* chunks dealt round-robin to the teams */</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">q</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">teams</span><span class="p">,</span><span class="w"> </span><span class="n">r</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="n">teams</span><span class="p">;</span><span class="w">                 </span><span class="cm">/* blocks of q+1 (first r teams) and q */</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">r</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="p">(</span><span class="n">q</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">))</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="p">(</span><span class="n">q</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">r</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="p">(</span><span class="n">i</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">r</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="p">(</span><span class="n">q</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">))</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">q</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>int team_of(int i, int n, int teams, int chunk) {
+    if (chunk &gt; 0) return (i / chunk) % teams;        /* chunks dealt round-robin to the teams */
+    int q = n / teams, r = n % teams;                 /* blocks of q+1 (first r teams) and q */
+    if (i &lt; r * (q + 1)) return i / (q + 1);
+    return r + (i - r * (q + 1)) / q;
+}</textarea></div><ul>
+<li><strong>L2</strong> With a chunk size, chunk number <code>i / chunk</code> goes to team <code>(i / chunk) mod teams</code>. The starter forgot the modulo and returned team numbers beyond the league.</li>
+<li><strong>L3–L5</strong> Without a chunk, the iterations are split into one contiguous block per team; with GCC's rule the first <code>n mod teams</code> teams get ⌊n/teams⌋ + 1 iterations. The starter's <code>i * teams / n</code> gives the right block structure only when n is a multiple of the number of teams.</li>
+</ul></div></details></div>
+<div class="exercise" data-eid="12-omp-offload-ex3"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">The lost result</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p><code>device_sum</code> adds up an array inside a target region. The starter maps the array but not the result: as a scalar, <code>s</code> is <strong>firstprivate</strong> in the target region, so the sum computed on the device is never copied back. Fix the clauses.</p></div><textarea class="ex-starter" hidden>double device_sum(const double *a, int n) {
+    double s = 0;
+    #pragma omp target map(to: a[0:n])
+    #pragma omp parallel for reduction(+:s)
+    for (int i = 0; i &lt; n; i++) s += a[i];
+    return s;
+}</textarea><textarea class="ex-tests" hidden>int main(void) {
+    double a[1000];
+    for (int i = 0; i &lt; 1000; i++) a[i] = i + 1;
+    CHECK_DBL(device_sum(a, 1000), 500500, 1e-9);
+    CHECK_DBL(device_sum(a, 10), 55, 1e-12);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with gcc and run on Compiler Explorer (MPI tests run as several processes) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 2 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_DBL(device_sum(a, 1000), 500500, 1e-9);</code></li><li><code>CHECK_DBL(device_sum(a, 10), 55, 1e-12);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">a</span><span class="p">[</span><span class="mi">1000</span><span class="p">];</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">1000</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="n">a</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_DBL</span><span class="p">(</span><span class="n">device_sum</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="mi">1000</span><span class="p">),</span><span class="w"> </span><span class="mi">500500</span><span class="p">,</span><span class="w"> </span><span class="mf">1e-9</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_DBL</span><span class="p">(</span><span class="n">device_sum</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span><span class="p">),</span><span class="w"> </span><span class="mi">55</span><span class="p">,</span><span class="w"> </span><span class="mf">1e-12</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>int main(void) {
+    double a[1000];
+    for (int i = 0; i &lt; 1000; i++) a[i] = i + 1;
+    CHECK_DBL(device_sum(a, 1000), 500500, 1e-9);
+    CHECK_DBL(device_sum(a, 10), 55, 1e-12);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · OpenMP · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">double</span><span class="w"> </span><span class="nf">device_sum</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="o">*</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">n</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="cp">#pragma omp target map(to: a[0:n]) map(tofrom: s)     </span><span class="cm">/* the result must come back */</span>
+</span><span class="ln"><span class="w">    </span><span class="cp">#pragma omp parallel for reduction(+:s)</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">a</span><span class="p">[</span><span class="n">i</span><span class="p">];</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">s</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>double device_sum(const double *a, int n) {
+    double s = 0;
+    #pragma omp target map(to: a[0:n]) map(tofrom: s)     /* the result must come back */
+    #pragma omp parallel for reduction(+:s)
+    for (int i = 0; i &lt; n; i++) s += a[i];
+    return s;
+}</textarea></div><ul>
+<li><strong>L3</strong> Scalars used in a target region are firstprivate by default: the device gets a copy of <code>s</code> (0), the reduction accumulates into that copy, and nothing is copied back, so the function returned 0. <code>map(tofrom: s)</code> maps the scalar both ways. (On the combined construct <code>target teams distribute parallel for reduction(+:s)</code>, OpenMP 5.0 maps the reduction variable <code>tofrom</code> automatically; on a separate <code>target</code> around a <code>parallel for</code> it doesn't.)</li>
+</ul></div></details></div>
+<h2 id="12-5-functions-and-global-variables-on-the-device"><a class="anchor" href="#12-5-functions-and-global-variables-on-the-device">#</a>12.5 Functions and global variables on the device</h2>
+<p>Functions called inside target regions must be compiled for the device: <code>#pragma omp declare target</code> … <code>#pragma omp end declare target</code> around their definitions (or <code>declare target(func)</code>, or <code>declare target enter(func)</code> in 5.2). Compilers often do this automatically for functions defined in the same file, but explicit declarations are needed across files. Global variables used on the device need the same declaration; they then exist in both host and device memory, and <code>target update</code> synchronises them. <code>device_type(nohost|host|any)</code> controls where a function is compiled.</p>
+<div class="code runnable" data-lang="c" data-mode=""><div class="code-head"><span class="code-label">C · OpenMP</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="cp">#pragma omp declare target</span>
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">weight</span><span class="p">[</span><span class="mi">4</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="mf">0.1</span><span class="p">,</span><span class="w"> </span><span class="mf">0.2</span><span class="p">,</span><span class="w"> </span><span class="mf">0.3</span><span class="p">,</span><span class="w"> </span><span class="mf">0.4</span><span class="p">};</span><span class="w">         </span><span class="cm">/* exists on host and device */</span>
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="nf">apply</span><span class="p">(</span><span class="kt">double</span><span class="w"> </span><span class="n">x</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">k</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">weight</span><span class="p">[</span><span class="n">k</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="mi">4</span><span class="p">]</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">x</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+</span><span class="ln"><span class="cp">#pragma omp end declare target</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">out</span><span class="p">[</span><span class="mi">8</span><span class="p">];</span>
+</span><span class="ln"><span class="w">    </span><span class="cp">#pragma omp target teams distribute parallel for map(from: out)</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">8</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="n">out</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">apply</span><span class="p">(</span><span class="mf">10.0</span><span class="p">,</span><span class="w"> </span><span class="n">i</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">8</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="n">printf</span><span class="p">(</span><span class="s">"%g "</span><span class="p">,</span><span class="w"> </span><span class="n">out</span><span class="p">[</span><span class="n">i</span><span class="p">]);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"</span><span class="se">\n</span><span class="s">"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdio.h&gt;
+
+#pragma omp declare target
+static double weight[4] = {0.1, 0.2, 0.3, 0.4};         /* exists on host and device */
+static double apply(double x, int k) { return weight[k % 4] * x; }
+#pragma omp end declare target
+
+int main(void) {
+    double out[8];
+    #pragma omp target teams distribute parallel for map(from: out)
+    for (int i = 0; i &lt; 8; i++) out[i] = apply(10.0, i);
+    for (int i = 0; i &lt; 8; i++) printf(&quot;%g &quot;, out[i]);
+    printf(&quot;\n&quot;);
+    return 0;
+}</textarea></div>
+<h2 id="12-6-device-memory-and-pointers"><a class="anchor" href="#12-6-device-memory-and-pointers">#</a>12.6 Device memory and pointers</h2>
+<p>For full control, allocate device memory directly:</p>
+<table>
+<thead>
+<tr>
+<th>Routine</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>omp_target_alloc(bytes, dev)</code> / <code>omp_target_free(p, dev)</code></td>
+<td>allocate device memory; returns a <strong>device pointer</strong></td>
+</tr>
+<tr>
+<td><code>omp_target_memcpy(dst, src, bytes, dst_off, src_off, dst_dev, src_dev)</code></td>
+<td>copy between host and device or between devices (also <code>_rect</code> for sub-arrays, <code>_async</code> in 5.1)</td>
+</tr>
+<tr>
+<td><code>omp_target_is_present(p, dev)</code></td>
+<td>is host object <code>p</code> mapped?</td>
+</tr>
+<tr>
+<td><code>omp_target_associate_ptr</code> / <code>disassociate_ptr</code></td>
+<td>register a device buffer as the mapping of a host object</td>
+</tr>
+<tr>
+<td><code>omp_get_mapped_ptr(p, dev)</code> (5.1)</td>
+<td>the device address of a mapped host object</td>
+</tr>
+</tbody>
+</table>
+<p>Device pointers are passed into target regions with <strong><code>is_device_ptr(p)</code></strong>. Conversely, <strong><code>use_device_ptr(p)</code></strong> / <strong><code>use_device_addr(a)</code></strong> on a <code>target data</code> region give the host code the device address of mapped data, which is how you pass OpenMP-managed arrays to CUDA/HIP libraries (cuBLAS, rocFFT, …) or to GPU-aware MPI (Module 23).</p>
+<h2 id="12-7-asynchronous-offloading"><a class="anchor" href="#12-7-asynchronous-offloading">#</a>12.7 Asynchronous offloading</h2>
+<p>Target constructs (and <code>target enter/exit data</code>, <code>target update</code>) accept <code>nowait</code> and <code>depend</code>: they become <strong>tasks</strong> that run asynchronously, ordered by their dependences. This lets the host continue working and overlaps transfers with computation:</p>
+<div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · OpenMP · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#pragma omp parallel</span>
+</span><span class="ln"><span class="cp">#pragma omp single</span>
+</span><span class="ln"><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">nblocks</span><span class="p">;</span><span class="w"> </span><span class="n">b</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="cp">#pragma omp target enter data map(to: x[b*bs:bs]) depend(out: x[b*bs]) nowait</span>
+</span><span class="ln"><span class="w">    </span><span class="cp">#pragma omp target teams distribute parallel for depend(inout: x[b*bs]) nowait</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">b</span><span class="o">*</span><span class="n">bs</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="p">(</span><span class="n">b</span><span class="o">+</span><span class="mi">1</span><span class="p">)</span><span class="o">*</span><span class="n">bs</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="n">x</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">f</span><span class="p">(</span><span class="n">x</span><span class="p">[</span><span class="n">i</span><span class="p">]);</span>
+</span><span class="ln"><span class="w">    </span><span class="cp">#pragma omp target exit data map(from: x[b*bs:bs]) depend(in: x[b*bs]) nowait</span>
+</span><span class="ln"><span class="p">}</span><span class="w">   </span><span class="cm">/* block b+1 is copied in while block b is computed: a pipeline */</span>
+</span></code></pre><textarea class="raw" hidden>#pragma omp parallel
+#pragma omp single
+for (int b = 0; b &lt; nblocks; b++) {
+    #pragma omp target enter data map(to: x[b*bs:bs]) depend(out: x[b*bs]) nowait
+    #pragma omp target teams distribute parallel for depend(inout: x[b*bs]) nowait
+    for (int i = b*bs; i &lt; (b+1)*bs; i++) x[i] = f(x[i]);
+    #pragma omp target exit data map(from: x[b*bs:bs]) depend(in: x[b*bs]) nowait
+}   /* block b+1 is copied in while block b is computed: a pipeline */</textarea></div>
+<p>On real hardware these map onto CUDA/HIP <strong>streams</strong>; the copies need page-locked host memory to be truly asynchronous (<code>omp_alloc</code> with the <code>omp_atk_pinned</code> trait).</p>
+<h2 id="12-8-unified-shared-memory"><a class="anchor" href="#12-8-unified-shared-memory">#</a>12.8 Unified shared memory</h2>
+<p><code>#pragma omp requires unified_shared_memory</code> declares that the program needs host and device to share one address space: pointers are valid on both sides and maps become optional (they still help performance by prefetching). Hardware with coherent shared memory (AMD MI300A, NVIDIA Grace Hopper, or managed memory on other GPUs with page migration) supports it; elsewhere the program refuses to run. It simplifies porting codes with complex pointer-based data structures enormously, at the price of performance surprises when pages migrate on demand.</p>
+<h2 id="12-9-performance-on-gpus"><a class="anchor" href="#12-9-performance-on-gpus">#</a>12.9 Performance on GPUs</h2>
+<ol>
+<li><strong>Minimise host-device transfers.</strong> Keep data resident in <code>target data</code> regions or with <code>enter/exit data</code> for the whole computation; copy back only what the host needs, when it needs it (<code>target update</code>).</li>
+<li><strong>Expose enough parallelism.</strong> Use <code>collapse</code> on nested loops; 10⁵–10⁷ iterations per kernel keep a big GPU busy.</li>
+<li><strong>Coalesced access</strong>: consecutive threads should access consecutive addresses (the innermost, distributed index should be the contiguous one). Structure-of-arrays layouts help, exactly as for SIMD.</li>
+<li><strong>Avoid kernel-launch overheads</strong>: each target region costs ~5–20 µs to launch; fuse small kernels, and don't launch one per tiny loop.</li>
+<li><strong>Avoid host-device synchronisation</strong> inside time loops: a reduction result that the host reads (<code>diff</code> in the project) forces a round trip each iteration; check convergence every k iterations instead.</li>
+<li><strong>Profile</strong>: <code>nsys</code> and <code>ncu</code> (NVIDIA), <code>rocprof</code>/Omniperf (AMD), <code>unitrace</code>/VTune (Intel), with <code>LIBOMPTARGET_INFO=-1</code> (LLVM-based compilers) printing every mapping and kernel launch.</li>
+</ol>
+<p><strong>Compilers</strong>: GCC (<code>-fopenmp -foffload=nvptx-none</code> or <code>amdgcn-amdhsa</code>, if built with offload support), Clang (<code>-fopenmp --offload-arch=sm_90</code> or <code>gfx90a</code>), NVIDIA <code>nvc -mp=gpu -gpu=cc90</code>, AMD <code>amdclang -fopenmp --offload-arch=gfx942</code>, Intel <code>icx -fiopenmp -fopenmp-targets=spir64</code>, HPE Cray <code>cc -fopenmp</code> with the accelerator module loaded. Performance of the same OpenMP code varies noticeably between compilers; try more than one.</p>
+<p><strong>Alternatives</strong>: <strong>OpenACC</strong> (directive-based, GPU-first, mature in NVIDIA's and HPE's compilers: <code>#pragma acc parallel loop</code>, <code>#pragma acc data copyin(…)</code>), <strong>CUDA</strong> and <strong>HIP</strong> (explicit kernels and memory management; the most control and the most code), <strong>SYCL</strong> and Kokkos (C++ abstractions over all backends), and standard-language parallelism (C++ <code>std::execution::par</code>, Fortran <code>do concurrent</code>) with GPU-enabled compilers. OpenMP's <code>interop</code> construct (5.1) lets OpenMP code share streams and contexts with CUDA, HIP or SYCL.</p>
+<h2 id="review-quiz"><a class="anchor" href="#review-quiz">#</a>Review quiz</h2>
+<div class="quiz" data-qid="12-omp-offload-q1" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>A program offloads a loop with <code>#pragma omp target</code> followed by a plain <code>for</code> loop (no other directives). On a GPU, what happens?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="12-omp-offload-q1"><span class="opt-text">The loop runs in parallel over all GPU threads</span></label><label class="opt" data-correct="1"><input type="radio" name="12-omp-offload-q1"><span class="opt-text">The loop runs serially on a single GPU thread</span></label><label class="opt" data-correct="0"><input type="radio" name="12-omp-offload-q1"><span class="opt-text">It doesn't compile</span></label><label class="opt" data-correct="0"><input type="radio" name="12-omp-offload-q1"><span class="opt-text">It runs on the host</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p><code>target</code> only moves execution to the device; <code>teams distribute parallel for</code> (or <code>loop</code>) is needed to use its parallelism.</p></div></div>
+<div class="quiz" data-qid="12-omp-offload-q2" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which are the default (implicit) data-mapping behaviours in a target region?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="12-omp-offload-q2"><span class="opt-text">A scalar variable is firstprivate</span></label><label class="opt" data-correct="1"><input type="checkbox" name="12-omp-offload-q2"><span class="opt-text">A fixed-size array is mapped tofrom</span></label><label class="opt" data-correct="0"><input type="checkbox" name="12-omp-offload-q2"><span class="opt-text">A pointer's pointed-to array is copied automatically with its full length</span></label><label class="opt" data-correct="1"><input type="checkbox" name="12-omp-offload-q2"><span class="opt-text">A variable in a reduction on a combined target construct is mapped tofrom (OpenMP 5.0)</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Pointers are treated as zero-length array sections: map the data explicitly with <code>p[0:n]</code>.</p></div></div>
+<div class="quiz" data-qid="12-omp-offload-q3" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>Inside <code>#pragma omp target data map(tofrom: a[0:n])</code>, the host changes <code>a</code> and then runs <code>#pragma omp target map(to: a[0:n])</code>. Does the device see the host's change?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="12-omp-offload-q3"><span class="opt-text">Yes, <code>to</code> always copies</span></label><label class="opt" data-correct="1"><input type="radio" name="12-omp-offload-q3"><span class="opt-text">No: <code>a</code> is already present, so the nested map only increments its reference count; use <code>target update to(a[0:n])</code> or <code>map(always, to: …)</code></span></label><label class="opt" data-correct="0"><input type="radio" name="12-omp-offload-q3"><span class="opt-text">Yes, the runtime detects the change</span></label><label class="opt" data-correct="0"><input type="radio" name="12-omp-offload-q3"><span class="opt-text">The program fails</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>The reference-counting rule: copies happen only when an object enters or leaves the device data environment.</p></div></div>
+<div class="quiz" data-qid="12-omp-offload-q4" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>Why can mapping arrays inside a loop that launches a kernel per iteration make a GPU code slower than the CPU version?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="12-omp-offload-q4"><span class="opt-text">GPUs can't access arrays</span></label><label class="opt" data-correct="1"><input type="radio" name="12-omp-offload-q4"><span class="opt-text">Every iteration copies the arrays across the host-device link (tens of GB/s), which can take far longer than the kernel (TB/s memory)</span></label><label class="opt" data-correct="0"><input type="radio" name="12-omp-offload-q4"><span class="opt-text">Mapping disables parallelism</span></label><label class="opt" data-correct="0"><input type="radio" name="12-omp-offload-q4"><span class="opt-text">It doesn't: mapping is free</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Keep data resident with target data or enter/exit data.</p></div></div>
+<div class="quiz" data-qid="12-omp-offload-q5" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which statements about <code>teams</code> are true?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="12-omp-offload-q5"><span class="opt-text">Teams in a league can't synchronise with each other through barriers</span></label><label class="opt" data-correct="1"><input type="checkbox" name="12-omp-offload-q5"><span class="opt-text"><code>distribute</code> divides iterations among the teams</span></label><label class="opt" data-correct="1"><input type="checkbox" name="12-omp-offload-q5"><span class="opt-text"><code>num_teams</code> and <code>thread_limit</code> hint at the league size and threads per team</span></label><label class="opt" data-correct="0"><input type="checkbox" name="12-omp-offload-q5"><span class="opt-text">All threads of all teams can share one barrier</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>On GPUs, teams typically map to independent thread blocks.</p></div></div>
+<div class="quiz" data-qid="12-omp-offload-q6" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>What does <code>OMP_TARGET_OFFLOAD=MANDATORY</code> do?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="12-omp-offload-q6"><span class="opt-text">Makes every loop run on the GPU</span></label><label class="opt" data-correct="1"><input type="radio" name="12-omp-offload-q6"><span class="opt-text">Makes the program fail instead of silently running target regions on the host when no device is usable</span></label><label class="opt" data-correct="0"><input type="radio" name="12-omp-offload-q6"><span class="opt-text">Disables host fallback for parallel regions</span></label><label class="opt" data-correct="0"><input type="radio" name="12-omp-offload-q6"><span class="opt-text">Forces unified memory</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>A silently falling-back production run can be 100 times slower than expected; MANDATORY turns that into an error.</p></div></div>
+<div class="quiz" data-qid="12-omp-offload-q7" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>Which clause passes a pointer obtained from <code>omp_target_alloc</code> into a target region?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="12-omp-offload-q7"><span class="opt-text"><code>map(to: p)</code></span></label><label class="opt" data-correct="1"><input type="radio" name="12-omp-offload-q7"><span class="opt-text"><code>is_device_ptr(p)</code></span></label><label class="opt" data-correct="0"><input type="radio" name="12-omp-offload-q7"><span class="opt-text"><code>use_device_ptr(p)</code></span></label><label class="opt" data-correct="0"><input type="radio" name="12-omp-offload-q7"><span class="opt-text"><code>firstprivate(p)</code> is not allowed</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p><code>use_device_ptr</code> goes the other way: it gives host code the device address of mapped data.</p></div></div>
+<div class="quiz" data-qid="12-omp-offload-q8" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which practices help GPU performance with OpenMP offloading?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="12-omp-offload-q8"><span class="opt-text"><code>collapse(2)</code> on a doubly nested loop of 1000 × 1000 iterations</span></label><label class="opt" data-correct="1"><input type="checkbox" name="12-omp-offload-q8"><span class="opt-text">Making consecutive threads access consecutive array elements</span></label><label class="opt" data-correct="0"><input type="checkbox" name="12-omp-offload-q8"><span class="opt-text">Launching a separate target region for every 100-element loop</span></label><label class="opt" data-correct="1"><input type="checkbox" name="12-omp-offload-q8"><span class="opt-text">Checking a convergence criterion every 10 iterations instead of every iteration</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Small kernels pay launch overhead; reading results on the host forces synchronisation.</p></div></div>
+<div class="quiz" data-qid="12-omp-offload-q9" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>What is the main use of <code>use_device_addr</code> / <code>use_device_ptr</code> on <code>target data</code>?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="12-omp-offload-q9"><span class="opt-text">Allocating device memory</span></label><label class="opt" data-correct="1"><input type="radio" name="12-omp-offload-q9"><span class="opt-text">Obtaining device addresses of mapped data, e.g. to pass them to a CUDA/HIP library or GPU-aware MPI</span></label><label class="opt" data-correct="0"><input type="radio" name="12-omp-offload-q9"><span class="opt-text">Mapping pointers inside a target region</span></label><label class="opt" data-correct="0"><input type="radio" name="12-omp-offload-q9"><span class="opt-text">Freeing device memory</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>They bridge OpenMP-managed data and other GPU software.</p></div></div>
+<div class="quiz" data-qid="12-omp-offload-q10" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p><code>#pragma omp target ... nowait depend(...)</code> makes the target region:</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="12-omp-offload-q10"><span class="opt-text">a deferrable task that the host doesn't wait for</span></label><label class="opt" data-correct="1"><input type="checkbox" name="12-omp-offload-q10"><span class="opt-text">ordered with respect to other tasks by its dependences</span></label><label class="opt" data-correct="0"><input type="checkbox" name="12-omp-offload-q10"><span class="opt-text">run on the host</span></label><label class="opt" data-correct="1"><input type="checkbox" name="12-omp-offload-q10"><span class="opt-text">able to overlap with transfers or other kernels</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Asynchronous offload is task-based.</p></div></div>
+<div class="quiz" data-qid="12-omp-offload-q11" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>On which system does <code>#pragma omp requires unified_shared_memory</code> work naturally, without page migration tricks?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="12-omp-offload-q11"><span class="opt-text">A PCIe GPU without managed memory support</span></label><label class="opt" data-correct="1"><input type="radio" name="12-omp-offload-q11"><span class="opt-text">An APU such as AMD MI300A where CPU and GPU share the same physical memory</span></label><label class="opt" data-correct="0"><input type="radio" name="12-omp-offload-q11"><span class="opt-text">Any CPU-only node</span></label><label class="opt" data-correct="0"><input type="radio" name="12-omp-offload-q11"><span class="opt-text">None</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Coherent shared memory makes host pointers valid on the device.</p></div></div>
+<div class="quiz" data-qid="12-omp-offload-q12" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>A team's threads on a GPU are usually executed in groups of 32 or 64 in lockstep. What does that imply for branches in a kernel?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="12-omp-offload-q12"><span class="opt-text">Nothing</span></label><label class="opt" data-correct="1"><input type="radio" name="12-omp-offload-q12"><span class="opt-text">If threads of the same group take different branches, both paths are executed one after the other with some lanes masked: divergence costs performance</span></label><label class="opt" data-correct="0"><input type="radio" name="12-omp-offload-q12"><span class="opt-text">Branches are not allowed</span></label><label class="opt" data-correct="0"><input type="radio" name="12-omp-offload-q12"><span class="opt-text">Each thread gets its own instruction stream with no cost</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Like SIMD lanes on a CPU, GPU warps prefer uniform control flow.</p></div></div>
+<h2 id="challenge-questions"><a class="anchor" href="#challenge-questions">#</a>Challenge questions</h2>
+<ol>
+<li><strong>How much faster can it be?</strong> A kernel reads two arrays and writes one, each 1 GB, and does 2 FLOP per element (double precision). Compare the time on an H100 (3.3 TB/s) including PCIe 4.0 transfers (25 GB/s) with a CPU socket (0.4 TB/s).</li>
+</ol>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><p>The kernel moves 3 GB: on the H100, 3 GB / 3.3 TB/s ≈ 0.9 ms (memory-bound: 2 FLOP per 24 bytes). Transfers: 2 GB in and 1 GB out over PCIe at 25 GB/s ≈ 120 ms. On the CPU: 3 GB / 0.4 TB/s = 7.5 ms. So with transfers, the GPU version takes ≈ 121 ms, 16 times <strong>slower</strong> than the CPU; without transfers (data resident on the GPU, as part of a longer computation) it's 8 times faster than the CPU. Offloading pays only when data stays on the device across many kernels, or when each transfer is followed by a lot of computation.</p></div></details>
+<ol start="2">
+<li><strong>Porting a time loop.</strong> A CPU code runs <code>for (step…) { compute_flux(u, f); update(u, f); if (step % 100 == 0) write_output(u); }</code>. Describe how to offload it efficiently.</li>
+</ol>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><p>Map <code>u</code> and <code>f</code> once before the time loop: <code>#pragma omp target enter data map(to: u[0:n]) map(alloc: f[0:n])</code> (f is only a temporary: no need to copy it). Offload both kernels with <code>target teams distribute parallel for</code> (or <code>teams loop</code>) using the present data (no map clauses needed, or <code>map(present: …)</code> in 5.1 to assert presence). Every 100 steps, <code>#pragma omp target update from(u[0:n])</code> and write the output on the host (or, better, overlap: update asynchronously with <code>nowait</code> into a separate host buffer while computation continues). After the loop: <code>#pragma omp target exit data map(from: u[0:n]) map(delete: f[0:n])</code>. Check with <code>OMP_TARGET_OFFLOAD=MANDATORY</code> and a profiler that no other transfers happen.</p></div></details>
+<ol start="3">
+<li><strong>Reductions on GPUs.</strong> Why can a <code>reduction(+:s)</code> on a target loop give slightly different results from the CPU version, and from run to run?</li>
+</ol>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><p>On the GPU, the reduction is computed hierarchically: partial sums per thread, per warp (with shuffle instructions), per team, then across teams (often with atomics or a second kernel). The order of additions differs from the CPU's, so the rounding differs; when the final combination across teams uses atomic additions, the order depends on which team finishes first, so the result can even vary between runs. Reproducible results require a deterministic reduction tree (e.g. writing per-team partial sums to an array and summing them in a fixed order).</p></div></details>
+<h2 id="plan-your-project-a-jacobi-solver-on-the-device"><a class="anchor" href="#plan-your-project-a-jacobi-solver-on-the-device">#</a>Plan your project: a Jacobi solver on the device</h2>
+<p>Solve Laplace's equation on a 512 × 512 grid (top edge held at 1, the others at 0) with 200 Jacobi sweeps, each a target kernel <code>target teams distribute parallel for collapse(2) reduction(max:diff)</code>. Compare two data strategies:</p>
+<ul>
+<li><strong>Version 1</strong>: map both arrays to and from the device around every sweep (<code>target enter data map(to:…)</code> / <code>target exit data map(from:…)</code>), as a naive port does;</li>
+<li><strong>Version 2</strong>: one <code>target data map(tofrom:…)</code> region around the whole iteration loop.</li>
+</ul>
+<p>Report whether target regions really ran on a device, the time of each version, the volume of host-device traffic each implies, and a check value of the solution (identical for both).</p>
+<p><strong>Design decisions</strong></p>
+<ul>
+<li>The kernel writes <code>unew</code> from <code>u</code>; after each sweep swap the two <strong>host</strong> pointers. Because both arrays are mapped, the swapped pointers still find their device copies (the present table is keyed by host address).</li>
+<li><code>diff</code> is a reduction on the combined construct, mapped <code>tofrom</code> implicitly, so the host gets the maximum change of each sweep. (On a real GPU this read is a synchronisation point each sweep; the extensions remove it.)</li>
+<li>Compute the transfer volume from the mapping rules: version 1 moves both arrays in both directions every sweep; version 2 once each way.</li>
+</ul>
+<p><strong>Milestones</strong>: (1) a CPU Jacobi with the reduction; (2) the device check (<code>omp_is_initial_device</code> inside a target region); (3) version 1; (4) version 2; (5) the comparison and the transfer estimate.</p>
+<p><strong>Extensions</strong>: run on a real GPU (any cluster with an OpenMP-offload compiler) and compare with the CPU; check convergence every 10 sweeps; replace the kernel with <code>target teams loop</code>; overlap the boundary update with the interior computation using <code>nowait</code> and <code>depend</code>.</p>
+<details class="answer"><summary>Full solution with line-by-line explanation</summary><div class="answer-body"><div class="code runnable" data-lang="c" data-mode="perf"><div class="code-head"><span class="code-label">C · OpenMP</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdlib.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;math.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;omp.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="cp">#define N 512                                     </span><span class="cm">/* grid of N x N points */</span>
+</span><span class="ln"><span class="cp">#define ITERS 200</span>
+</span><span class="ln">
+</span><span class="ln"><span class="cm">/* one Jacobi sweep on the device: unew = average of the four neighbours of u */</span>
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="nf">sweep</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="o">*</span><span class="n">u</span><span class="p">,</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="o">*</span><span class="n">unew</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">diff</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="cp">#pragma omp target teams distribute parallel for collapse(2) reduction(max:diff)</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">N</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span>
+</span><span class="ln"><span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">j</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="n">j</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">N</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="n">j</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">            </span><span class="kt">double</span><span class="w"> </span><span class="n">v</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">0.25</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="p">(</span><span class="n">u</span><span class="p">[(</span><span class="n">i</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">N</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">j</span><span class="p">]</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">u</span><span class="p">[(</span><span class="n">i</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">N</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">j</span><span class="p">]</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">u</span><span class="p">[</span><span class="n">i</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">N</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">j</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">]</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">u</span><span class="p">[</span><span class="n">i</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">N</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">j</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">]);</span>
+</span><span class="ln"><span class="w">            </span><span class="n">diff</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">fmax</span><span class="p">(</span><span class="n">diff</span><span class="p">,</span><span class="w"> </span><span class="n">fabs</span><span class="p">(</span><span class="n">v</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">u</span><span class="p">[</span><span class="n">i</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">N</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">j</span><span class="p">]));</span>
+</span><span class="ln"><span class="w">            </span><span class="n">unew</span><span class="p">[</span><span class="n">i</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">N</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">j</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">v</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">diff</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">init</span><span class="p">(</span><span class="kt">double</span><span class="w"> </span><span class="o">*</span><span class="n">u</span><span class="p">,</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="o">*</span><span class="n">unew</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">N</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">N</span><span class="p">;</span><span class="w"> </span><span class="n">k</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="n">u</span><span class="p">[</span><span class="n">k</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">unew</span><span class="p">[</span><span class="n">k</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">j</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">j</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">N</span><span class="p">;</span><span class="w"> </span><span class="n">j</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="n">u</span><span class="p">[</span><span class="n">j</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">unew</span><span class="p">[</span><span class="n">j</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">1.0</span><span class="p">;</span><span class="w">            </span><span class="cm">/* top edge held at 1, others at 0 */</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="o">*</span><span class="n">u</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">malloc</span><span class="p">(</span><span class="n">N</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">N</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="k">sizeof</span><span class="p">(</span><span class="kt">double</span><span class="p">)),</span><span class="w"> </span><span class="o">*</span><span class="n">unew</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">malloc</span><span class="p">(</span><span class="n">N</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">N</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="k">sizeof</span><span class="p">(</span><span class="kt">double</span><span class="p">));</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">on_host</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="cp">#pragma omp target map(from: on_host)</span>
+</span><span class="ln"><span class="w">    </span><span class="n">on_host</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">omp_is_initial_device</span><span class="p">();</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"devices available: %d; target regions run on the %s</span><span class="se">\n\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">omp_get_num_devices</span><span class="p">(),</span><span class="w"> </span><span class="n">on_host</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="s">"HOST (fallback)"</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="s">"DEVICE"</span><span class="p">);</span>
+</span><span class="ln">
+</span><span class="ln"><span class="w">    </span><span class="cm">/* version 1: both arrays copied to the device and back around every sweep */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">init</span><span class="p">(</span><span class="n">u</span><span class="p">,</span><span class="w"> </span><span class="n">unew</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">t0</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">omp_get_wtime</span><span class="p">(),</span><span class="w"> </span><span class="n">diff</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">it</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">it</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">ITERS</span><span class="p">;</span><span class="w"> </span><span class="n">it</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="cp">#pragma omp target enter data map(to: u[0:N*N], unew[0:N*N])</span>
+</span><span class="ln"><span class="w">        </span><span class="n">diff</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sweep</span><span class="p">(</span><span class="n">u</span><span class="p">,</span><span class="w"> </span><span class="n">unew</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="cp">#pragma omp target exit data map(from: u[0:N*N], unew[0:N*N])</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">double</span><span class="w"> </span><span class="o">*</span><span class="n">t</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">u</span><span class="p">;</span><span class="w"> </span><span class="n">u</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">unew</span><span class="p">;</span><span class="w"> </span><span class="n">unew</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">t</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">t1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">omp_get_wtime</span><span class="p">()</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">t0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">centre1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">u</span><span class="p">[</span><span class="mi">8</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">N</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">N</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mi">2</span><span class="p">];</span>
+</span><span class="ln">
+</span><span class="ln"><span class="w">    </span><span class="cm">/* version 2: data stays on the device for all iterations */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">init</span><span class="p">(</span><span class="n">u</span><span class="p">,</span><span class="w"> </span><span class="n">unew</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">t0</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">omp_get_wtime</span><span class="p">();</span>
+</span><span class="ln"><span class="w">    </span><span class="cp">#pragma omp target data map(tofrom: u[0:N*N], unew[0:N*N])</span>
+</span><span class="ln"><span class="w">    </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">it</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">it</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">ITERS</span><span class="p">;</span><span class="w"> </span><span class="n">it</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">            </span><span class="n">diff</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sweep</span><span class="p">(</span><span class="n">u</span><span class="p">,</span><span class="w"> </span><span class="n">unew</span><span class="p">);</span><span class="w">                  </span><span class="cm">/* u and unew are already present: no copies */</span>
+</span><span class="ln"><span class="w">            </span><span class="kt">double</span><span class="w"> </span><span class="o">*</span><span class="n">t</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">u</span><span class="p">;</span><span class="w"> </span><span class="n">u</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">unew</span><span class="p">;</span><span class="w"> </span><span class="n">unew</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">t</span><span class="p">;</span><span class="w">      </span><span class="cm">/* swapping host pointers: both arrays are mapped */</span>
+</span><span class="ln"><span class="w">        </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">t2</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">omp_get_wtime</span><span class="p">()</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">t0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">centre2</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">u</span><span class="p">[</span><span class="mi">8</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">N</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">N</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mi">2</span><span class="p">];</span>
+</span><span class="ln">
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">mb</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">2.0</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">N</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">N</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="k">sizeof</span><span class="p">(</span><span class="kt">double</span><span class="p">)</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mf">1e6</span><span class="p">;</span><span class="w">  </span><span class="cm">/* both arrays, one direction */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"version 1 (map every iteration): %.3f s, %7.1f MB host&lt;-&gt;device, u(8, N/2) = %.6f</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">t1</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">mb</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">ITERS</span><span class="p">,</span><span class="w"> </span><span class="n">centre1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"version 2 (target data region):  %.3f s, %7.1f MB host&lt;-&gt;device, u(8, N/2) = %.6f</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">t2</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">mb</span><span class="p">,</span><span class="w"> </span><span class="n">centre2</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"last max change %.2e</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">diff</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"</span><span class="se">\n</span><span class="s">at 25 GB/s (PCIe 4.0 x16) the transfers alone would take %.3f s vs %.4f s</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span>
+</span><span class="ln"><span class="w">           </span><span class="mi">2</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">mb</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">ITERS</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mf">25e3</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">mb</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mf">25e3</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">free</span><span class="p">(</span><span class="n">u</span><span class="p">);</span><span class="w"> </span><span class="n">free</span><span class="p">(</span><span class="n">unew</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+#include &lt;math.h&gt;
+#include &lt;omp.h&gt;
+
+#define N 512                                     /* grid of N x N points */
+#define ITERS 200
+
+/* one Jacobi sweep on the device: unew = average of the four neighbours of u */
+static double sweep(const double *u, double *unew) {
+    double diff = 0;
+    #pragma omp target teams distribute parallel for collapse(2) reduction(max:diff)
+    for (int i = 1; i &lt; N - 1; i++)
+        for (int j = 1; j &lt; N - 1; j++) {
+            double v = 0.25 * (u[(i - 1) * N + j] + u[(i + 1) * N + j] + u[i * N + j - 1] + u[i * N + j + 1]);
+            diff = fmax(diff, fabs(v - u[i * N + j]));
+            unew[i * N + j] = v;
+        }
+    return diff;
+}
+
+static void init(double *u, double *unew) {
+    for (int k = 0; k &lt; N * N; k++) u[k] = unew[k] = 0;
+    for (int j = 0; j &lt; N; j++) u[j] = unew[j] = 1.0;            /* top edge held at 1, others at 0 */
+}
+
+int main(void) {
+    double *u = malloc(N * N * sizeof(double)), *unew = malloc(N * N * sizeof(double));
+    int on_host = 1;
+    #pragma omp target map(from: on_host)
+    on_host = omp_is_initial_device();
+    printf(&quot;devices available: %d; target regions run on the %s\n\n&quot;, omp_get_num_devices(), on_host ? &quot;HOST (fallback)&quot; : &quot;DEVICE&quot;);
+
+    /* version 1: both arrays copied to the device and back around every sweep */
+    init(u, unew);
+    double t0 = omp_get_wtime(), diff = 0;
+    for (int it = 0; it &lt; ITERS; it++) {
+        #pragma omp target enter data map(to: u[0:N*N], unew[0:N*N])
+        diff = sweep(u, unew);
+        #pragma omp target exit data map(from: u[0:N*N], unew[0:N*N])
+        double *t = u; u = unew; unew = t;
+    }
+    double t1 = omp_get_wtime() - t0;
+    double centre1 = u[8 * N + N / 2];
+
+    /* version 2: data stays on the device for all iterations */
+    init(u, unew);
+    t0 = omp_get_wtime();
+    #pragma omp target data map(tofrom: u[0:N*N], unew[0:N*N])
+    {
+        for (int it = 0; it &lt; ITERS; it++) {
+            diff = sweep(u, unew);                  /* u and unew are already present: no copies */
+            double *t = u; u = unew; unew = t;      /* swapping host pointers: both arrays are mapped */
+        }
+    }
+    double t2 = omp_get_wtime() - t0;
+    double centre2 = u[8 * N + N / 2];
+
+    double mb = 2.0 * N * N * sizeof(double) / 1e6;  /* both arrays, one direction */
+    printf(&quot;version 1 (map every iteration): %.3f s, %7.1f MB host&lt;-&gt;device, u(8, N/2) = %.6f\n&quot;, t1, 2 * mb * ITERS, centre1);
+    printf(&quot;version 2 (target data region):  %.3f s, %7.1f MB host&lt;-&gt;device, u(8, N/2) = %.6f\n&quot;, t2, 2 * mb, centre2);
+    printf(&quot;last max change %.2e\n&quot;, diff);
+    printf(&quot;\nat 25 GB/s (PCIe 4.0 x16) the transfers alone would take %.3f s vs %.4f s\n&quot;,
+           2 * mb * ITERS / 25e3, 2 * mb / 25e3);
+    free(u); free(unew);
+    return 0;
+}</textarea></div>
+<ul>
+<li><strong>L6–L7</strong> Grid size and the number of sweeps.</li>
+<li><strong>L10–L20</strong> One sweep as a target kernel. <code>teams distribute parallel for collapse(2)</code> spreads all (N−2)² interior points over teams and threads; the <code>max</code> reduction finds the largest change. The arrays are used through pointers, so they must be present on the device (mapped by the caller).</li>
+<li><strong>L22–L25</strong> Initial state: zero everywhere, 1 on the top row of both arrays (the boundary is never updated).</li>
+<li><strong>L29–L32</strong> Where do target regions run? <code>omp_is_initial_device()</code> returns 1 on the host.</li>
+<li><strong>L34–L44</strong> Version 1: around each sweep, map both arrays to the device and back. With no enclosing data region, every <code>enter data</code> copies in and every <code>exit data</code> copies out: the naive port.</li>
+<li><strong>L46–L57</strong> Version 2: the arrays enter the device once; inside, the sweeps find them present (no copies), and the pointer swap is fine because both host arrays are mapped. At the end of the region they are copied back once.</li>
+<li><strong>L59–L64</strong> The transfer volume implied by each version and the time those transfers alone would take over a 25 GB/s PCIe link.</li>
+</ul>
+<p>Output on the course's runner:</p>
+<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">@@OUT12@@
+</span></code></pre><textarea class="raw" hidden>@@OUT12@@</textarea></div>
+<p>@@INTERP12@@</p></div></details>
+  <div class="module-done"><button class="btn" id="mark-done" data-mod="12-omp-offload">Mark module as completed ✓</button></div>
+  <nav class="prevnext"><a class="prev" href="11-omp-advanced.html">← 11. OpenMP VII: Advanced Features, Libraries and Portability</a><a class="next" href="../progress.html">See your progress →</a></nav>
+</article></main>
+</div>
+<div id="toast" class="toast" hidden></div>
+<script src="../assets/search-index.js?v=bdddab27bc" defer></script>
+<script src="../assets/memviz.js?v=bdddab27bc" defer></script>
+<script src="../assets/widgets.js?v=bdddab27bc" defer></script>
+<script src="../assets/app.js?v=bdddab27bc" defer></script>
+</body>
+</html>
