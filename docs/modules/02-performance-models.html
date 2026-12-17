@@ -1,0 +1,886 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Measuring and Modelling Parallel Performance · HPC Mastery</title>
+<meta name="description" content="Learn parallel programming with OpenMP and MPI, from your first parallel loop to hybrid codes that scale on supercomputers: shared and distributed memory, performance, parallel algorithms and real scientific applications">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23b4412f'/><text x='50' y='68' text-anchor='middle' fill='white' font-family='monospace' font-weight='bold' font-size='40'>HPC</text></svg>">
+<script>try{var t=localStorage.getItem('hpc-theme');if(t)document.documentElement.dataset.theme=t;else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark';}catch(e){}</script>
+<link rel="stylesheet" href="../assets/style.css?v=645bfc879b">
+<link rel="stylesheet" href="../assets/pygments.css?v=645bfc879b">
+
+</head>
+<body data-page="module" data-root="../">
+<div class="progress-bar" id="readbar"></div>
+<header class="topbar">
+  <button class="icon-btn" id="menu-btn" aria-label="Open navigation">☰</button>
+  <a class="brand" href="../index.html"><span class="logo">HPC</span> <span>HPC Mastery</span></a>
+  <div class="search-wrap">
+    <input id="search" type="search" placeholder="Search the course…  ( / )" autocomplete="off" aria-label="Search">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <nav class="top-links">
+    <a href="../playground.html">Playground</a>
+    <a href="../arena.html">Practice Arena</a>
+    <a href="../progress.html">Progress</a>
+  </nav>
+  <button class="icon-btn" id="theme-btn" aria-label="Toggle dark mode">◐</button>
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar"><div class="side-head">Course modules</div><ol class="modlist"><li class="side-part">Part I · Foundations of Parallel Computing</li><li class=""><a href="../modules/01-why-parallel.html" data-mod="01-why-parallel"><span class="mnum">1</span><span class="mtitle">Why Parallel Computing: From One Core to a Supercomputer</span><span class="mprog" data-mod="01-why-parallel"></span></a></li><li class="active"><a href="../modules/02-performance-models.html" data-mod="02-performance-models"><span class="mnum">2</span><span class="mtitle">Measuring and Modelling Parallel Performance</span><span class="mprog" data-mod="02-performance-models"></span></a></li></ol><div class="side-foot"><a href="../index.html#plan">Study plan</a> · <a href="../cheatsheet.html">Cheat sheet</a></div></aside>
+  <main class="content" id="main">
+<article class="module" data-module="02-performance-models">
+  <div class="module-hero">
+    <div class="kicker">Module 02 <span class="pill focus">★★★ Core</span><span class="pill">⏱ 11 h</span><span class="pill">14 quizzes</span><span class="pill">7 exercises</span></div>
+    <h1>Measuring and Modelling Parallel Performance</h1>
+    <p class="lede">How to measure parallel programs honestly and how to predict what they can achieve. Wall-clock versus CPU time, timer resolution, warm-up, repetitions and noise; speedup, efficiency and cost; Amdahl&#x27;s law and its limit; Gustafson&#x27;s law, strong and weak scaling and how to present scaling results; the Karp–Flatt metric; the work–span model, parallelism and Brent&#x27;s bound; the roofline model and arithmetic intensity; load imbalance and overheads. Project - a scaling study of three kernels (compute-bound, memory-bound, partly serial) with speedup, efficiency, Karp–Flatt analysis and roofline interpretation.</p>
+    <div class="mod-score" data-mod="02-performance-models"></div>
+  </div>
+  <details class="toc" open><summary>In this module</summary><ol><li><a href="#2-1-timing-a-parallel-program">2.1 Timing a parallel program</a></li><li><a href="#2-2-speedup-efficiency-and-cost">2.2 Speedup, efficiency and cost</a></li><li><a href="#2-3-amdahls-law">2.3 Amdahl&#x27;s law</a></li><li><a href="#2-4-gustafsons-law-strong-and-weak-scaling">2.4 Gustafson&#x27;s law, strong and weak scaling</a></li><li><a href="#2-5-the-karpflatt-metric">2.5 The Karp–Flatt metric</a></li><li><a href="#2-6-work-span-and-parallelism">2.6 Work, span and parallelism</a></li><li><a href="#2-7-the-roofline-model">2.7 The roofline model</a></li><li><a href="#2-8-overheads-and-load-imbalance">2.8 Overheads and load imbalance</a></li><li><a href="#challenge-questions">Challenge questions</a></li><li><a href="#plan-your-project-a-scaling-study">Plan your project: a scaling study</a></li></ol></details>
+  <p>"It runs faster with more threads" is not a performance analysis. This module gives you the vocabulary and the models that the rest of the course uses: how to time a parallel program so that the numbers mean something, how to express its scalability, and three models that predict the best you can hope for: <strong>Amdahl/Gustafson</strong> (serial fractions), <strong>work–span</strong> (dependencies) and the <strong>roofline</strong> (hardware limits). With them you can tell, for any program, whether it's limited by serial code, by load imbalance, by memory bandwidth or by communication, and therefore what to fix.</p>
+<h2 id="2-1-timing-a-parallel-program"><a class="anchor" href="#2-1-timing-a-parallel-program">#</a>2.1 Timing a parallel program</h2>
+<p>Use <strong>wall-clock time</strong> (elapsed real time), not CPU time. The C function <code>clock()</code> returns the CPU time consumed by <strong>all threads of the process together</strong>, so a program that runs twice as fast on two threads reports <em>the same or more</em> CPU time. This is one of the most common mistakes in parallel benchmarking:</p>
+<div class="code runnable" data-lang="c" data-mode="perf"><div class="code-head"><span class="code-label">C · OpenMP</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;time.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;omp.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">400000000</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">t</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="n">t</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="mi">2</span><span class="p">;</span><span class="w"> </span><span class="n">t</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">clock_t</span><span class="w"> </span><span class="n">c0</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">clock</span><span class="p">();</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">double</span><span class="w"> </span><span class="n">w0</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">omp_get_wtime</span><span class="p">();</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">double</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="cp">#pragma omp parallel for reduction(+:s) num_threads(t)</span>
+</span><span class="ln"><span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="mf">1.0</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">i</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">double</span><span class="w"> </span><span class="n">wall</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">omp_get_wtime</span><span class="p">()</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">w0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">double</span><span class="w"> </span><span class="n">cpu</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="kt">double</span><span class="p">)(</span><span class="n">clock</span><span class="p">()</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">c0</span><span class="p">)</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">CLOCKS_PER_SEC</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="n">printf</span><span class="p">(</span><span class="s">"%d thread(s): wall %.3f s, CPU (clock) %.3f s, sum %.6f</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">t</span><span class="p">,</span><span class="w"> </span><span class="n">wall</span><span class="p">,</span><span class="w"> </span><span class="n">cpu</span><span class="p">,</span><span class="w"> </span><span class="n">s</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdio.h&gt;
+#include &lt;time.h&gt;
+#include &lt;omp.h&gt;
+
+int main(void) {
+    const long n = 400000000;
+    for (int t = 1; t &lt;= 2; t++) {
+        clock_t c0 = clock();
+        double w0 = omp_get_wtime();
+        double s = 0;
+        #pragma omp parallel for reduction(+:s) num_threads(t)
+        for (long i = 1; i &lt;= n; i++) s += 1.0 / i;
+        double wall = omp_get_wtime() - w0;
+        double cpu = (double)(clock() - c0) / CLOCKS_PER_SEC;
+        printf(&quot;%d thread(s): wall %.3f s, CPU (clock) %.3f s, sum %.6f\n&quot;, t, wall, cpu, s);
+    }
+    return 0;
+}</textarea></div>
+<p>With two threads the wall time halves while the CPU time stays about the same: the work is the same, it's just done by two cores at once. Good timers:</p>
+<table>
+<thead>
+<tr>
+<th>Timer</th>
+<th>Where</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>omp_get_wtime()</code></td>
+<td>OpenMP</td>
+<td>wall-clock seconds as a <code>double</code>; resolution <code>omp_get_wtick()</code></td>
+</tr>
+<tr>
+<td><code>MPI_Wtime()</code></td>
+<td>MPI</td>
+<td>wall-clock seconds; per process (clocks of different nodes are not synchronised unless <code>MPI_WTIME_IS_GLOBAL</code>)</td>
+</tr>
+<tr>
+<td><code>clock_gettime(CLOCK_MONOTONIC, …)</code></td>
+<td>POSIX</td>
+<td>nanosecond resolution, never jumps backwards</td>
+</tr>
+<tr>
+<td><code>clock()</code>, <code>time()</code></td>
+<td>C library</td>
+<td>CPU time for all threads / one-second resolution: avoid</td>
+</tr>
+</tbody>
+</table>
+<p>Rules for trustworthy measurements:</p>
+<ol>
+<li><strong>Measure long enough.</strong> Timer resolution and the cost of calling the timer must be negligible: time at least milliseconds, or repeat a short operation many times inside the timed region.</li>
+<li><strong>Warm up.</strong> The first execution pays for page faults (memory being physically allocated), cold caches, thread creation (OpenMP creates its thread pool at the first parallel region) and lazy initialisation (MPI connection set-up). Discard it, or run the kernel once before timing.</li>
+<li><strong>Repeat and report the spread.</strong> Machines are noisy (other processes, frequency changes, interrupts). Report the <strong>minimum</strong> (closest to what the code can do) or the <strong>median</strong> (typical), and the number of repetitions. Shared systems, like the course's runner, are especially noisy.</li>
+<li><strong>Make the work observable.</strong> Use the result (print a checksum), or the compiler may delete the computation.</li>
+<li><strong>For MPI, synchronise before timing and take the maximum.</strong> A parallel phase is finished when the <em>slowest</em> process is finished: <code>MPI_Barrier</code>, then time, then reduce the times with <code>MPI_MAX</code>.</li>
+<li><strong>Fix the environment</strong>: number of threads, thread placement (<code>OMP_PROC_BIND</code>, <code>OMP_PLACES</code>), CPU frequency if you can. Write it down with the results.</li>
+</ol>
+<div class="quiz" data-qid="02-performance-models-q1" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>A program takes 8.0 s on one thread and 2.1 s on four threads, but <code>clock()</code> reports 8.4 s for the four-thread run. What happened?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="02-performance-models-q1"><span class="opt-text">The program is slower with four threads</span></label><label class="opt" data-correct="1"><input type="radio" name="02-performance-models-q1"><span class="opt-text"><code>clock()</code> adds up the CPU time of all four threads; the wall-clock time is the one that improved</span></label><label class="opt" data-correct="0"><input type="radio" name="02-performance-models-q1"><span class="opt-text">The timer overflowed</span></label><label class="opt" data-correct="0"><input type="radio" name="02-performance-models-q1"><span class="opt-text">Four threads did twice the work</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>4 threads × about 2.1 s ≈ 8.4 s of CPU time. The extra 0.4 s over the serial run is parallel overhead.</p></div></div>
+<div class="quiz" data-qid="02-performance-models-q2" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which practices make a benchmark more trustworthy?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="02-performance-models-q2"><span class="opt-text">Running the kernel once before timing it</span></label><label class="opt" data-correct="1"><input type="checkbox" name="02-performance-models-q2"><span class="opt-text">Repeating the measurement and reporting the minimum or median</span></label><label class="opt" data-correct="1"><input type="checkbox" name="02-performance-models-q2"><span class="opt-text">Printing a value computed from the results</span></label><label class="opt" data-correct="0"><input type="checkbox" name="02-performance-models-q2"><span class="opt-text">Timing a single call of a 5 µs function with a 1 ms resolution timer</span></label><label class="opt" data-correct="1"><input type="checkbox" name="02-performance-models-q2"><span class="opt-text">In MPI, timing up to the moment the slowest process finishes</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>The fourth option measures mostly timer noise. Repeat short operations many times inside one timed region.</p></div></div>
+<h2 id="2-2-speedup-efficiency-and-cost"><a class="anchor" href="#2-2-speedup-efficiency-and-cost">#</a>2.2 Speedup, efficiency and cost</h2>
+<p>For a fixed problem, let <em>T₁</em> be the time on one processor (ideally the <strong>best serial program</strong>, not the parallel program run with one thread) and <em>T_P</em> the time on <em>P</em> processors. Then:</p>
+<ul>
+<li><strong>Speedup</strong> <em>S(P) = T₁ / T_P</em>. Ideal (linear) speedup is <em>S = P</em>.</li>
+<li><strong>Parallel efficiency</strong> <em>E(P) = S(P) / P</em> (between 0 and 1, or 0–100%). It is the fraction of the processors' time spent usefully.</li>
+<li><strong>Cost</strong> <em>C(P) = P · T_P</em> (processor-seconds). A parallel program is <em>cost-optimal</em> if its cost is proportional to <em>T₁</em>, i.e. if its efficiency stays bounded away from zero.</li>
+<li><strong>Overhead</strong> <em>T_o = P·T_P − T₁</em>: all the time spent on things the serial program doesn't do (waiting, communicating, extra computation, idling).</li>
+</ul>
+<p>Speedup measured against the parallel code on one thread (<strong>relative speedup</strong>) can look better than speedup against the best serial code (<strong>absolute speedup</strong>), because the parallel version may carry overheads even on one thread. Report which one you use.</p>
+<p><strong>Superlinear speedup</strong> (S &gt; P) happens, almost always for one reason: with P processors, each processor's share of the data is smaller and suddenly <strong>fits in its cache</strong> (or, for MPI, the aggregated memory avoids swapping). Search algorithms that stop early can also be superlinear. It is not a free lunch: it means the serial run was penalised by the memory hierarchy.</p>
+<div class="quiz" data-qid="02-performance-models-q3" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>A program runs in 120 s on 1 core and 5 s on 32 cores. What are its speedup and efficiency?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="02-performance-models-q3"><span class="opt-text">Speedup 32, efficiency 100%</span></label><label class="opt" data-correct="1"><input type="radio" name="02-performance-models-q3"><span class="opt-text">Speedup 24, efficiency 75%</span></label><label class="opt" data-correct="0"><input type="radio" name="02-performance-models-q3"><span class="opt-text">Speedup 24, efficiency 24%</span></label><label class="opt" data-correct="0"><input type="radio" name="02-performance-models-q3"><span class="opt-text">Speedup 6, efficiency 19%</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>S = 120 / 5 = 24; E = 24 / 32 = 0.75.</p></div></div>
+<div class="quiz" data-qid="02-performance-models-q4" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which can cause superlinear speedup?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="02-performance-models-q4"><span class="opt-text">Each process's part of the data fits in its cache, while the whole data set didn't fit in one cache</span></label><label class="opt" data-correct="1"><input type="checkbox" name="02-performance-models-q4"><span class="opt-text">The combined memory of many nodes avoids paging to disk</span></label><label class="opt" data-correct="0"><input type="checkbox" name="02-performance-models-q4"><span class="opt-text">Adding threads increases the clock frequency</span></label><label class="opt" data-correct="1"><input type="checkbox" name="02-performance-models-q4"><span class="opt-text">A parallel search finds a solution early in one process's part of the search space</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>All of these change the amount or cost of work, not the parallelism itself.</p></div></div>
+<div class="exercise" data-eid="02-performance-models-ex1"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Speedup, efficiency and overhead</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Given the serial time <code>t1</code> and parallel time <code>tp</code> on <code>p</code> processors, fill in a <code>Perf</code> struct with the speedup, the efficiency (a fraction, not a percentage), the cost <code>p * tp</code> and the total overhead <code>p * tp - t1</code>.</p></div><textarea class="ex-starter" hidden>typedef struct { double speedup, efficiency, cost, overhead; } Perf;
+
+Perf analyse(double t1, double tp, int p) {
+    Perf r;
+    r.speedup = tp / t1;
+    r.efficiency = r.speedup * p;
+    r.cost = p * tp;
+    r.overhead = r.cost - tp;
+    return r;
+}</textarea><textarea class="ex-tests" hidden>int main(void) {
+    Perf r = analyse(120, 5, 32);
+    CHECK_DBL(r.speedup, 24, 1e-12);
+    CHECK_DBL(r.efficiency, 0.75, 1e-12);
+    CHECK_DBL(r.cost, 160, 1e-12);
+    CHECK_DBL(r.overhead, 40, 1e-12);
+    r = analyse(10, 10, 1);
+    CHECK_DBL(r.speedup, 1, 1e-12);
+    CHECK_DBL(r.overhead, 0, 1e-12);
+    r = analyse(100, 20, 4);                 /* superlinear runs give efficiency &gt; 1 */
+    CHECK_DBL(r.efficiency, 1.25, 1e-12);
+    CHECK_DBL(r.overhead, -20, 1e-12);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with gcc and run on Compiler Explorer (MPI tests run as several processes) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 8 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_DBL(r.speedup, 24, 1e-12);</code></li><li><code>CHECK_DBL(r.efficiency, 0.75, 1e-12);</code></li><li><code>CHECK_DBL(r.cost, 160, 1e-12);</code></li><li><code>CHECK_DBL(r.overhead, 40, 1e-12);</code></li><li><code>CHECK_DBL(r.speedup, 1, 1e-12);</code></li><li><code>CHECK_DBL(r.overhead, 0, 1e-12);</code></li><li><code>CHECK_DBL(r.efficiency, 1.25, 1e-12);</code></li><li><code>CHECK_DBL(r.overhead, -20, 1e-12);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">Perf</span><span class="w"> </span><span class="n">r</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">analyse</span><span class="p">(</span><span class="mi">120</span><span class="p">,</span><span class="w"> </span><span class="mi">5</span><span class="p">,</span><span class="w"> </span><span class="mi">32</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_DBL</span><span class="p">(</span><span class="n">r</span><span class="p">.</span><span class="n">speedup</span><span class="p">,</span><span class="w"> </span><span class="mi">24</span><span class="p">,</span><span class="w"> </span><span class="mf">1e-12</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_DBL</span><span class="p">(</span><span class="n">r</span><span class="p">.</span><span class="n">efficiency</span><span class="p">,</span><span class="w"> </span><span class="mf">0.75</span><span class="p">,</span><span class="w"> </span><span class="mf">1e-12</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_DBL</span><span class="p">(</span><span class="n">r</span><span class="p">.</span><span class="n">cost</span><span class="p">,</span><span class="w"> </span><span class="mi">160</span><span class="p">,</span><span class="w"> </span><span class="mf">1e-12</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_DBL</span><span class="p">(</span><span class="n">r</span><span class="p">.</span><span class="n">overhead</span><span class="p">,</span><span class="w"> </span><span class="mi">40</span><span class="p">,</span><span class="w"> </span><span class="mf">1e-12</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">r</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">analyse</span><span class="p">(</span><span class="mi">10</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_DBL</span><span class="p">(</span><span class="n">r</span><span class="p">.</span><span class="n">speedup</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mf">1e-12</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_DBL</span><span class="p">(</span><span class="n">r</span><span class="p">.</span><span class="n">overhead</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mf">1e-12</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">r</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">analyse</span><span class="p">(</span><span class="mi">100</span><span class="p">,</span><span class="w"> </span><span class="mi">20</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">);</span><span class="w">                 </span><span class="cm">/* superlinear runs give efficiency &gt; 1 */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_DBL</span><span class="p">(</span><span class="n">r</span><span class="p">.</span><span class="n">efficiency</span><span class="p">,</span><span class="w"> </span><span class="mf">1.25</span><span class="p">,</span><span class="w"> </span><span class="mf">1e-12</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_DBL</span><span class="p">(</span><span class="n">r</span><span class="p">.</span><span class="n">overhead</span><span class="p">,</span><span class="w"> </span><span class="mi">-20</span><span class="p">,</span><span class="w"> </span><span class="mf">1e-12</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>int main(void) {
+    Perf r = analyse(120, 5, 32);
+    CHECK_DBL(r.speedup, 24, 1e-12);
+    CHECK_DBL(r.efficiency, 0.75, 1e-12);
+    CHECK_DBL(r.cost, 160, 1e-12);
+    CHECK_DBL(r.overhead, 40, 1e-12);
+    r = analyse(10, 10, 1);
+    CHECK_DBL(r.speedup, 1, 1e-12);
+    CHECK_DBL(r.overhead, 0, 1e-12);
+    r = analyse(100, 20, 4);                 /* superlinear runs give efficiency &gt; 1 */
+    CHECK_DBL(r.efficiency, 1.25, 1e-12);
+    CHECK_DBL(r.overhead, -20, 1e-12);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="k">typedef</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">speedup</span><span class="p">,</span><span class="w"> </span><span class="n">efficiency</span><span class="p">,</span><span class="w"> </span><span class="n">cost</span><span class="p">,</span><span class="w"> </span><span class="n">overhead</span><span class="p">;</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="n">Perf</span><span class="p">;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="n">Perf</span><span class="w"> </span><span class="nf">analyse</span><span class="p">(</span><span class="kt">double</span><span class="w"> </span><span class="n">t1</span><span class="p">,</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">tp</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">p</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">Perf</span><span class="w"> </span><span class="n">r</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">r</span><span class="p">.</span><span class="n">speedup</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">t1</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">tp</span><span class="p">;</span><span class="w">               </span><span class="cm">/* how many times faster */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">r</span><span class="p">.</span><span class="n">efficiency</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">r</span><span class="p">.</span><span class="n">speedup</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">p</span><span class="p">;</span><span class="w">      </span><span class="cm">/* fraction of the ideal speedup */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">r</span><span class="p">.</span><span class="n">cost</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">p</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">tp</span><span class="p">;</span><span class="w">                   </span><span class="cm">/* processor-seconds used */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">r</span><span class="p">.</span><span class="n">overhead</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">r</span><span class="p">.</span><span class="n">cost</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">t1</span><span class="p">;</span><span class="w">          </span><span class="cm">/* time spent beyond the useful serial work */</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">r</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>typedef struct { double speedup, efficiency, cost, overhead; } Perf;
+
+Perf analyse(double t1, double tp, int p) {
+    Perf r;
+    r.speedup = t1 / tp;               /* how many times faster */
+    r.efficiency = r.speedup / p;      /* fraction of the ideal speedup */
+    r.cost = p * tp;                   /* processor-seconds used */
+    r.overhead = r.cost - t1;          /* time spent beyond the useful serial work */
+    return r;
+}</textarea></div><ul>
+<li><strong>L5</strong> Speedup is old time over new time; the starter had it upside down (giving 0.04 instead of 24).</li>
+<li><strong>L6</strong> Efficiency divides the speedup by the number of processors; multiplying (the starter) gives nonsense like 768.</li>
+<li><strong>L7–L8</strong> The cost is the total processor time; subtracting the serial time leaves the overhead. Here 32 processors spend 160 processor-seconds to do 120 seconds of work: 40 processor-seconds went to waiting, communication or extra work. A negative overhead is the signature of superlinear speedup.</li>
+</ul></div></details></div>
+<h2 id="2-3-amdahls-law"><a class="anchor" href="#2-3-amdahls-law">#</a>2.3 Amdahl's law</h2>
+<p>Suppose a fraction <em>s</em> of the serial run time is inherently serial and the rest, <em>1 − s</em>, parallelises perfectly. On <em>P</em> processors:</p>
+<p><em>T_P = s·T₁ + (1 − s)·T₁ / P</em>, so <strong>S(P) = 1 / (s + (1 − s)/P)</strong> and, as P → ∞, <strong>S → 1/s</strong>.</p>
+<p>With 5% serial code the speedup can never exceed 20, even on a million cores, and on 64 cores it is only about 15 (efficiency 24%). Amdahl's law (1967) explains why the serial parts of a program (input reading, initialisation, a serial solver phase, output) dominate at scale, and why you must parallelise <em>everything</em>, including I/O.</p>
+<div class="widget" data-widget="amdahl" data-args="p=95 n=32"><div class="widget-loading muted">Loading interactive widget…</div></div>
+<p>A useful rearrangement: to reach an efficiency <em>E</em> on <em>P</em> processors, the serial fraction must satisfy <em>s ≤ (1/E − 1)/(P − 1)</em>. For 80% efficiency on 1000 processors, <em>s</em> must be below 0.025%.</p>
+<div class="quiz" data-qid="02-performance-models-q5" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>10% of a program is serial. What is the largest speedup it can ever achieve, however many processors are used?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="02-performance-models-q5"><span class="opt-text">9</span></label><label class="opt" data-correct="1"><input type="radio" name="02-performance-models-q5"><span class="opt-text">10</span></label><label class="opt" data-correct="0"><input type="radio" name="02-performance-models-q5"><span class="opt-text">90</span></label><label class="opt" data-correct="0"><input type="radio" name="02-performance-models-q5"><span class="opt-text">Unlimited</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>S(∞) = 1/s = 1/0.1 = 10.</p></div></div>
+<div class="quiz" data-qid="02-performance-models-q6" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>Using Amdahl's law with s = 0.05, what is the speedup on 16 processors?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="02-performance-models-q6"><span class="opt-text">16</span></label><label class="opt" data-correct="1"><input type="radio" name="02-performance-models-q6"><span class="opt-text">about 9.1</span></label><label class="opt" data-correct="0"><input type="radio" name="02-performance-models-q6"><span class="opt-text">about 12.3</span></label><label class="opt" data-correct="0"><input type="radio" name="02-performance-models-q6"><span class="opt-text">20</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>1 / (0.05 + 0.95/16) = 1 / 0.109375 ≈ 9.14.</p></div></div>
+<div class="exercise" data-eid="02-performance-models-ex2"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Amdahl&#x27;s law</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>double amdahl(double s, int p)</code> returning the predicted speedup on <code>p</code> processors for serial fraction <code>s</code>, and <code>int max_procs(double s, double e)</code> returning the <strong>largest</strong> number of processors for which the predicted efficiency is still at least <code>e</code> (assume 0 &lt; s &lt; 1, 0 &lt; e ≤ 1; at least 1).</p></div><textarea class="ex-starter" hidden>double amdahl(double s, int p) {
+    return 1.0 / (s + (1 - s) * p);
+}
+int max_procs(double s, double e) {
+    int p = 1;
+    while (amdahl(s, p) / p &gt;= e) p++;
+    return p;
+}</textarea><textarea class="ex-tests" hidden>int main(void) {
+    CHECK_DBL(amdahl(0.05, 1), 1.0, 1e-12);
+    CHECK_DBL(amdahl(0.05, 16), 9.142857142857, 1e-9);
+    CHECK_DBL(amdahl(0.1, 1000000), 9.99991, 1e-4);
+    CHECK_DBL(amdahl(0.0, 8), 8.0, 1e-12);
+    CHECK_INT(max_procs(0.05, 0.55), 17);         /* bound 1 + (1/0.55 - 1)/0.05 = 17.4 */
+    CHECK_INT(max_procs(0.01, 0.81), 24);         /* bound 24.5 */
+    CHECK_INT(max_procs(0.5, 0.9), 1);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with gcc and run on Compiler Explorer (MPI tests run as several processes) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 7 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_DBL(amdahl(0.05, 1), 1.0, 1e-12);</code></li><li><code>CHECK_DBL(amdahl(0.05, 16), 9.142857142857, 1e-9);</code></li><li><code>CHECK_DBL(amdahl(0.1, 1000000), 9.99991, 1e-4);</code></li><li><code>CHECK_DBL(amdahl(0.0, 8), 8.0, 1e-12);</code></li><li><code>CHECK_INT(max_procs(0.05, 0.55), 17);         /* bound 1 + (1/0.55 - 1)/0.05 = 17.4 */</code></li><li><code>CHECK_INT(max_procs(0.01, 0.81), 24);         /* bound 24.5 */</code></li><li><code>CHECK_INT(max_procs(0.5, 0.9), 1);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_DBL</span><span class="p">(</span><span class="n">amdahl</span><span class="p">(</span><span class="mf">0.05</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">),</span><span class="w"> </span><span class="mf">1.0</span><span class="p">,</span><span class="w"> </span><span class="mf">1e-12</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_DBL</span><span class="p">(</span><span class="n">amdahl</span><span class="p">(</span><span class="mf">0.05</span><span class="p">,</span><span class="w"> </span><span class="mi">16</span><span class="p">),</span><span class="w"> </span><span class="mf">9.142857142857</span><span class="p">,</span><span class="w"> </span><span class="mf">1e-9</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_DBL</span><span class="p">(</span><span class="n">amdahl</span><span class="p">(</span><span class="mf">0.1</span><span class="p">,</span><span class="w"> </span><span class="mi">1000000</span><span class="p">),</span><span class="w"> </span><span class="mf">9.99991</span><span class="p">,</span><span class="w"> </span><span class="mf">1e-4</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_DBL</span><span class="p">(</span><span class="n">amdahl</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">),</span><span class="w"> </span><span class="mf">8.0</span><span class="p">,</span><span class="w"> </span><span class="mf">1e-12</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">max_procs</span><span class="p">(</span><span class="mf">0.05</span><span class="p">,</span><span class="w"> </span><span class="mf">0.55</span><span class="p">),</span><span class="w"> </span><span class="mi">17</span><span class="p">);</span><span class="w">         </span><span class="cm">/* bound 1 + (1/0.55 - 1)/0.05 = 17.4 */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">max_procs</span><span class="p">(</span><span class="mf">0.01</span><span class="p">,</span><span class="w"> </span><span class="mf">0.81</span><span class="p">),</span><span class="w"> </span><span class="mi">24</span><span class="p">);</span><span class="w">         </span><span class="cm">/* bound 24.5 */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">max_procs</span><span class="p">(</span><span class="mf">0.5</span><span class="p">,</span><span class="w"> </span><span class="mf">0.9</span><span class="p">),</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>int main(void) {
+    CHECK_DBL(amdahl(0.05, 1), 1.0, 1e-12);
+    CHECK_DBL(amdahl(0.05, 16), 9.142857142857, 1e-9);
+    CHECK_DBL(amdahl(0.1, 1000000), 9.99991, 1e-4);
+    CHECK_DBL(amdahl(0.0, 8), 8.0, 1e-12);
+    CHECK_INT(max_procs(0.05, 0.55), 17);         /* bound 1 + (1/0.55 - 1)/0.05 = 17.4 */
+    CHECK_INT(max_procs(0.01, 0.81), 24);         /* bound 24.5 */
+    CHECK_INT(max_procs(0.5, 0.9), 1);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">double</span><span class="w"> </span><span class="nf">amdahl</span><span class="p">(</span><span class="kt">double</span><span class="w"> </span><span class="n">s</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">p</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mf">1.0</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="p">(</span><span class="n">s</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="p">(</span><span class="mi">1</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">s</span><span class="p">)</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">p</span><span class="p">);</span><span class="w">           </span><span class="cm">/* serial part + parallel part shared by p */</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">max_procs</span><span class="p">(</span><span class="kt">double</span><span class="w"> </span><span class="n">s</span><span class="p">,</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">e</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">p</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="n">amdahl</span><span class="p">(</span><span class="n">s</span><span class="p">,</span><span class="w"> </span><span class="n">p</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="p">(</span><span class="n">p</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="n">e</span><span class="p">)</span><span class="w"> </span><span class="n">p</span><span class="o">++</span><span class="p">;</span><span class="w">   </span><span class="cm">/* stop before efficiency drops below e */</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">p</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>double amdahl(double s, int p) {
+    return 1.0 / (s + (1 - s) / p);           /* serial part + parallel part shared by p */
+}
+int max_procs(double s, double e) {
+    int p = 1;
+    while (amdahl(s, p + 1) / (p + 1) &gt;= e) p++;   /* stop before efficiency drops below e */
+    return p;
+}</textarea></div><ul>
+<li><strong>L2</strong> The serial fraction takes <code>s</code> of the original time whatever <code>p</code> is; the parallel fraction is divided by <code>p</code>. The starter multiplied, which makes more processors <em>slower</em>.</li>
+<li><strong>L6</strong> Efficiency <code>S(p)/p</code> decreases with <code>p</code>, so we look for the last <code>p</code> for which the efficiency is still ≥ e, by testing <code>p + 1</code> before stepping. The starter stepped past the limit and returned the first <code>p</code> that <strong>fails</strong>, one too many. Rearranging Amdahl's law gives the bound directly: p ≤ 1 + (1/e − 1)/s, which is 17.4 for s = 0.05 and e = 0.55, so 17 processors. (Avoid testing exactly at the boundary in your own code: floating-point rounding can put an exact boundary on either side.)</li>
+</ul></div></details></div>
+<h2 id="2-4-gustafsons-law-strong-and-weak-scaling"><a class="anchor" href="#2-4-gustafsons-law-strong-and-weak-scaling">#</a>2.4 Gustafson's law, strong and weak scaling</h2>
+<p>Amdahl assumes the <strong>problem size is fixed</strong> while processors are added. In practice we usually use more processors to solve <strong>bigger problems</strong> (finer meshes, more particles) in the same time. Gustafson (1988) observed that the serial part often stays about the same while the parallel part grows with the problem. If <em>s</em> is the serial fraction <strong>of the parallel run time</strong>, the <strong>scaled speedup</strong> is</p>
+<p><strong>S(P) = s + (1 − s)·P</strong>,</p>
+<p>which grows linearly with P. Both laws are correct; they answer different questions, and they define the two standard ways to measure scalability:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th><strong>Strong scaling</strong></th>
+<th><strong>Weak scaling</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>What is fixed</td>
+<td>the total problem size</td>
+<td>the problem size <strong>per processor</strong></td>
+</tr>
+<tr>
+<td>Ideal result</td>
+<td>time ∝ 1/P (speedup = P)</td>
+<td>constant time as P grows</td>
+</tr>
+<tr>
+<td>Efficiency</td>
+<td><em>T₁ / (P · T_P)</em></td>
+<td><em>T₁ / T_P</em> (for P times the problem)</td>
+</tr>
+<tr>
+<td>Governing law</td>
+<td>Amdahl</td>
+<td>Gustafson</td>
+</tr>
+<tr>
+<td>Question answered</td>
+<td>how fast can I solve <em>this</em> problem?</td>
+<td>how big a problem can I solve in a given time?</td>
+</tr>
+</tbody>
+</table>
+<p>Strong scaling eventually always fails: each processor's share becomes so small that overheads (communication, synchronisation, serial parts) dominate. Weak scaling is easier to sustain but still degrades if communication or collective operations grow with P (an <code>MPI_Allreduce</code> costs ~log P).</p>
+<div class="widget" data-widget="scaling" data-args="s=5"><div class="widget-loading muted">Loading interactive widget…</div></div>
+<p><strong>Presenting scaling results.</strong> Plot speedup or time against P on <strong>log–log axes</strong> with the ideal line; also plot efficiency against P. Always state the problem size, the hardware, the number of threads/processes per node and how the timings were taken. A common pitfall: only showing speedup relative to your own slow single-core code; compare with the best known serial implementation too.</p>
+<div class="quiz" data-qid="02-performance-models-q7" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>In a weak-scaling experiment the per-process problem size is fixed. The run takes 10.0 s on 1 node and 12.5 s on 64 nodes. What is the weak-scaling efficiency on 64 nodes?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="02-performance-models-q7"><span class="opt-text">12.5%</span></label><label class="opt" data-correct="1"><input type="radio" name="02-performance-models-q7"><span class="opt-text">80%</span></label><label class="opt" data-correct="0"><input type="radio" name="02-performance-models-q7"><span class="opt-text">125%</span></label><label class="opt" data-correct="0"><input type="radio" name="02-performance-models-q7"><span class="opt-text">64%</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Weak-scaling efficiency is T₁ / T_P = 10 / 12.5 = 0.8: ideally the time would not grow at all.</p></div></div>
+<div class="quiz" data-qid="02-performance-models-q8" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which statements are true?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="02-performance-models-q8"><span class="opt-text">Strong scaling keeps the total problem size fixed</span></label><label class="opt" data-correct="1"><input type="checkbox" name="02-performance-models-q8"><span class="opt-text">Weak scaling keeps the problem size per processor fixed</span></label><label class="opt" data-correct="1"><input type="checkbox" name="02-performance-models-q8"><span class="opt-text">Amdahl's law describes strong scaling; Gustafson's law describes weak scaling</span></label><label class="opt" data-correct="0"><input type="checkbox" name="02-performance-models-q8"><span class="opt-text">A program that strong-scales perfectly to 10 processors will strong-scale perfectly to 10 000</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Strong scaling always ends when per-processor work becomes too small compared with overheads.</p></div></div>
+<div class="exercise" data-eid="02-performance-models-ex3"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Weak-scaling efficiency and Gustafson&#x27;s law</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>double weak_efficiency(double t1, double tp)</code> (time on 1 processor with the base problem, time on P processors with P times the problem) and <code>double gustafson(double s, int p)</code> returning the scaled speedup for a serial fraction <code>s</code> of the parallel run time.</p></div><textarea class="ex-starter" hidden>double weak_efficiency(double t1, double tp) {
+    return t1 / tp / 2;
+}
+double gustafson(double s, int p) {
+    return 1.0 / (s + (1 - s) / p);
+}</textarea><textarea class="ex-tests" hidden>int main(void) {
+    CHECK_DBL(weak_efficiency(10, 12.5), 0.8, 1e-12);
+    CHECK_DBL(weak_efficiency(3, 3), 1.0, 1e-12);
+    CHECK_DBL(gustafson(0.05, 1), 1.0, 1e-12);
+    CHECK_DBL(gustafson(0.05, 1024), 972.85, 1e-9);
+    CHECK_DBL(gustafson(0.0, 64), 64, 1e-12);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with gcc and run on Compiler Explorer (MPI tests run as several processes) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 5 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_DBL(weak_efficiency(10, 12.5), 0.8, 1e-12);</code></li><li><code>CHECK_DBL(weak_efficiency(3, 3), 1.0, 1e-12);</code></li><li><code>CHECK_DBL(gustafson(0.05, 1), 1.0, 1e-12);</code></li><li><code>CHECK_DBL(gustafson(0.05, 1024), 972.85, 1e-9);</code></li><li><code>CHECK_DBL(gustafson(0.0, 64), 64, 1e-12);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_DBL</span><span class="p">(</span><span class="n">weak_efficiency</span><span class="p">(</span><span class="mi">10</span><span class="p">,</span><span class="w"> </span><span class="mf">12.5</span><span class="p">),</span><span class="w"> </span><span class="mf">0.8</span><span class="p">,</span><span class="w"> </span><span class="mf">1e-12</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_DBL</span><span class="p">(</span><span class="n">weak_efficiency</span><span class="p">(</span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">),</span><span class="w"> </span><span class="mf">1.0</span><span class="p">,</span><span class="w"> </span><span class="mf">1e-12</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_DBL</span><span class="p">(</span><span class="n">gustafson</span><span class="p">(</span><span class="mf">0.05</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">),</span><span class="w"> </span><span class="mf">1.0</span><span class="p">,</span><span class="w"> </span><span class="mf">1e-12</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_DBL</span><span class="p">(</span><span class="n">gustafson</span><span class="p">(</span><span class="mf">0.05</span><span class="p">,</span><span class="w"> </span><span class="mi">1024</span><span class="p">),</span><span class="w"> </span><span class="mf">972.85</span><span class="p">,</span><span class="w"> </span><span class="mf">1e-9</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_DBL</span><span class="p">(</span><span class="n">gustafson</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span><span class="w"> </span><span class="mi">64</span><span class="p">),</span><span class="w"> </span><span class="mi">64</span><span class="p">,</span><span class="w"> </span><span class="mf">1e-12</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>int main(void) {
+    CHECK_DBL(weak_efficiency(10, 12.5), 0.8, 1e-12);
+    CHECK_DBL(weak_efficiency(3, 3), 1.0, 1e-12);
+    CHECK_DBL(gustafson(0.05, 1), 1.0, 1e-12);
+    CHECK_DBL(gustafson(0.05, 1024), 972.85, 1e-9);
+    CHECK_DBL(gustafson(0.0, 64), 64, 1e-12);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">double</span><span class="w"> </span><span class="nf">weak_efficiency</span><span class="p">(</span><span class="kt">double</span><span class="w"> </span><span class="n">t1</span><span class="p">,</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">tp</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">t1</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">tp</span><span class="p">;</span><span class="w">                      </span><span class="cm">/* ideal weak scaling: the time does not grow */</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln"><span class="kt">double</span><span class="w"> </span><span class="nf">gustafson</span><span class="p">(</span><span class="kt">double</span><span class="w"> </span><span class="n">s</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">p</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="p">(</span><span class="mi">1</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">s</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">p</span><span class="p">;</span><span class="w">              </span><span class="cm">/* the parallel part grows with p */</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>double weak_efficiency(double t1, double tp) {
+    return t1 / tp;                      /* ideal weak scaling: the time does not grow */
+}
+double gustafson(double s, int p) {
+    return s + (1 - s) * p;              /* the parallel part grows with p */
+}</textarea></div><ul>
+<li><strong>L2</strong> In a weak-scaling run each processor does as much work as the single processor did, so ideal behaviour is an unchanged run time and the efficiency is simply the ratio of the times. There is no factor of P (the work is already P times larger).</li>
+<li><strong>L5</strong> Gustafson's scaled speedup: on P processors the serial part <code>s</code> stays, and the parallel part <code>1 − s</code> represents P times as much work as one processor could do in that time. The starter used Amdahl's formula, which answers the fixed-size question: 19.6 instead of 972.9 for s = 5% on 1024 processors.</li>
+</ul></div></details></div>
+<h2 id="2-5-the-karpflatt-metric"><a class="anchor" href="#2-5-the-karpflatt-metric">#</a>2.5 The Karp–Flatt metric</h2>
+<p>Given measured speedups, what serial fraction would Amdahl's law need to explain them? Solving Amdahl's formula for <em>s</em> gives the <strong>experimentally determined serial fraction</strong> (Karp and Flatt, 1990):</p>
+<p><strong>e = (1/S − 1/P) / (1 − 1/P)</strong></p>
+<p>Computing <em>e</em> for several values of P is a diagnostic:</p>
+<ul>
+<li><em>e</em> roughly <strong>constant</strong>: the limit is a genuine serial fraction of the code; parallelise the serial part.</li>
+<li><em>e</em> <strong>increasing with P</strong>: the overhead grows with the number of processors (communication, synchronisation, load imbalance, contention). Look at how the parallelisation scales, not at the serial code.</li>
+</ul>
+<div class="quiz" data-qid="02-performance-models-q9" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>Measured speedups give Karp–Flatt values e = 0.02 on 4 processors, 0.05 on 16 and 0.11 on 64. What does this suggest?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="02-performance-models-q9"><span class="opt-text">A fixed serial part of about 2% of the code</span></label><label class="opt" data-correct="1"><input type="radio" name="02-performance-models-q9"><span class="opt-text">Overheads that grow with the number of processors (communication, synchronisation or imbalance)</span></label><label class="opt" data-correct="0"><input type="radio" name="02-performance-models-q9"><span class="opt-text">Superlinear speedup</span></label><label class="opt" data-correct="0"><input type="radio" name="02-performance-models-q9"><span class="opt-text">Measurement noise only</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>A constant serial fraction would give a constant e. Growing e points to parallel overhead.</p></div></div>
+<div class="exercise" data-eid="02-performance-models-ex4"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">The Karp–Flatt metric</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>double karp_flatt(double speedup, int p)</code> returning the experimentally determined serial fraction for a measured <code>speedup</code> on <code>p &gt; 1</code> processors.</p></div><textarea class="ex-starter" hidden>double karp_flatt(double speedup, int p) {
+    return (1 / speedup - 1.0 / p) / (1 - 1 / p);
+}</textarea><textarea class="ex-tests" hidden>int main(void) {
+    CHECK_DBL(karp_flatt(9.142857142857143, 16), 0.05, 1e-12);   /* Amdahl s = 0.05 is recovered */
+    CHECK_DBL(karp_flatt(4, 4), 0.0, 1e-12);                      /* perfect speedup */
+    CHECK_DBL(karp_flatt(1.8, 2), 0.111111111111, 1e-9);
+    CHECK_DBL(karp_flatt(24, 32), 0.010752688172, 1e-9);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with gcc and run on Compiler Explorer (MPI tests run as several processes) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 4 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_DBL(karp_flatt(9.142857142857143, 16), 0.05, 1e-12);   /* Amdahl s = 0.05 is recovered */</code></li><li><code>CHECK_DBL(karp_flatt(4, 4), 0.0, 1e-12);                      /* perfect speedup */</code></li><li><code>CHECK_DBL(karp_flatt(1.8, 2), 0.111111111111, 1e-9);</code></li><li><code>CHECK_DBL(karp_flatt(24, 32), 0.010752688172, 1e-9);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_DBL</span><span class="p">(</span><span class="n">karp_flatt</span><span class="p">(</span><span class="mf">9.142857142857143</span><span class="p">,</span><span class="w"> </span><span class="mi">16</span><span class="p">),</span><span class="w"> </span><span class="mf">0.05</span><span class="p">,</span><span class="w"> </span><span class="mf">1e-12</span><span class="p">);</span><span class="w">   </span><span class="cm">/* Amdahl s = 0.05 is recovered */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_DBL</span><span class="p">(</span><span class="n">karp_flatt</span><span class="p">(</span><span class="mi">4</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">),</span><span class="w"> </span><span class="mf">0.0</span><span class="p">,</span><span class="w"> </span><span class="mf">1e-12</span><span class="p">);</span><span class="w">                      </span><span class="cm">/* perfect speedup */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_DBL</span><span class="p">(</span><span class="n">karp_flatt</span><span class="p">(</span><span class="mf">1.8</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">),</span><span class="w"> </span><span class="mf">0.111111111111</span><span class="p">,</span><span class="w"> </span><span class="mf">1e-9</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_DBL</span><span class="p">(</span><span class="n">karp_flatt</span><span class="p">(</span><span class="mi">24</span><span class="p">,</span><span class="w"> </span><span class="mi">32</span><span class="p">),</span><span class="w"> </span><span class="mf">0.010752688172</span><span class="p">,</span><span class="w"> </span><span class="mf">1e-9</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>int main(void) {
+    CHECK_DBL(karp_flatt(9.142857142857143, 16), 0.05, 1e-12);   /* Amdahl s = 0.05 is recovered */
+    CHECK_DBL(karp_flatt(4, 4), 0.0, 1e-12);                      /* perfect speedup */
+    CHECK_DBL(karp_flatt(1.8, 2), 0.111111111111, 1e-9);
+    CHECK_DBL(karp_flatt(24, 32), 0.010752688172, 1e-9);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">double</span><span class="w"> </span><span class="nf">karp_flatt</span><span class="p">(</span><span class="kt">double</span><span class="w"> </span><span class="n">speedup</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">p</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="p">(</span><span class="mf">1.0</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">speedup</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mf">1.0</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">p</span><span class="p">)</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="p">(</span><span class="mf">1.0</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mf">1.0</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">p</span><span class="p">);</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>double karp_flatt(double speedup, int p) {
+    return (1.0 / speedup - 1.0 / p) / (1.0 - 1.0 / p);
+}</textarea></div><ul>
+<li><strong>L2</strong> Integer arithmetic is the trap: in the starter, <code>1 / p</code> with an <code>int</code> p is <strong>0</strong> for p &gt; 1, so the denominator became 1. Writing <code>1.0 / p</code> makes the division happen in floating point. The first test shows the metric is exact for an Amdahl program: feeding it the speedup predicted for s = 0.05 gives back 0.05.</li>
+</ul></div></details></div>
+<h2 id="2-6-work-span-and-parallelism"><a class="anchor" href="#2-6-work-span-and-parallelism">#</a>2.6 Work, span and parallelism</h2>
+<p>Amdahl's model lumps everything into "serial" and "parallel". A finer model describes a computation as a <strong>directed acyclic graph (DAG)</strong> of tasks, with an edge where one task needs the result of another:</p>
+<ul>
+<li><strong>Work</strong> <em>T₁</em>: the total time of all tasks (the time on one processor).</li>
+<li><strong>Span</strong> <em>T_∞</em> (critical path, depth): the time of the longest chain of dependent tasks, i.e. the time with infinitely many processors.</li>
+<li><strong>Parallelism</strong> <em>T₁ / T_∞</em>: the maximum useful number of processors. Using more than this cannot help.</li>
+</ul>
+<p>Two bounds hold for any schedule: <em>T_P ≥ T₁ / P</em> (work law) and <em>T_P ≥ T_∞</em> (span law). <strong>Brent's theorem</strong> says a greedy scheduler (never idle while work is available) achieves</p>
+<p><em>T_P ≤ T₁ / P + T_∞</em>,</p>
+<p>so as long as <em>P</em> is well below the parallelism, near-linear speedup is possible. Examples:</p>
+<table>
+<thead>
+<tr>
+<th>Computation</th>
+<th>Work</th>
+<th>Span</th>
+<th>Parallelism</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Sum of n numbers, serial loop</td>
+<td>n</td>
+<td>n</td>
+<td>1</td>
+</tr>
+<tr>
+<td>Sum of n numbers, tree reduction</td>
+<td>n − 1</td>
+<td>⌈log₂ n⌉</td>
+<td>n / log n</td>
+</tr>
+<tr>
+<td>Prefix sum (scan), work-efficient</td>
+<td>~2n</td>
+<td>~2 log₂ n</td>
+<td>n / log n</td>
+</tr>
+<tr>
+<td>Merge sort with parallel merge</td>
+<td>n log n</td>
+<td>log³ n</td>
+<td>n / log² n</td>
+</tr>
+<tr>
+<td>Matrix multiplication (n × n)</td>
+<td>n³</td>
+<td>log n</td>
+<td>n³ / log n</td>
+</tr>
+</tbody>
+</table>
+<p>The tree reduction is the key idea behind OpenMP's <code>reduction</code> clause and <code>MPI_Reduce</code>: reorganise a serial chain into a tree to cut the span from n to log n. Task-based OpenMP (Module 8) lets you express DAGs directly.</p>
+<figure class="diagram custom"><div class="svgbox"><svg viewBox="0 0 640 170" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="sans-serif" font-size="11">
+<g fill="#4c8bf5"><circle cx="30" cy="30" r="11"/><circle cx="70" cy="30" r="11"/></g>
+<g fill="#f2a93b"><circle cx="50" cy="60" r="10"/><circle cx="80" cy="85" r="10"/><circle cx="110" cy="110" r="10"/><circle cx="140" cy="135" r="10"/><circle cx="170" cy="150" r="10"/></g>
+<text x="20" y="165" fill="currentColor">serial chain: each + waits for the previous</text>
+<g stroke="currentColor" opacity=".6"><line x1="30" y1="40" x2="48" y2="52"/><line x1="70" y1="40" x2="52" y2="52"/><line x1="55" y1="68" x2="75" y2="78"/><line x1="85" y1="93" x2="105" y2="103"/><line x1="115" y1="118" x2="135" y2="128"/><line x1="145" y1="142" x2="163" y2="147"/></g>
+<g fill="#4c8bf5"><circle cx="330" cy="25" r="10"/><circle cx="370" cy="25" r="10"/><circle cx="410" cy="25" r="10"/><circle cx="450" cy="25" r="10"/><circle cx="490" cy="25" r="10"/><circle cx="530" cy="25" r="10"/><circle cx="570" cy="25" r="10"/><circle cx="610" cy="25" r="10"/></g>
+<g fill="#f2a93b"><circle cx="350" cy="65" r="10"/><circle cx="430" cy="65" r="10"/><circle cx="510" cy="65" r="10"/><circle cx="590" cy="65" r="10"/><circle cx="390" cy="105" r="10"/><circle cx="550" cy="105" r="10"/><circle cx="470" cy="145" r="10"/></g>
+<g stroke="currentColor" opacity=".6"><line x1="330" y1="35" x2="347" y2="56"/><line x1="370" y1="35" x2="353" y2="56"/><line x1="410" y1="35" x2="427" y2="56"/><line x1="450" y1="35" x2="433" y2="56"/><line x1="490" y1="35" x2="507" y2="56"/><line x1="530" y1="35" x2="513" y2="56"/><line x1="570" y1="35" x2="587" y2="56"/><line x1="610" y1="35" x2="593" y2="56"/><line x1="350" y1="75" x2="386" y2="96"/><line x1="430" y1="75" x2="394" y2="96"/><line x1="510" y1="75" x2="546" y2="96"/><line x1="590" y1="75" x2="554" y2="96"/><line x1="390" y1="115" x2="466" y2="136"/><line x1="550" y1="115" x2="474" y2="136"/></g>
+<text x="230" y="80" fill="currentColor">tree: 3 levels</text>
+</svg></div><figcaption>Summing 8 numbers: a serial chain (span 7) and a tree (span 3); both do 7 additions.</figcaption></figure>
+<div class="quiz" data-qid="02-performance-models-q10" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>A computation has work 10⁹ operations and span 10⁶. What is the most processors that can be used effectively?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="02-performance-models-q10"><span class="opt-text">10⁶</span></label><label class="opt" data-correct="1"><input type="radio" name="02-performance-models-q10"><span class="opt-text">about 1000 (the parallelism)</span></label><label class="opt" data-correct="0"><input type="radio" name="02-performance-models-q10"><span class="opt-text">10⁹</span></label><label class="opt" data-correct="0"><input type="radio" name="02-performance-models-q10"><span class="opt-text">1</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Parallelism = work/span = 1000. With more processors the span law T_P ≥ 10⁶ dominates.</p></div></div>
+<div class="quiz" data-qid="02-performance-models-q11" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>By Brent's theorem, a greedy scheduler runs a DAG with work 10⁸ and span 10⁴ on 100 processors in at most:</p></div><div class="opts"><label class="opt" data-correct="0"><input type="checkbox" name="02-performance-models-q11"><span class="opt-text">10⁴ time units</span></label><label class="opt" data-correct="1"><input type="checkbox" name="02-performance-models-q11"><span class="opt-text">10⁶ + 10⁴ time units</span></label><label class="opt" data-correct="1"><input type="checkbox" name="02-performance-models-q11"><span class="opt-text">about 1.01 times the ideal T₁/P</span></label><label class="opt" data-correct="0"><input type="checkbox" name="02-performance-models-q11"><span class="opt-text">10⁸ time units</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>T_P ≤ T₁/P + T_∞ = 10⁶ + 10⁴. Both selected answers describe that bound.</p></div></div>
+<div class="exercise" data-eid="02-performance-models-ex5"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Work and span of a tree reduction</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>A reduction of <code>n</code> values with a binary tree performs pairwise additions level by level. Write <code>long tree_work(long n)</code> (the number of additions) and <code>int tree_span(long n)</code> (the number of levels, i.e. ⌈log₂ n⌉; 0 for n ≤ 1), then <code>double greedy_bound(long n, int p)</code> returning Brent's bound T₁/p + T_∞ for this reduction, with each addition taking one time unit.</p></div><textarea class="ex-starter" hidden>long tree_work(long n) { return n; }
+int tree_span(long n) {
+    int s = 0;
+    while (n &gt; 1) { n /= 2; s++; }
+    return s;
+}
+double greedy_bound(long n, int p) { return (double)tree_work(n) / p; }</textarea><textarea class="ex-tests" hidden>int main(void) {
+    CHECK_INT(tree_work(8), 7);
+    CHECK_INT(tree_work(1), 0);
+    CHECK_INT(tree_span(8), 3);
+    CHECK_INT(tree_span(5), 3);        /* 5 -&gt; 3 -&gt; 2 -&gt; 1 */
+    CHECK_INT(tree_span(1), 0);
+    CHECK_INT(tree_span(1000000), 20);
+    CHECK_DBL(greedy_bound(1024, 4), 1023.0 / 4 + 10, 1e-12);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with gcc and run on Compiler Explorer (MPI tests run as several processes) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 7 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(tree_work(8), 7);</code></li><li><code>CHECK_INT(tree_work(1), 0);</code></li><li><code>CHECK_INT(tree_span(8), 3);</code></li><li><code>CHECK_INT(tree_span(5), 3);        /* 5 -&gt; 3 -&gt; 2 -&gt; 1 */</code></li><li><code>CHECK_INT(tree_span(1), 0);</code></li><li><code>CHECK_INT(tree_span(1000000), 20);</code></li><li><code>CHECK_DBL(greedy_bound(1024, 4), 1023.0 / 4 + 10, 1e-12);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">tree_work</span><span class="p">(</span><span class="mi">8</span><span class="p">),</span><span class="w"> </span><span class="mi">7</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">tree_work</span><span class="p">(</span><span class="mi">1</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">tree_span</span><span class="p">(</span><span class="mi">8</span><span class="p">),</span><span class="w"> </span><span class="mi">3</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">tree_span</span><span class="p">(</span><span class="mi">5</span><span class="p">),</span><span class="w"> </span><span class="mi">3</span><span class="p">);</span><span class="w">        </span><span class="cm">/* 5 -&gt; 3 -&gt; 2 -&gt; 1 */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">tree_span</span><span class="p">(</span><span class="mi">1</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">tree_span</span><span class="p">(</span><span class="mi">1000000</span><span class="p">),</span><span class="w"> </span><span class="mi">20</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_DBL</span><span class="p">(</span><span class="n">greedy_bound</span><span class="p">(</span><span class="mi">1024</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">),</span><span class="w"> </span><span class="mf">1023.0</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mi">4</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">10</span><span class="p">,</span><span class="w"> </span><span class="mf">1e-12</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>int main(void) {
+    CHECK_INT(tree_work(8), 7);
+    CHECK_INT(tree_work(1), 0);
+    CHECK_INT(tree_span(8), 3);
+    CHECK_INT(tree_span(5), 3);        /* 5 -&gt; 3 -&gt; 2 -&gt; 1 */
+    CHECK_INT(tree_span(1), 0);
+    CHECK_INT(tree_span(1000000), 20);
+    CHECK_DBL(greedy_bound(1024, 4), 1023.0 / 4 + 10, 1e-12);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">long</span><span class="w"> </span><span class="nf">tree_work</span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="n">n</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="p">}</span><span class="w">      </span><span class="cm">/* each addition removes one value */</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">tree_span</span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="n">n</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="n">n</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">n</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mi">2</span><span class="p">;</span><span class="w"> </span><span class="n">s</span><span class="o">++</span><span class="p">;</span><span class="w"> </span><span class="p">}</span><span class="w">                </span><span class="cm">/* a level halves the count, rounding up */</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">s</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln"><span class="kt">double</span><span class="w"> </span><span class="nf">greedy_bound</span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">p</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="p">(</span><span class="kt">double</span><span class="p">)</span><span class="n">tree_work</span><span class="p">(</span><span class="n">n</span><span class="p">)</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">p</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">tree_span</span><span class="p">(</span><span class="n">n</span><span class="p">);</span><span class="w"> </span><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>long tree_work(long n) { return n &gt; 1 ? n - 1 : 0; }      /* each addition removes one value */
+int tree_span(long n) {
+    int s = 0;
+    while (n &gt; 1) { n = (n + 1) / 2; s++; }                /* a level halves the count, rounding up */
+    return s;
+}
+double greedy_bound(long n, int p) { return (double)tree_work(n) / p + tree_span(n); }</textarea></div><ul>
+<li><strong>L1</strong> Every addition combines two values into one, so going from n values to 1 takes exactly n − 1 additions, the same as the serial loop: the tree reorganises the work without adding any. The starter counted n.</li>
+<li><strong>L4</strong> One level pairs the values up; an odd value left over is carried to the next level, so the count becomes ⌈n/2⌉. The starter's <code>n /= 2</code> rounds down and undercounts levels for sizes that are not powers of two (5 gave 2 levels instead of 3).</li>
+<li><strong>L7</strong> Brent's bound adds the span to the perfectly divided work; the starter left the span out.</li>
+</ul></div></details></div>
+<h2 id="2-7-the-roofline-model"><a class="anchor" href="#2-7-the-roofline-model">#</a>2.7 The roofline model</h2>
+<p>Amdahl and work–span ignore the hardware. The <strong>roofline model</strong> (Williams, Waterman and Patterson, 2009) adds it, for loops whose cost is dominated by arithmetic and memory traffic. Define a kernel's <strong>arithmetic intensity</strong></p>
+<p><em>I = FLOP performed / bytes moved to and from memory (DRAM)</em>.</p>
+<p>Then its attainable performance is</p>
+<p><strong>P_attainable = min(peak FLOP/s, memory bandwidth × I)</strong>.</p>
+<p>On log–log axes this is a slanted line (bandwidth-limited) meeting a flat roof (compute-limited) at the <strong>ridge point</strong> <em>I = peak / bandwidth</em>, the machine balance from Module 1. Kernels left of the ridge are <strong>memory-bound</strong>: making the arithmetic faster (vectorising, more cores) does not help once the bandwidth is saturated; only reducing traffic (reusing data from cache, using smaller data types, fusing loops) helps. Kernels right of the ridge are <strong>compute-bound</strong>: vectorisation, FMA and parallelisation matter.</p>
+<p>Arithmetic intensities of common kernels, in double precision:</p>
+<table>
+<thead>
+<tr>
+<th>Kernel</th>
+<th>FLOP per element</th>
+<th>Bytes per element</th>
+<th>Intensity</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Vector add <code>c = a + b</code></td>
+<td>1</td>
+<td>24 (2 reads, 1 write)</td>
+<td>0.042</td>
+</tr>
+<tr>
+<td>STREAM triad <code>a = b + s·c</code></td>
+<td>2</td>
+<td>24</td>
+<td>0.083</td>
+</tr>
+<tr>
+<td>Dot product</td>
+<td>2</td>
+<td>16</td>
+<td>0.125</td>
+</tr>
+<tr>
+<td>5-point stencil (2-D)</td>
+<td>6</td>
+<td>16 (1 read, 1 write with ideal reuse)</td>
+<td>0.375</td>
+</tr>
+<tr>
+<td>Sparse matrix–vector (CSR)</td>
+<td>2 per non-zero</td>
+<td>~12 per non-zero</td>
+<td>~0.17</td>
+</tr>
+<tr>
+<td>Dense matrix multiply (blocked)</td>
+<td>2n³ total</td>
+<td>~(8·3n²) ideal</td>
+<td>grows with n</td>
+</tr>
+</tbody>
+</table>
+<p>Almost all of these are far left of a modern ridge point (10–20 FLOP/byte). That is why <strong>most scientific codes are memory-bound</strong>, and why their parallel speedup on one node stops when the memory bandwidth is saturated (the triad in the project).</p>
+<div class="widget" data-widget="roofline" data-args=""><div class="widget-loading muted">Loading interactive widget…</div></div>
+<p>Refinements of the model add ceilings for in-cache bandwidth (L1, L2, L3 rooflines), for non-vectorised or non-FMA code, and for one versus many cores; the principle is the same.</p>
+<div class="quiz" data-qid="02-performance-models-q12" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>A kernel performs 2 FLOP for every 16 bytes it moves from memory, on a node with 3 TFLOP/s peak and 200 GB/s bandwidth. What does the roofline model predict?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="02-performance-models-q12"><span class="opt-text">3 TFLOP/s: compute-bound</span></label><label class="opt" data-correct="1"><input type="radio" name="02-performance-models-q12"><span class="opt-text">25 GFLOP/s: memory-bound</span></label><label class="opt" data-correct="0"><input type="radio" name="02-performance-models-q12"><span class="opt-text">200 GFLOP/s</span></label><label class="opt" data-correct="0"><input type="radio" name="02-performance-models-q12"><span class="opt-text">375 GFLOP/s</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>I = 0.125 FLOP/byte; bandwidth × I = 200 GB/s × 0.125 = 25 GFLOP/s, far below peak.</p></div></div>
+<div class="quiz" data-qid="02-performance-models-q13" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>A loop is memory-bound according to the roofline. Which changes can make it faster?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="02-performance-models-q13"><span class="opt-text">Fusing it with the next loop so that data is reused while still in cache</span></label><label class="opt" data-correct="1"><input type="checkbox" name="02-performance-models-q13"><span class="opt-text">Storing data in <code>float</code> instead of <code>double</code> (if the accuracy is sufficient)</span></label><label class="opt" data-correct="0"><input type="checkbox" name="02-performance-models-q13"><span class="opt-text">Vectorising its arithmetic more aggressively</span></label><label class="opt" data-correct="1"><input type="checkbox" name="02-performance-models-q13"><span class="opt-text">Blocking (tiling) the loop so each cache line is reused several times before eviction</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Only reducing the bytes moved or increasing their reuse moves a memory-bound kernel up the slanted roof.</p></div></div>
+<div class="exercise" data-eid="02-performance-models-ex6"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Roofline prediction</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>double attainable_gflops(double peak_gflops, double bw_gbs, double intensity)</code> (the roofline) and <code>double intensity(double flops, double bytes)</code>, and <code>int is_memory_bound(double peak_gflops, double bw_gbs, double intensity)</code> returning 1 if the kernel is left of the ridge point (strictly below it), else 0.</p></div><textarea class="ex-starter" hidden>double intensity(double flops, double bytes) { return bytes / flops; }
+double attainable_gflops(double peak_gflops, double bw_gbs, double I) {
+    return peak_gflops &lt; bw_gbs ? peak_gflops : bw_gbs;
+}
+int is_memory_bound(double peak_gflops, double bw_gbs, double I) { return I &gt; peak_gflops / bw_gbs; }</textarea><textarea class="ex-tests" hidden>int main(void) {
+    CHECK_DBL(intensity(2, 24), 1.0 / 12, 1e-12);
+    CHECK_DBL(attainable_gflops(3000, 200, 0.125), 25, 1e-9);
+    CHECK_DBL(attainable_gflops(3000, 200, 100), 3000, 1e-9);
+    CHECK_DBL(attainable_gflops(48, 20, 2.4), 48, 1e-9);           /* exactly at the ridge */
+    CHECK_INT(is_memory_bound(3000, 200, 0.125), 1);
+    CHECK_INT(is_memory_bound(3000, 200, 50), 0);
+    CHECK_INT(is_memory_bound(48, 20, 2.4), 0);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with gcc and run on Compiler Explorer (MPI tests run as several processes) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 7 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_DBL(intensity(2, 24), 1.0 / 12, 1e-12);</code></li><li><code>CHECK_DBL(attainable_gflops(3000, 200, 0.125), 25, 1e-9);</code></li><li><code>CHECK_DBL(attainable_gflops(3000, 200, 100), 3000, 1e-9);</code></li><li><code>CHECK_DBL(attainable_gflops(48, 20, 2.4), 48, 1e-9);           /* exactly at the ridge */</code></li><li><code>CHECK_INT(is_memory_bound(3000, 200, 0.125), 1);</code></li><li><code>CHECK_INT(is_memory_bound(3000, 200, 50), 0);</code></li><li><code>CHECK_INT(is_memory_bound(48, 20, 2.4), 0);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_DBL</span><span class="p">(</span><span class="n">intensity</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">24</span><span class="p">),</span><span class="w"> </span><span class="mf">1.0</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mi">12</span><span class="p">,</span><span class="w"> </span><span class="mf">1e-12</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_DBL</span><span class="p">(</span><span class="n">attainable_gflops</span><span class="p">(</span><span class="mi">3000</span><span class="p">,</span><span class="w"> </span><span class="mi">200</span><span class="p">,</span><span class="w"> </span><span class="mf">0.125</span><span class="p">),</span><span class="w"> </span><span class="mi">25</span><span class="p">,</span><span class="w"> </span><span class="mf">1e-9</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_DBL</span><span class="p">(</span><span class="n">attainable_gflops</span><span class="p">(</span><span class="mi">3000</span><span class="p">,</span><span class="w"> </span><span class="mi">200</span><span class="p">,</span><span class="w"> </span><span class="mi">100</span><span class="p">),</span><span class="w"> </span><span class="mi">3000</span><span class="p">,</span><span class="w"> </span><span class="mf">1e-9</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_DBL</span><span class="p">(</span><span class="n">attainable_gflops</span><span class="p">(</span><span class="mi">48</span><span class="p">,</span><span class="w"> </span><span class="mi">20</span><span class="p">,</span><span class="w"> </span><span class="mf">2.4</span><span class="p">),</span><span class="w"> </span><span class="mi">48</span><span class="p">,</span><span class="w"> </span><span class="mf">1e-9</span><span class="p">);</span><span class="w">           </span><span class="cm">/* exactly at the ridge */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">is_memory_bound</span><span class="p">(</span><span class="mi">3000</span><span class="p">,</span><span class="w"> </span><span class="mi">200</span><span class="p">,</span><span class="w"> </span><span class="mf">0.125</span><span class="p">),</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">is_memory_bound</span><span class="p">(</span><span class="mi">3000</span><span class="p">,</span><span class="w"> </span><span class="mi">200</span><span class="p">,</span><span class="w"> </span><span class="mi">50</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">is_memory_bound</span><span class="p">(</span><span class="mi">48</span><span class="p">,</span><span class="w"> </span><span class="mi">20</span><span class="p">,</span><span class="w"> </span><span class="mf">2.4</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>int main(void) {
+    CHECK_DBL(intensity(2, 24), 1.0 / 12, 1e-12);
+    CHECK_DBL(attainable_gflops(3000, 200, 0.125), 25, 1e-9);
+    CHECK_DBL(attainable_gflops(3000, 200, 100), 3000, 1e-9);
+    CHECK_DBL(attainable_gflops(48, 20, 2.4), 48, 1e-9);           /* exactly at the ridge */
+    CHECK_INT(is_memory_bound(3000, 200, 0.125), 1);
+    CHECK_INT(is_memory_bound(3000, 200, 50), 0);
+    CHECK_INT(is_memory_bound(48, 20, 2.4), 0);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">double</span><span class="w"> </span><span class="nf">intensity</span><span class="p">(</span><span class="kt">double</span><span class="w"> </span><span class="n">flops</span><span class="p">,</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">bytes</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">flops</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">bytes</span><span class="p">;</span><span class="w"> </span><span class="p">}</span><span class="w">   </span><span class="cm">/* FLOP per byte */</span>
+</span><span class="ln"><span class="kt">double</span><span class="w"> </span><span class="nf">attainable_gflops</span><span class="p">(</span><span class="kt">double</span><span class="w"> </span><span class="n">peak_gflops</span><span class="p">,</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">bw_gbs</span><span class="p">,</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">I</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">mem</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">bw_gbs</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">I</span><span class="p">;</span><span class="w">                       </span><span class="cm">/* GB/s x FLOP/byte = GFLOP/s */</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">mem</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">peak_gflops</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="n">mem</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">peak_gflops</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">is_memory_bound</span><span class="p">(</span><span class="kt">double</span><span class="w"> </span><span class="n">peak_gflops</span><span class="p">,</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">bw_gbs</span><span class="p">,</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">I</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="n">I</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">peak_gflops</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">bw_gbs</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>double intensity(double flops, double bytes) { return flops / bytes; }   /* FLOP per byte */
+double attainable_gflops(double peak_gflops, double bw_gbs, double I) {
+    double mem = bw_gbs * I;                       /* GB/s x FLOP/byte = GFLOP/s */
+    return mem &lt; peak_gflops ? mem : peak_gflops;
+}
+int is_memory_bound(double peak_gflops, double bw_gbs, double I) { return I &lt; peak_gflops / bw_gbs; }</textarea></div><ul>
+<li><strong>L1</strong> Intensity is FLOP per byte; the starter inverted it.</li>
+<li><strong>L3–L4</strong> The memory roof is bandwidth × intensity (the units multiply to FLOP/s); the attainable performance is the lower of the two roofs. The starter compared the peak with the raw bandwidth, which aren't even in the same units.</li>
+<li><strong>L6</strong> The ridge point is peak / bandwidth: below it, the slanted roof is lower and the kernel is memory-bound.</li>
+</ul></div></details></div>
+<h2 id="2-8-overheads-and-load-imbalance"><a class="anchor" href="#2-8-overheads-and-load-imbalance">#</a>2.8 Overheads and load imbalance</h2>
+<p>Real parallel programs lose time to effects that none of the models above fully capture:</p>
+<ul>
+<li><strong>Load imbalance</strong>: if processors get unequal amounts of work, everyone waits for the slowest. With per-processor times <em>t_i</em>, the run takes <em>max t_i</em>, while perfect balance would take <em>mean t_i</em>. The <strong>imbalance</strong> <em>max/mean − 1</em> is the fraction of time wasted; the <strong>load-balance efficiency</strong> is <em>mean/max</em>.</li>
+<li><strong>Synchronisation</strong>: barriers, locks and waiting for messages.</li>
+<li><strong>Communication</strong>: latency and bandwidth costs of moving data between processes (Module 15 models them as <em>α + n/β</em>).</li>
+<li><strong>Redundant computation</strong>: work repeated on several processors to avoid communication (sometimes a good trade).</li>
+<li><strong>Parallel set-up</strong>: creating threads, starting processes, distributing input.</li>
+<li><strong>Contention</strong> for shared resources: memory bandwidth, network links, the file system.</li>
+</ul>
+<p>Performance analysis (Modules 13 and 24) is mostly about finding which of these dominates. The OpenMP loop schedules of Module 6 and the dynamic load balancing of Module 25 attack imbalance; the hiding of communication behind computation (Module 16) attacks communication cost.</p>
+<div class="widget" data-widget="schedule" data-args=""><div class="widget-loading muted">Loading interactive widget…</div></div>
+<div class="quiz" data-qid="02-performance-models-q14" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>Four processes take 10, 10, 10 and 14 seconds for their parts of a parallel phase. What is the load-balance efficiency of that phase?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="02-performance-models-q14"><span class="opt-text">71%</span></label><label class="opt" data-correct="1"><input type="radio" name="02-performance-models-q14"><span class="opt-text">about 79%</span></label><label class="opt" data-correct="0"><input type="radio" name="02-performance-models-q14"><span class="opt-text">100%</span></label><label class="opt" data-correct="0"><input type="radio" name="02-performance-models-q14"><span class="opt-text">40%</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>The phase lasts max = 14 s; the mean is 11 s; efficiency mean/max = 11/14 ≈ 0.79, i.e. 21% of the processors' time is idle.</p></div></div>
+<div class="exercise" data-eid="02-performance-models-ex7"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Load imbalance</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Given per-process times <code>t[0..n-1]</code>, write <code>double imbalance(const double *t, int n)</code> returning <code>max / mean − 1</code> (0 for perfectly balanced work).</p></div><textarea class="ex-starter" hidden>double imbalance(const double *t, int n) {
+    double mx = t[0], sum = 0;
+    for (int i = 0; i &lt; n; i++) { if (t[i] &gt; mx) mx = t[i]; sum += t[i]; }
+    return mx / sum - 1;
+}</textarea><textarea class="ex-tests" hidden>int main(void) {
+    double a[4] = {10, 10, 10, 14};
+    CHECK_DBL(imbalance(a, 4), 14.0 / 11 - 1, 1e-12);
+    double b[3] = {5, 5, 5};
+    CHECK_DBL(imbalance(b, 3), 0, 1e-12);
+    double c[2] = {1, 3};
+    CHECK_DBL(imbalance(c, 2), 0.5, 1e-12);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with gcc and run on Compiler Explorer (MPI tests run as several processes) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 3 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_DBL(imbalance(a, 4), 14.0 / 11 - 1, 1e-12);</code></li><li><code>CHECK_DBL(imbalance(b, 3), 0, 1e-12);</code></li><li><code>CHECK_DBL(imbalance(c, 2), 0.5, 1e-12);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">a</span><span class="p">[</span><span class="mi">4</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="mi">10</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span><span class="p">,</span><span class="w"> </span><span class="mi">14</span><span class="p">};</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_DBL</span><span class="p">(</span><span class="n">imbalance</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">),</span><span class="w"> </span><span class="mf">14.0</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mi">11</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mf">1e-12</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">b</span><span class="p">[</span><span class="mi">3</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="mi">5</span><span class="p">,</span><span class="w"> </span><span class="mi">5</span><span class="p">,</span><span class="w"> </span><span class="mi">5</span><span class="p">};</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_DBL</span><span class="p">(</span><span class="n">imbalance</span><span class="p">(</span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">),</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mf">1e-12</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">c</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">};</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_DBL</span><span class="p">(</span><span class="n">imbalance</span><span class="p">(</span><span class="n">c</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">),</span><span class="w"> </span><span class="mf">0.5</span><span class="p">,</span><span class="w"> </span><span class="mf">1e-12</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>int main(void) {
+    double a[4] = {10, 10, 10, 14};
+    CHECK_DBL(imbalance(a, 4), 14.0 / 11 - 1, 1e-12);
+    double b[3] = {5, 5, 5};
+    CHECK_DBL(imbalance(b, 3), 0, 1e-12);
+    double c[2] = {1, 3};
+    CHECK_DBL(imbalance(c, 2), 0.5, 1e-12);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">double</span><span class="w"> </span><span class="nf">imbalance</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="o">*</span><span class="n">t</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">n</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">mx</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">t</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="n">sum</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">t</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">mx</span><span class="p">)</span><span class="w"> </span><span class="n">mx</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">t</span><span class="p">[</span><span class="n">i</span><span class="p">];</span><span class="w"> </span><span class="n">sum</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">t</span><span class="p">[</span><span class="n">i</span><span class="p">];</span><span class="w"> </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">mx</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="p">(</span><span class="n">sum</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">n</span><span class="p">)</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w">          </span><span class="cm">/* compare the slowest with the average */</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>double imbalance(const double *t, int n) {
+    double mx = t[0], sum = 0;
+    for (int i = 0; i &lt; n; i++) { if (t[i] &gt; mx) mx = t[i]; sum += t[i]; }
+    return mx / (sum / n) - 1;          /* compare the slowest with the average */
+}</textarea></div><ul>
+<li><strong>L3</strong> One pass finds the maximum and the total.</li>
+<li><strong>L4</strong> The imbalance compares the slowest process with the <strong>mean</strong>, <code>sum / n</code>. The starter divided by the total, giving a negative number for any n &gt; 1. An imbalance of 0.27 (the first test) means the phase takes 27% longer than it would with perfect balance.</li>
+</ul></div></details></div>
+<h2 id="challenge-questions"><a class="anchor" href="#challenge-questions">#</a>Challenge questions</h2>
+<ol>
+<li><strong>Amdahl at scale.</strong> A climate code spends 0.1% of its single-core time reading input serially. Ignoring all other overheads, what is its maximum speedup, and its efficiency on 10 000 cores? What would you change?</li>
+</ol>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><p>With s = 0.001: S(∞) = 1000. On P = 10 000: S = 1 / (0.001 + 0.999/10000) = 1 / (0.001 + 0.0000999) ≈ 909.9, efficiency ≈ 9.1%. Even 0.1% of serial work wastes over 90% of 10 000 cores.</p>
+<p>Changes: read the input <strong>in parallel</strong> (MPI-IO or a parallel library such as HDF5, Module 21), or have each process read only its own part; overlap input with computation; or, if the input must be serial, make it a one-off pre-processing step outside the timed simulation. At this scale every serial step, including logging and output, must be parallel or removed.</p></div></details>
+<ol start="2">
+<li><strong>Explaining a measured curve.</strong> A program's speedup on one node is 1.9 on 2 cores, 3.6 on 4, 6.0 on 8, 7.1 on 16 and 7.3 on 32. The single-core run performs a STREAM-triad-like loop on 2 GB of data. Which model explains this, and what is the likely cause?</li>
+</ol>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><p>The Karp–Flatt values rise with P (0.05, 0.037, 0.048, 0.08, 0.11), so it isn't a fixed serial fraction. The kernel has an intensity of about 0.08 FLOP/byte, deep in the memory-bound region of the roofline. The speedup tracks the <strong>memory bandwidth</strong> available: each added core increases the bandwidth the program can draw until the socket's memory controllers are saturated (here at around 8–16 cores), after which more cores add arithmetic capacity but no bandwidth. The plateau at about 7× is roughly the ratio of the socket bandwidth to the single-core bandwidth. To scale further on more nodes you add more memory systems (MPI across nodes), or reduce memory traffic per FLOP (fusion, blocking, smaller data types).</p></div></details>
+<ol start="3">
+<li><strong>Designing a weak-scaling experiment.</strong> You have a 2-D heat-equation solver on an N × N grid. Describe a weak-scaling experiment from 1 to 1024 processes, and what you expect to see if each time step needs one halo exchange with neighbours and one global <code>MPI_Allreduce</code> (for a convergence check).</li>
+</ol>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><p>Keep the work per process constant: if one process handles an N₀ × N₀ grid, P processes should handle an N × N grid with N = N₀·√P (use P = 1, 4, 16, 64, 256, 1024 so that √P is an integer and the process grid is square). Run a fixed number of time steps, time with a barrier before and <code>MPI_MAX</code> of the elapsed times after, and plot the time per step and the weak-scaling efficiency T₁/T_P against P on a log axis.</p>
+<p>Expected: the halo exchange costs about the same per process at all scales (each process has at most four neighbours and a fixed boundary length), except that from 1 to 4 processes, interior processes acquire neighbours they didn't have (the first steps show a drop). The allreduce costs about α·log₂P, growing slowly, so the time per step creeps up logarithmically: efficiency of perhaps 90–95% at 1024 processes, more if the convergence check is done less often or with a nonblocking <code>MPI_Iallreduce</code> overlapped with computation (Module 22).</p></div></details>
+<ol start="4">
+<li><strong>Roofline for a stencil.</strong> A 2-D 5-point Jacobi update reads one array and writes another, doing 6 FLOP per point (4 additions, 1 subtraction-or-add, 1 multiply). Assuming perfect cache reuse of the neighbours, what is its intensity in double precision, and what performance can it reach on a node with 200 GB/s and 3 TFLOP/s? What happens without reuse?</li>
+</ol>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><p>With perfect reuse, each point is read once and written once: 16 bytes per point, so I = 6/16 = 0.375 FLOP/byte. (On most CPUs a write also causes a read of the line into the cache first, "write-allocate", so 24 bytes and I = 0.25 is more realistic unless streaming stores are used.) Attainable: 200 × 0.375 = 75 GFLOP/s (or 50 with write-allocate), 2.5% of peak: memory-bound.</p>
+<p>Without reuse each point loads its five neighbours from memory: 5 reads + 1 write = 48 bytes, I = 0.125, and performance drops to 25 GFLOP/s. <strong>Cache blocking</strong> (processing the grid in tiles that fit in cache, Module 9) and <strong>temporal blocking</strong> (doing several time steps on a tile before moving on) are how stencil codes climb the roofline.</p></div></details>
+<h2 id="plan-your-project-a-scaling-study"><a class="anchor" href="#plan-your-project-a-scaling-study">#</a>Plan your project: a scaling study</h2>
+<p>Write <code>scaling.c</code>, a small but complete scaling study of three kernels on the machine you're using, and interpret the results with the models of this module.</p>
+<p><strong>The three kernels</strong></p>
+<ol>
+<li><strong>Compute-bound</strong>: for each of N/8 independent values, 64 dependent multiply-adds; almost no memory traffic.</li>
+<li><strong>Memory-bound</strong>: the STREAM triad <code>a[i] = b[i] + 3.0 * c[i]</code> on three 64 MiB arrays.</li>
+<li><strong>Partly serial</strong>: a serial loop over N/16 elements followed by a parallel loop over N elements.</li>
+</ol>
+<p><strong>What to report</strong>: for 1, 2, 4, … up to twice the number of cores, the best-of-5 time, the speedup, the efficiency and the Karp–Flatt serial fraction; then, for the triad on all cores, the achieved bandwidth and GFLOP/s, to place it on the roofline.</p>
+<p><strong>Design decisions</strong></p>
+<ul>
+<li><em>Arrays must be initialised in parallel</em> with the same <code>schedule(static)</code> as the kernels (first touch, Module 1, challenge 3), and before any timing.</li>
+<li><em>Same work for every thread count</em>: this is strong scaling, so N stays fixed.</li>
+<li><em>Why go beyond the number of cores?</em> To see what oversubscription does: with more threads than cores, threads time-share cores and the speedup cannot improve, it can only suffer from extra overhead.</li>
+<li><em>Predictions.</em> Before running, predict for each kernel: which will scale nearly perfectly on 2 cores, which will be limited by bandwidth, and what Amdahl predicts for the partly serial one if the serial loop takes about 5% of the single-thread time.</li>
+</ul>
+<p><strong>Milestones</strong>: (1) the three kernels with a checksum; (2) a timing helper that returns the best of 5 runs; (3) the table with speedup, efficiency and Karp–Flatt; (4) the bandwidth and roofline numbers; (5) a short written interpretation.</p>
+<p><strong>Extensions</strong>: add a weak-scaling mode (N proportional to the number of threads); add a kernel with intensity in between (a 1-D 3-point stencil); plot the results; run it on a large machine and find the core count at which the triad's bandwidth saturates.</p>
+<details class="answer"><summary>Full solution with line-by-line explanation</summary><div class="answer-body"><div class="code runnable" data-lang="c" data-mode="perf"><div class="code-head"><span class="code-label">C · OpenMP</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdlib.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;math.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;omp.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="cp">#define N (8L &lt;&lt; 20)                       </span><span class="cm">/* 8 Mi doubles = 64 MiB per array */</span>
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="o">*</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="o">*</span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="o">*</span><span class="n">c</span><span class="p">;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="cm">/* compute-bound: many flops per element, data stays in registers */</span>
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="nf">k_compute</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">threads</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="cp">#pragma omp parallel for reduction(+:s) num_threads(threads) schedule(static)</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">N</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mi">8</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">double</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mf">1e-7</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">64</span><span class="p">;</span><span class="w"> </span><span class="n">k</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">x</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mf">0.999</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mf">0.001</span><span class="p">;</span><span class="w">      </span><span class="cm">/* 128 flops on one value */</span>
+</span><span class="ln"><span class="w">        </span><span class="n">s</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">x</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">s</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln"><span class="cm">/* memory-bound: the STREAM triad a = b + 3c (2 flops per 24 bytes) */</span>
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="nf">k_triad</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">threads</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="cp">#pragma omp parallel for num_threads(threads) schedule(static)</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">N</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="n">a</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">b</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mf">3.0</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">c</span><span class="p">[</span><span class="n">i</span><span class="p">];</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">a</span><span class="p">[</span><span class="n">N</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mi">2</span><span class="p">];</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln"><span class="cm">/* partly serial: a serial setup phase, then a parallel phase */</span>
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="nf">k_mixed</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">threads</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">N</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mi">16</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">sqrt</span><span class="p">((</span><span class="kt">double</span><span class="p">)</span><span class="n">i</span><span class="p">);</span><span class="w">       </span><span class="cm">/* serial part */</span>
+</span><span class="ln"><span class="w">    </span><span class="cp">#pragma omp parallel for reduction(+:s) num_threads(threads) schedule(static)</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">N</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">sqrt</span><span class="p">(</span><span class="n">b</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">i</span><span class="p">);</span><span class="w">              </span><span class="cm">/* parallel part */</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">s</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="nf">best_time</span><span class="p">(</span><span class="kt">double</span><span class="w"> </span><span class="p">(</span><span class="o">*</span><span class="n">k</span><span class="p">)(</span><span class="kt">int</span><span class="p">),</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">threads</span><span class="p">,</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="o">*</span><span class="n">sink</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">best</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">1e30</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">rep</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">rep</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">5</span><span class="p">;</span><span class="w"> </span><span class="n">rep</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">double</span><span class="w"> </span><span class="n">t0</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">omp_get_wtime</span><span class="p">();</span>
+</span><span class="ln"><span class="w">        </span><span class="o">*</span><span class="n">sink</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">k</span><span class="p">(</span><span class="n">threads</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">double</span><span class="w"> </span><span class="n">t</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">omp_get_wtime</span><span class="p">()</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">t0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">t</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">best</span><span class="p">)</span><span class="w"> </span><span class="n">best</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">t</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">best</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">malloc</span><span class="p">(</span><span class="n">N</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="k">sizeof</span><span class="p">(</span><span class="kt">double</span><span class="p">));</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">malloc</span><span class="p">(</span><span class="n">N</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="k">sizeof</span><span class="p">(</span><span class="kt">double</span><span class="p">));</span><span class="w"> </span><span class="n">c</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">malloc</span><span class="p">(</span><span class="n">N</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="k">sizeof</span><span class="p">(</span><span class="kt">double</span><span class="p">));</span>
+</span><span class="ln"><span class="w">    </span><span class="cp">#pragma omp parallel for schedule(static)</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">N</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">a</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">b</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="n">c</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">2</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">names</span><span class="p">[]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="s">"compute-bound"</span><span class="p">,</span><span class="w"> </span><span class="s">"memory-bound (triad)"</span><span class="p">,</span><span class="w"> </span><span class="s">"partly serial"</span><span class="p">};</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="p">(</span><span class="o">*</span><span class="n">kern</span><span class="p">[])(</span><span class="kt">int</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="n">k_compute</span><span class="p">,</span><span class="w"> </span><span class="n">k_triad</span><span class="p">,</span><span class="w"> </span><span class="n">k_mixed</span><span class="p">};</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">P</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">omp_get_num_procs</span><span class="p">();</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">sink</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"%-22s %7s %10s %8s %10s %10s</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="s">"kernel"</span><span class="p">,</span><span class="w"> </span><span class="s">"threads"</span><span class="p">,</span><span class="w"> </span><span class="s">"time (ms)"</span><span class="p">,</span><span class="w"> </span><span class="s">"speedup"</span><span class="p">,</span><span class="w"> </span><span class="s">"efficiency"</span><span class="p">,</span><span class="w"> </span><span class="s">"Karp-Flatt"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">3</span><span class="p">;</span><span class="w"> </span><span class="n">k</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">double</span><span class="w"> </span><span class="n">t1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">p</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="n">p</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="mi">2</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">P</span><span class="p">;</span><span class="w"> </span><span class="n">p</span><span class="w"> </span><span class="o">*=</span><span class="w"> </span><span class="mi">2</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">            </span><span class="kt">double</span><span class="w"> </span><span class="n">t</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">best_time</span><span class="p">(</span><span class="n">kern</span><span class="p">[</span><span class="n">k</span><span class="p">],</span><span class="w"> </span><span class="n">p</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">sink</span><span class="p">);</span>
+</span><span class="ln"><span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">p</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="n">t1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">t</span><span class="p">;</span>
+</span><span class="ln"><span class="w">            </span><span class="kt">double</span><span class="w"> </span><span class="n">S</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">t1</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">t</span><span class="p">,</span><span class="w"> </span><span class="n">E</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">S</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">p</span><span class="p">;</span>
+</span><span class="ln"><span class="w">            </span><span class="kt">double</span><span class="w"> </span><span class="n">e</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">p</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="p">(</span><span class="mi">1</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">S</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mf">1.0</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">p</span><span class="p">)</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="p">(</span><span class="mi">1</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mf">1.0</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">p</span><span class="p">)</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w">   </span><span class="cm">/* experimentally determined serial fraction */</span>
+</span><span class="ln"><span class="w">            </span><span class="n">printf</span><span class="p">(</span><span class="s">"%-22s %7d %10.2f %8.2f %9.0f%% "</span><span class="p">,</span><span class="w"> </span><span class="n">names</span><span class="p">[</span><span class="n">k</span><span class="p">],</span><span class="w"> </span><span class="n">p</span><span class="p">,</span><span class="w"> </span><span class="n">t</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mf">1e3</span><span class="p">,</span><span class="w"> </span><span class="n">S</span><span class="p">,</span><span class="w"> </span><span class="mi">100</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">E</span><span class="p">);</span>
+</span><span class="ln"><span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">p</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="n">printf</span><span class="p">(</span><span class="s">"%10.3f</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">e</span><span class="p">);</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="n">printf</span><span class="p">(</span><span class="s">"%10s</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="s">"-"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">bytes</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">3.0</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">N</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="k">sizeof</span><span class="p">(</span><span class="kt">double</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">t_triad</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">best_time</span><span class="p">(</span><span class="n">k_triad</span><span class="p">,</span><span class="w"> </span><span class="n">P</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">sink</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"</span><span class="se">\n</span><span class="s">triad with %d threads: %.1f GB/s, %.2f GFLOP/s (intensity %.3f FLOP/byte)</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span>
+</span><span class="ln"><span class="w">           </span><span class="n">P</span><span class="p">,</span><span class="w"> </span><span class="n">bytes</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">t_triad</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mf">1e9</span><span class="p">,</span><span class="w"> </span><span class="mf">2.0</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">N</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">t_triad</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mf">1e9</span><span class="p">,</span><span class="w"> </span><span class="mf">2.0</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mi">24</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"(checksum %.3e)</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">sink</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">free</span><span class="p">(</span><span class="n">a</span><span class="p">);</span><span class="w"> </span><span class="n">free</span><span class="p">(</span><span class="n">b</span><span class="p">);</span><span class="w"> </span><span class="n">free</span><span class="p">(</span><span class="n">c</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+#include &lt;math.h&gt;
+#include &lt;omp.h&gt;
+
+#define N (8L &lt;&lt; 20)                       /* 8 Mi doubles = 64 MiB per array */
+static double *a, *b, *c;
+
+/* compute-bound: many flops per element, data stays in registers */
+static double k_compute(int threads) {
+    double s = 0;
+    #pragma omp parallel for reduction(+:s) num_threads(threads) schedule(static)
+    for (long i = 0; i &lt; N / 8; i++) {
+        double x = i * 1e-7;
+        for (int k = 0; k &lt; 64; k++) x = x * 0.999 + 0.001;      /* 128 flops on one value */
+        s += x;
+    }
+    return s;
+}
+/* memory-bound: the STREAM triad a = b + 3c (2 flops per 24 bytes) */
+static double k_triad(int threads) {
+    #pragma omp parallel for num_threads(threads) schedule(static)
+    for (long i = 0; i &lt; N; i++) a[i] = b[i] + 3.0 * c[i];
+    return a[N / 2];
+}
+/* partly serial: a serial setup phase, then a parallel phase */
+static double k_mixed(int threads) {
+    double s = 0;
+    for (long i = 0; i &lt; N / 16; i++) s += sqrt((double)i);       /* serial part */
+    #pragma omp parallel for reduction(+:s) num_threads(threads) schedule(static)
+    for (long i = 0; i &lt; N; i++) s += sqrt(b[i] + i);              /* parallel part */
+    return s;
+}
+
+static double best_time(double (*k)(int), int threads, double *sink) {
+    double best = 1e30;
+    for (int rep = 0; rep &lt; 5; rep++) {
+        double t0 = omp_get_wtime();
+        *sink += k(threads);
+        double t = omp_get_wtime() - t0;
+        if (t &lt; best) best = t;
+    }
+    return best;
+}
+
+int main(void) {
+    a = malloc(N * sizeof(double)); b = malloc(N * sizeof(double)); c = malloc(N * sizeof(double));
+    #pragma omp parallel for schedule(static)
+    for (long i = 0; i &lt; N; i++) { a[i] = 0; b[i] = 1; c[i] = 2; }
+
+    const char *names[] = {&quot;compute-bound&quot;, &quot;memory-bound (triad)&quot;, &quot;partly serial&quot;};
+    double (*kern[])(int) = {k_compute, k_triad, k_mixed};
+    int P = omp_get_num_procs();
+    double sink = 0;
+    printf(&quot;%-22s %7s %10s %8s %10s %10s\n&quot;, &quot;kernel&quot;, &quot;threads&quot;, &quot;time (ms)&quot;, &quot;speedup&quot;, &quot;efficiency&quot;, &quot;Karp-Flatt&quot;);
+    for (int k = 0; k &lt; 3; k++) {
+        double t1 = 0;
+        for (int p = 1; p &lt;= 2 * P; p *= 2) {
+            double t = best_time(kern[k], p, &amp;sink);
+            if (p == 1) t1 = t;
+            double S = t1 / t, E = S / p;
+            double e = p &gt; 1 ? (1 / S - 1.0 / p) / (1 - 1.0 / p) : 0;   /* experimentally determined serial fraction */
+            printf(&quot;%-22s %7d %10.2f %8.2f %9.0f%% &quot;, names[k], p, t * 1e3, S, 100 * E);
+            if (p &gt; 1) printf(&quot;%10.3f\n&quot;, e); else printf(&quot;%10s\n&quot;, &quot;-&quot;);
+        }
+    }
+    double bytes = 3.0 * N * sizeof(double);
+    double t_triad = best_time(k_triad, P, &amp;sink);
+    printf(&quot;\ntriad with %d threads: %.1f GB/s, %.2f GFLOP/s (intensity %.3f FLOP/byte)\n&quot;,
+           P, bytes / t_triad / 1e9, 2.0 * N / t_triad / 1e9, 2.0 / 24);
+    printf(&quot;(checksum %.3e)\n&quot;, sink);
+    free(a); free(b); free(c);
+    return 0;
+}</textarea></div>
+<ul>
+<li><strong>L6–L7</strong> Problem size and the three arrays, shared by all kernels.</li>
+<li><strong>L10–L19</strong> The compute-bound kernel: each of N/8 iterations runs a chain of 64 multiply-adds on a value that lives in a register. <code>reduction(+:s)</code> gives each thread a private partial sum and adds them at the end (Module 7); <code>num_threads(threads)</code> sets the team size for this loop; <code>schedule(static)</code> divides the iterations into equal contiguous blocks (Module 6).</li>
+<li><strong>L21–L25</strong> The triad: 2 FLOP, two 8-byte reads and one 8-byte write per element, intensity 1/12.</li>
+<li><strong>L27–L33</strong> The partly serial kernel: a loop executed by one thread only (L29), then a parallel loop.</li>
+<li><strong>L35–L44</strong> Best of 5: the minimum is the measurement least disturbed by other activity. Each result is added to <code>sink</code> so the kernels are not optimised away.</li>
+<li><strong>L47–L49</strong> Allocate the arrays and initialise them <strong>in parallel with the same static schedule</strong> as the kernels, so each thread's part of each array is placed near the core that will use it and all pages are touched before timing.</li>
+<li><strong>L51–L53</strong> Arrays of names and function pointers let one loop handle all three kernels.</li>
+<li><strong>L55–L66</strong> For each kernel and each thread count 1, 2, 4, … 2P: time it, compute the speedup relative to 1 thread, the efficiency and the Karp–Flatt metric (L62), and print a table row.</li>
+<li><strong>L67–L70</strong> The triad on all cores: bytes moved divided by time gives the achieved memory bandwidth; 2 FLOP per element gives the FLOP rate. Together with the intensity this places the kernel on the roofline.</li>
+</ul>
+<p>Output (on the course's runner, 2 cores):</p>
+<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">@@OUT02@@
+</span></code></pre><textarea class="raw" hidden>@@OUT02@@</textarea></div>
+<p>@@INTERP02@@</p></div></details>
+  <div class="module-done"><button class="btn" id="mark-done" data-mod="02-performance-models">Mark module as completed ✓</button></div>
+  <nav class="prevnext"><a class="prev" href="01-why-parallel.html">← 01. Why Parallel Computing: From One Core to a Supercomputer</a><a class="next" href="../progress.html">See your progress →</a></nav>
+</article></main>
+</div>
+<div id="toast" class="toast" hidden></div>
+<script src="../assets/search-index.js?v=645bfc879b" defer></script>
+<script src="../assets/memviz.js?v=645bfc879b" defer></script>
+<script src="../assets/widgets.js?v=645bfc879b" defer></script>
+<script src="../assets/app.js?v=645bfc879b" defer></script>
+</body>
+</html>

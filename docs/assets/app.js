@@ -94,7 +94,7 @@
   }
   async function godbolt(id, src, flags, stdin, timeoutMs, wantAsm) {
     return fetchJSON(`https://godbolt.org/api/compiler/${id}/compile`, {
-      source: src, lang: "c", allowStoreCodeDebug: false,
+      source: src, lang: "c", allowStoreCodeDebug: false, bypassCache: wantAsm ? 0 : 2,   /* re-run, don't replay cached output */
       options: { userArguments: flags.join(" "), executeParameters: { args: [], stdin: stdin || "" },
         compilerOptions: { executorRequest: !wantAsm, skipAsm: !wantAsm, overrides: [] },
         filters: wantAsm ? { execute: false, binary: false, labels: true, directives: true, commentOnly: true, demangle: true, intel: true }
