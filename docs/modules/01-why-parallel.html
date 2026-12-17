@@ -7,8 +7,8 @@
 <meta name="description" content="Learn parallel programming with OpenMP and MPI, from your first parallel loop to hybrid codes that scale on supercomputers: shared and distributed memory, performance, parallel algorithms and real scientific applications">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23b4412f'/><text x='50' y='68' text-anchor='middle' fill='white' font-family='monospace' font-weight='bold' font-size='40'>HPC</text></svg>">
 <script>try{var t=localStorage.getItem('hpc-theme');if(t)document.documentElement.dataset.theme=t;else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark';}catch(e){}</script>
-<link rel="stylesheet" href="../assets/style.css?v=a75debf1e5">
-<link rel="stylesheet" href="../assets/pygments.css?v=a75debf1e5">
+<link rel="stylesheet" href="../assets/style.css?v=507a023bdb">
+<link rel="stylesheet" href="../assets/pygments.css?v=507a023bdb">
 
 </head>
 <body data-page="module" data-root="../">
@@ -595,6 +595,7 @@ int main(int argc, char **argv) {
 <details class="answer"><summary>Full solution with line-by-line explanation</summary><div class="answer-body"><div class="code runnable" data-lang="c" data-mode="perf"><div class="code-head"><span class="code-label">C · OpenMP</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
 </span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdlib.h&gt;</span>
 </span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdint.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;math.h&gt;</span>
 </span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;omp.h&gt;</span>
 </span><span class="ln">
 </span><span class="ln"><span class="cm">/* 1. arithmetic: one dependent chain vs many independent ones */</span>
@@ -616,14 +617,14 @@ int main(int argc, char **argv) {
 </span><span class="ln"><span class="cm">/* 2. bandwidth: read an array of a given size many times */</span>
 </span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="nf">sum_bytes_per_s</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="o">*</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">total</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
 </span><span class="ln"><span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="n">reps</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">total</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">n</span><span class="p">;</span>
-</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">t0</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">omp_get_wtime</span><span class="p">();</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">start</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">omp_get_wtime</span><span class="p">();</span>
 </span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="n">r</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">r</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">reps</span><span class="p">;</span><span class="w"> </span><span class="n">r</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
-</span><span class="ln"><span class="w">        </span><span class="kt">double</span><span class="w"> </span><span class="n">t</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
-</span><span class="ln"><span class="w">        </span><span class="cp">#pragma omp simd reduction(+:t)</span>
-</span><span class="ln"><span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="n">t</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">a</span><span class="p">[</span><span class="n">i</span><span class="p">];</span>
-</span><span class="ln"><span class="w">        </span><span class="n">s</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">t</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">double</span><span class="w"> </span><span class="n">t0</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">t1</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">t2</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">t3</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w">                  </span><span class="cm">/* 4 independent sums (section 1.2) */</span>
+</span><span class="ln"><span class="w">        </span><span class="cp">#pragma omp simd reduction(+:t0, t1, t2, t3)</span>
+</span><span class="ln"><span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="mi">4</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">t0</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">a</span><span class="p">[</span><span class="n">i</span><span class="p">];</span><span class="w"> </span><span class="n">t1</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">a</span><span class="p">[</span><span class="n">i</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">];</span><span class="w"> </span><span class="n">t2</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">a</span><span class="p">[</span><span class="n">i</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">2</span><span class="p">];</span><span class="w"> </span><span class="n">t3</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">a</span><span class="p">[</span><span class="n">i</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">3</span><span class="p">];</span><span class="w"> </span><span class="p">}</span>
+</span><span class="ln"><span class="w">        </span><span class="n">s</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">t0</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">t1</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">t2</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">t3</span><span class="p">;</span>
 </span><span class="ln"><span class="w">    </span><span class="p">}</span>
-</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">dt</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">omp_get_wtime</span><span class="p">()</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">t0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">dt</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">omp_get_wtime</span><span class="p">()</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">start</span><span class="p">;</span>
 </span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">s</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">42</span><span class="p">)</span><span class="w"> </span><span class="n">printf</span><span class="p">(</span><span class="s">"!"</span><span class="p">);</span><span class="w">                                   </span><span class="cm">/* keep the compiler honest */</span>
 </span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="p">(</span><span class="kt">double</span><span class="p">)</span><span class="n">reps</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="k">sizeof</span><span class="p">(</span><span class="kt">double</span><span class="p">)</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">dt</span><span class="p">;</span>
 </span><span class="ln"><span class="p">}</span>
@@ -662,12 +663,15 @@ int main(int argc, char **argv) {
 </span><span class="ln"><span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="n">N</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="mf">64L</span><span class="w"> </span><span class="o">&lt;&lt;</span><span class="w"> </span><span class="mi">20</span><span class="p">)</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mi">8</span><span class="p">;</span><span class="w">                                    </span><span class="cm">/* 64 MiB of doubles */</span>
 </span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="o">*</span><span class="n">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">malloc</span><span class="p">(</span><span class="k">sizeof</span><span class="p">(</span><span class="kt">double</span><span class="p">)</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">N</span><span class="p">);</span>
 </span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">N</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="n">a</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">1.0</span><span class="p">;</span>
-</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="n">kb</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">16</span><span class="p">;</span><span class="w"> </span><span class="n">kb</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="mi">64</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">1024</span><span class="p">;</span><span class="w"> </span><span class="n">kb</span><span class="w"> </span><span class="o">*=</span><span class="w"> </span><span class="mi">4</span><span class="p">)</span>
-</span><span class="ln"><span class="w">        </span><span class="n">printf</span><span class="p">(</span><span class="s">"  %7ld KiB: %6.1f GB/s</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">kb</span><span class="p">,</span><span class="w"> </span><span class="n">sum_bytes_per_s</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">kb</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">1024</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mi">8</span><span class="p">,</span><span class="w"> </span><span class="mf">400000000L</span><span class="p">)</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mf">1e9</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="n">kb</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">16</span><span class="p">;</span><span class="w"> </span><span class="n">kb</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="mi">64</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">1024</span><span class="p">;</span><span class="w"> </span><span class="n">kb</span><span class="w"> </span><span class="o">*=</span><span class="w"> </span><span class="mi">4</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">double</span><span class="w"> </span><span class="n">best</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w">                                         </span><span class="cm">/* best of 3: the machine is shared */</span>
+</span><span class="ln"><span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">rep</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">rep</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">3</span><span class="p">;</span><span class="w"> </span><span class="n">rep</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sum_bytes_per_s</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">kb</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">1024</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mi">8</span><span class="p">,</span><span class="w"> </span><span class="mf">100000000L</span><span class="p">);</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">b</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">best</span><span class="p">)</span><span class="w"> </span><span class="n">best</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">b</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+</span><span class="ln"><span class="w">        </span><span class="n">printf</span><span class="p">(</span><span class="s">"  %7ld KiB: %6.1f GB/s</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">kb</span><span class="p">,</span><span class="w"> </span><span class="n">best</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mf">1e9</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
 </span><span class="ln">
 </span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"</span><span class="se">\n</span><span class="s">latency of dependent loads (random pointer chase):</span><span class="se">\n</span><span class="s">"</span><span class="p">);</span>
 </span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="n">kb</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">16</span><span class="p">;</span><span class="w"> </span><span class="n">kb</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="mi">64</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">1024</span><span class="p">;</span><span class="w"> </span><span class="n">kb</span><span class="w"> </span><span class="o">*=</span><span class="w"> </span><span class="mi">8</span><span class="p">)</span>
-</span><span class="ln"><span class="w">        </span><span class="n">printf</span><span class="p">(</span><span class="s">"  %7ld KiB: %6.1f ns per load</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">kb</span><span class="p">,</span><span class="w"> </span><span class="n">chase_ns</span><span class="p">(</span><span class="n">kb</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">1024</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mi">8</span><span class="p">,</span><span class="w"> </span><span class="mi">4000000</span><span class="p">));</span>
+</span><span class="ln"><span class="w">        </span><span class="n">printf</span><span class="p">(</span><span class="s">"  %7ld KiB: %6.1f ns per load</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">kb</span><span class="p">,</span><span class="w"> </span><span class="n">fmin</span><span class="p">(</span><span class="n">chase_ns</span><span class="p">(</span><span class="n">kb</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">1024</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mi">8</span><span class="p">,</span><span class="w"> </span><span class="mi">2000000</span><span class="p">),</span><span class="w"> </span><span class="n">chase_ns</span><span class="p">(</span><span class="n">kb</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">1024</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mi">8</span><span class="p">,</span><span class="w"> </span><span class="mi">2000000</span><span class="p">)));</span>
 </span><span class="ln">
 </span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"</span><span class="se">\n</span><span class="s">memory bandwidth with threads (64 MiB array):</span><span class="se">\n</span><span class="s">"</span><span class="p">);</span>
 </span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">t</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="n">t</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="n">P</span><span class="p">;</span><span class="w"> </span><span class="n">t</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
@@ -688,6 +692,7 @@ int main(int argc, char **argv) {
 </span></code></pre><textarea class="raw" hidden>#include &lt;stdio.h&gt;
 #include &lt;stdlib.h&gt;
 #include &lt;stdint.h&gt;
+#include &lt;math.h&gt;
 #include &lt;omp.h&gt;
 
 /* 1. arithmetic: one dependent chain vs many independent ones */
@@ -709,14 +714,14 @@ static double chain16(long n) {
 /* 2. bandwidth: read an array of a given size many times */
 static double sum_bytes_per_s(const double *a, long n, long total) {
     long reps = total / n;
-    double s = 0, t0 = omp_get_wtime();
+    double s = 0, start = omp_get_wtime();
     for (long r = 0; r &lt; reps; r++) {
-        double t = 0;
-        #pragma omp simd reduction(+:t)
-        for (long i = 0; i &lt; n; i++) t += a[i];
-        s += t;
+        double t0 = 0, t1 = 0, t2 = 0, t3 = 0;                  /* 4 independent sums (section 1.2) */
+        #pragma omp simd reduction(+:t0, t1, t2, t3)
+        for (long i = 0; i &lt; n; i += 4) { t0 += a[i]; t1 += a[i + 1]; t2 += a[i + 2]; t3 += a[i + 3]; }
+        s += t0 + t1 + t2 + t3;
     }
-    double dt = omp_get_wtime() - t0;
+    double dt = omp_get_wtime() - start;
     if (s == 42) printf(&quot;!&quot;);                                   /* keep the compiler honest */
     return (double)reps * n * sizeof(double) / dt;
 }
@@ -755,12 +760,15 @@ int main(void) {
     long N = (64L &lt;&lt; 20) / 8;                                    /* 64 MiB of doubles */
     double *a = malloc(sizeof(double) * N);
     for (long i = 0; i &lt; N; i++) a[i] = 1.0;
-    for (long kb = 16; kb &lt;= 64 * 1024; kb *= 4)
-        printf(&quot;  %7ld KiB: %6.1f GB/s\n&quot;, kb, sum_bytes_per_s(a, kb * 1024 / 8, 400000000L) / 1e9);
+    for (long kb = 16; kb &lt;= 64 * 1024; kb *= 4) {
+        double best = 0;                                         /* best of 3: the machine is shared */
+        for (int rep = 0; rep &lt; 3; rep++) { double b = sum_bytes_per_s(a, kb * 1024 / 8, 100000000L); if (b &gt; best) best = b; }
+        printf(&quot;  %7ld KiB: %6.1f GB/s\n&quot;, kb, best / 1e9);
+    }
 
     printf(&quot;\nlatency of dependent loads (random pointer chase):\n&quot;);
     for (long kb = 16; kb &lt;= 64 * 1024; kb *= 8)
-        printf(&quot;  %7ld KiB: %6.1f ns per load\n&quot;, kb, chase_ns(kb * 1024 / 8, 4000000));
+        printf(&quot;  %7ld KiB: %6.1f ns per load\n&quot;, kb, fmin(chase_ns(kb * 1024 / 8, 2000000), chase_ns(kb * 1024 / 8, 2000000)));
 
     printf(&quot;\nmemory bandwidth with threads (64 MiB array):\n&quot;);
     for (int t = 1; t &lt;= P; t++) {
@@ -779,35 +787,82 @@ int main(void) {
     return 0;
 }</textarea></div>
 <ul>
-<li><strong>L1–L4</strong> Standard headers; <code>omp.h</code> for the timer <code>omp_get_wtime()</code> and the thread functions.</li>
-<li><strong>L7–L11</strong> One dependency chain: each multiply-add needs the previous <code>x</code>, so it runs at one operation per FMA latency.</li>
-<li><strong>L12–L20</strong> Sixteen independent chains in an array: the core overlaps them in its pipelines, and the compiler can vectorise the inner loop (several <code>x[k]</code> per instruction). The result is summed and returned so nothing is optimised away.</li>
-<li><strong>L23–L35</strong> Bandwidth for an array of <code>n</code> doubles: the inner sum is repeated <code>reps = total / n</code> times so that every size reads the same total amount (400 million doubles here, 3.2 GB). <code>#pragma omp simd reduction(+:t)</code> lets the compiler vectorise the sum even though floating-point addition isn't associative (Module 10). The test <code>s == 42</code> can never be true but makes the result "used".</li>
-<li><strong>L38–L54</strong> Latency: build a random permutation with a Fisher–Yates shuffle (L42–L45, using a xorshift random generator, L43), then link the elements in permutation order into <strong>one</strong> cycle (L46): from any element, following <code>next</code> visits all n elements before returning. With random indices instead, the chain could fall into a short cycle that fits in L1 and measure the wrong thing. L48–L49 time <code>steps</code> dependent loads, each of which can only start when the previous one has delivered its address.</li>
-<li><strong>L57–L58</strong> <code>omp_get_num_procs()</code> is the number of cores available to the program.</li>
-<li><strong>L60–L65</strong> The arithmetic test and its report: time per operation, GFLOP/s (2 FLOP per multiply-add) and the speed-up of independent chains.</li>
-<li><strong>L68–L73</strong> Allocate 64 MiB, touch every page by initialising it (so page faults aren't measured later), then sweep array sizes from 16 KiB to 64 MiB in factors of 4.</li>
-<li><strong>L75–L77</strong> Latency sweep from 16 KiB (fits in L1) to 64 MiB (in DRAM), in factors of 8.</li>
-<li><strong>L79–L90</strong> Bandwidth with 1 … P threads: <code>parallel for reduction(+:s) num_threads(t)</code> splits the loop over <code>t</code> threads, each summing a part, and adds the partial sums. The best of 3 repetitions is kept, because shared machines are noisy. The check <code>s != N</code> verifies the result.</li>
+<li><strong>L1–L5</strong> Standard headers; <code>math.h</code> for <code>fmin</code>, <code>omp.h</code> for the timer <code>omp_get_wtime()</code> and the thread functions.</li>
+<li><strong>L8–L12</strong> One dependency chain: each multiply-add needs the previous <code>x</code>, so it runs at one operation per FMA latency.</li>
+<li><strong>L13–L21</strong> Sixteen independent chains in an array: the core overlaps them in its pipelines, and the compiler can vectorise the inner loop (several <code>x[k]</code> per instruction). The result is summed and returned so nothing is optimised away.</li>
+<li><strong>L24–L36</strong> Bandwidth for an array of <code>n</code> doubles. The sum is repeated <code>reps = total / n</code> times so that every array size reads the same total amount. Inside, <strong>four independent partial sums</strong> (L28–L30): with a single accumulator, every addition would wait for the previous one (the dependency chain of section 1.2) and the loop would be limited by the adder's latency, not by the caches. <code>#pragma omp simd reduction(...)</code> lets the compiler vectorise the sums even though floating-point addition isn't associative (Module 10). The test <code>s == 42</code> can never be true but makes the result "used".</li>
+<li><strong>L39–L55</strong> Latency: build a random permutation with a Fisher–Yates shuffle (L43–L46, using a xorshift random generator, L44), then link the elements in permutation order into <strong>one</strong> cycle (L47): from any element, following <code>next</code> visits all n elements before returning. With random indices instead, the chain could fall into a short cycle that fits in L1 and measure the wrong thing. L49–L51 time <code>steps</code> dependent loads, each of which can only start when the previous one has delivered its address.</li>
+<li><strong>L58–L59</strong> <code>omp_get_num_procs()</code> is the number of cores available to the program.</li>
+<li><strong>L61–L66</strong> The arithmetic test and its report: time per operation, GFLOP/s (2 FLOP per multiply-add) and the speed-up of independent chains.</li>
+<li><strong>L68–L76</strong> Allocate 64 MiB, touch every page by initialising it (so page faults aren't measured later), then sweep array sizes from 16 KiB to 64 MiB in factors of 4, keeping the best of three measurements of 100 million doubles each: other programs share the runner, and the best run is the one least disturbed by them.</li>
+<li><strong>L78–L80</strong> Latency sweep from 16 KiB (fits in L1) to 64 MiB (in DRAM), in factors of 8, keeping the better of two runs.</li>
+<li><strong>L82–L94</strong> Bandwidth with 1 … P threads: <code>parallel for reduction(+:s) num_threads(t)</code> splits the loop over <code>t</code> threads, each summing a part, and adds the partial sums. The best of 3 repetitions is kept. The check <code>s != N</code> verifies the result.</li>
 </ul>
 <p>Output (on the course's runner):</p>
-<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">@@OUT01@@
-</span></code></pre><textarea class="raw" hidden>@@OUT01@@</textarea></div>
+<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">logical cores: 2, OpenMP max threads: 2
+</span><span class="ln">
+</span><span class="ln">1 dependent chain   : 2.31 ns per multiply-add  -&gt; 0.86 GFLOP/s
+</span><span class="ln">16 independent      : 0.29 ns per multiply-add  -&gt; 6.91 GFLOP/s  (8.0x)
+</span><span class="ln">
+</span><span class="ln">read bandwidth vs array size (1 thread):
+</span><span class="ln">       16 KiB:   54.0 GB/s
+</span><span class="ln">       64 KiB:   30.5 GB/s
+</span><span class="ln">      256 KiB:   30.6 GB/s
+</span><span class="ln">     1024 KiB:   30.6 GB/s
+</span><span class="ln">     4096 KiB:   25.9 GB/s
+</span><span class="ln">    16384 KiB:   20.3 GB/s
+</span><span class="ln">    65536 KiB:    8.5 GB/s
+</span><span class="ln">
+</span><span class="ln">latency of dependent loads (random pointer chase):
+</span><span class="ln">       16 KiB:    1.5 ns per load
+</span><span class="ln">      128 KiB:    3.8 ns per load
+</span><span class="ln">     1024 KiB:   12.3 ns per load
+</span><span class="ln">     8192 KiB:   87.6 ns per load
+</span><span class="ln">    65536 KiB:  369.1 ns per load
+</span><span class="ln">
+</span><span class="ln">memory bandwidth with threads (64 MiB array):
+</span><span class="ln">  1 thread(s):    6.2 GB/s
+</span><span class="ln">  2 thread(s):   11.7 GB/s
+</span></code></pre><textarea class="raw" hidden>logical cores: 2, OpenMP max threads: 2
+
+1 dependent chain   : 2.31 ns per multiply-add  -&gt; 0.86 GFLOP/s
+16 independent      : 0.29 ns per multiply-add  -&gt; 6.91 GFLOP/s  (8.0x)
+
+read bandwidth vs array size (1 thread):
+       16 KiB:   54.0 GB/s
+       64 KiB:   30.5 GB/s
+      256 KiB:   30.6 GB/s
+     1024 KiB:   30.6 GB/s
+     4096 KiB:   25.9 GB/s
+    16384 KiB:   20.3 GB/s
+    65536 KiB:    8.5 GB/s
+
+latency of dependent loads (random pointer chase):
+       16 KiB:    1.5 ns per load
+      128 KiB:    3.8 ns per load
+     1024 KiB:   12.3 ns per load
+     8192 KiB:   87.6 ns per load
+    65536 KiB:  369.1 ns per load
+
+memory bandwidth with threads (64 MiB array):
+  1 thread(s):    6.2 GB/s
+  2 thread(s):   11.7 GB/s</textarea></div>
 <p>How to read it:</p>
 <ul>
-<li><strong>Arithmetic.</strong> Independent chains are several times faster than one dependent chain: the core's pipelines and SIMD units were idle most of the time with one chain. Even the "fast" number is far below the core's peak, because without <code>-march=native</code> gcc only uses 2-wide SSE2 vectors.</li>
-<li><strong>Cache levels.</strong> The read bandwidth is highest while the array fits in the L1 and L2 caches, drops when it exceeds L2, and drops again when it exceeds L3 and has to come from DRAM.</li>
-<li><strong>Latency.</strong> A dependent load costs about a nanosecond in L1, a few in L2, tens in L3 and over a hundred from DRAM: this is the latency that random access patterns (linked lists, hash tables, sparse matrices) pay.</li>
-<li><strong>Threads and bandwidth.</strong> One thread does not saturate memory (Little's law, exercise 1.3); two threads get more total bandwidth. On large servers the bandwidth keeps rising up to about a quarter to a half of the cores, then flattens: a memory-bound program stops scaling when the memory system is saturated, however many cores remain.</li>
-</ul></div></details>
+<li><strong>Arithmetic.</strong> 16 independent chains run <strong>8 times faster</strong> than one dependent chain (0.29 against 2.31 ns per operation): with one chain the pipelines and vector lanes were idle most of the time. 2.31 ns is the latency of one multiply plus one add, about 7 cycles; 6.9 GFLOP/s is still far below the core's peak, because without <code>-march=native</code> gcc uses only 2-wide SSE2 vectors and no FMA instructions.</li>
+<li><strong>Cache levels.</strong> 54 GB/s while the array fits in the 32 KiB or 48 KiB L1 cache (16 KiB); about 30 GB/s from 64 KiB to 1 MiB (the L2 cache); 20–26 GB/s for 4–16 MiB (the L3 cache, shared with other jobs on this machine); and <strong>8.5 GB/s</strong> from DRAM, more than six times slower than L1.</li>
+<li><strong>Latency.</strong> A dependent load costs 1.5 ns in L1, 3.8 ns in L2, 12 ns at 1 MiB and, for 64 MiB, 369 ns: the DRAM latency plus a miss in the address-translation cache (TLB) on almost every access, because random accesses jump between 4 KiB pages. This is what pointer-chasing data structures (linked lists, trees, hash tables, sparse matrices) pay.</li>
+<li><strong>Threads and bandwidth.</strong> One thread reads 6.2 GB/s from DRAM, two threads 11.7 GB/s: one core cannot keep enough requests in flight to saturate the memory system (Little's law, section 1.3). On a large server the bandwidth keeps rising up to roughly a quarter to a half of the cores and then flattens: a memory-bound program stops scaling when the memory system is saturated, however many cores remain.</li>
+</ul>
+<p>The runner is shared with other users, so your numbers will vary from run to run, sometimes a lot; that's why the program keeps the best of several measurements. Run it a few times, and then on your own computer.</p></div></details>
   <div class="module-done"><button class="btn" id="mark-done" data-mod="01-why-parallel">Mark module as completed ✓</button></div>
   <nav class="prevnext"><span></span><a class="next" href="../progress.html">See your progress →</a></nav>
 </article></main>
 </div>
 <div id="toast" class="toast" hidden></div>
-<script src="../assets/search-index.js?v=a75debf1e5" defer></script>
-<script src="../assets/memviz.js?v=a75debf1e5" defer></script>
-<script src="../assets/widgets.js?v=a75debf1e5" defer></script>
-<script src="../assets/app.js?v=a75debf1e5" defer></script>
+<script src="../assets/search-index.js?v=507a023bdb" defer></script>
+<script src="../assets/memviz.js?v=507a023bdb" defer></script>
+<script src="../assets/widgets.js?v=507a023bdb" defer></script>
+<script src="../assets/app.js?v=507a023bdb" defer></script>
 </body>
 </html>
