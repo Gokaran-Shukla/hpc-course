@@ -601,8 +601,27 @@ int main(int argc, char **argv) {
 **Output on the course runner**
 
 ```text
-@@OUT30@@
+dvec_create with n = 3 on 4 processes: error 1 (too few elements, as expected)
+
+private (MPI_Comm_dup) communicator:
+  library dot(x, shift(x)) = 333334000 (expected 333334000): correct
+  application message on rank 1: correct
+
+shared (no dup) communicator:
+  library dot(x, shift(x)) = 336369845 (expected 333334000): WRONG
+  application message on rank 1: WRONG (it received library data)
 ```
 
-@@INTERP30@@
+**Reading the results.**
+
+- **Error handling.** The impossible vector (3 elements for 4 processes) is rejected on every process with the library's error code, and the program carries on. Every process evaluates the same condition, so no process is left waiting in a collective that the others skipped.
+- **With a private communicator**, the library and the application share the same processes, the same tag 0 and a wildcard receive, and nothing goes wrong. The library's messages travel on the duplicate's context, and the application's wildcard receive on `MPI_COMM_WORLD` can't see them.
+- **Without it**, both go wrong at once, and silently:
+  - The application's pending wildcard receive on rank 1 was posted first, so it takes the library's message from rank 0. That message is element 250, the last one rank 0 owns.
+  - The library's receive then gets the application's 12345.
+  - The dot product is off by 251 · (12345 − 250) = 3 035 845.
+  
+  Nothing crashes, and no error is reported. In a real code, a corrupted value like this would propagate into the physics. With different timing or message sizes, the same mistake can become a deadlock or work correctly on most runs, which makes it very hard to debug.
+- **Process counts.** The result is the same under the course's MPI and under Open MPI, and with 2 processes. With 1 process the program only checks error handling and the library result: there is no rank 1 to send an application message to, so nothing can be stolen.
+- **The general rule.** Any code that may be called by someone else's code — a library, a solver module, a coupling layer — communicates only on a communicator it created itself. MPI's matching rules guarantee isolation only between different communicators: tags and wildcards don't provide it.
 :::
