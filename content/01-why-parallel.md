@@ -8,7 +8,7 @@ summary: Why every fast computer is a parallel computer, and what the hardware l
 
 This course teaches you to write programs that use many processors at once: the cores of one machine with **OpenMP**, and many machines with **MPI**. Before writing any parallel code, you need a picture of the hardware, because parallel performance is almost always explained by it: how many operations a core can do per cycle, how fast data arrives from memory, and how expensive it is to move data between cores and between machines. This module builds that picture, measures it, and introduces the programming models.
 
-Everything in this course runs in your browser. OpenMP programs compile with gcc and run on a machine with **2 cores**. MPI programs run as several real processes that exchange real messages. Press **▶ Run** on any example; edit it with **✎ Edit**.
+Everything in this course runs in your browser. OpenMP programs compile with gcc and run on a shared cloud machine with **2 cores** (always correct, but its timings are noisy and parallel speedups there are unreliable: for performance studies, rerun the course's programs on your own machine or cluster). MPI programs run as several real processes that exchange real messages. Press **▶ Run** on any example; edit it with **✎ Edit**.
 
 ## 1.1 The end of free speed
 

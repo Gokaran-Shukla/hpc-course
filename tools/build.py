@@ -812,7 +812,7 @@ def build() -> None:
 <p class="lede">Write any C program here and press <kbd>Ctrl</kbd>+<kbd>Enter</kbd> to compile it with gcc
 (<code>-O2 -fopenmp</code>) and run it on Compiler Explorer. Programs that include <code>&lt;mpi.h&gt;</code> run as
 several MPI processes: put <code>// mpirun -np 4</code> (any number from 1 to 16) in the program to choose how many.
-The runner has 2 CPU cores. Your code is saved in this browser.</p>
+The runner reports 2 CPU cores, but it is a <b>shared, CPU-limited sandbox</b>: results are always correct, while <b>timings and parallel speedups there are unreliable</b> (at busy times two threads can even run slower than one). Measure performance on your own machine or cluster. Your code is saved in this browser.</p>
 <div class="code runnable playground" data-lang="c" data-mode="" id="pg">
 <div class="code-head"><span class="code-label">C · playground</span><span class="code-actions"></span></div>
 <pre><code></code></pre>
