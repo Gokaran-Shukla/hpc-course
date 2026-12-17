@@ -554,8 +554,21 @@ int main(int argc, char **argv) {
 **Output on the course runner**
 
 ```text
-@@OUT31@@
+sum of 1000000 values with magnitudes from 1e-8 to 1e8
+
+processes  plain double sum         exact fixed-point sum    plain - exact
+        1  -466213149.20605135      -466213149.2060287       -2.26e-05
+        2  -466213149.2059145       -466213149.2060287       0.000114
+        4  -466213149.20588338      -466213149.2060287       0.000145
+        1  -466213149.20611072      (one process, summed in reverse order)
 ```
 
-@@INTERP31@@
+**Reading the results.**
+
+- **The plain sum changes with the process count.** −466213149.20605135 on one process, …9145 on two, …88338 on four, and …611072 on one process summed backwards. These are four different answers from the same million numbers. The differences, up to 1.5·10⁻⁴, are about 3·10⁻¹³ relative to the sum. That is about what rounding errors of 1.1·10⁻¹⁶ per addition, applied to partial sums of up to 10⁸–10⁹, accumulate over 10⁶ additions. None of the four values is wrong by the standards of floating point, but none is bitwise reproducible across configurations.
+- **The exact sum is identical in every configuration**, to all 17 digits and therefore to the last bit. Integer addition doesn't care how the work was divided or in which order MPI combined the parts.
+- **Implementations differ too.** With Open MPI, the plain sum on 4 processes was −466213149.20588303 instead of …88338: a different reduction tree in the library gives a different last digit. The exact sums agree under both implementations, and also on 8 processes.
+- **How exact is "exact"?** The fixed-point method is exact for the values truncated to multiples of 2⁻⁶⁰ ≈ 8.7·10⁻¹⁹. Over 10⁶ values, that truncation could shift the true sum by at most about 10⁻¹², far below the plain sum's error, and it is the same in every run. The single conversion to double at the end then rounds correctly. So the exact result is also the most accurate one. With only 53 bits for 9 integer digits, a double can represent the sum only to about 6·10⁻⁸, which is why the printed exact value ends where it does.
+- **Cost.** The 128-bit additions and conversions make the local loop slightly slower, and generating the data dominates here anyway. The reduction moves 16 bytes instead of 8. For a scalar this is negligible. Libraries like ReproBLAS make the same guarantee for full-range doubles at about 2–4 times the cost of a plain sum.
+- **When it matters.** It matters for debugging (comparing runs bit for bit across process counts), regression testing without tolerances, and legal or certification requirements. It also matters for algorithms whose control flow depends on a reduction, such as iteration counts or adaptive decisions, because different decisions on different runs make results diverge entirely. For everything else, tolerance-based testing (this module's exercise) is the practical standard.
 :::

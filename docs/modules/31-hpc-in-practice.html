@@ -7,8 +7,8 @@
 <meta name="description" content="Learn parallel programming with OpenMP and MPI, from your first parallel loop to hybrid codes that scale on supercomputers: shared and distributed memory, performance, parallel algorithms and real scientific applications">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23b4412f'/><text x='50' y='68' text-anchor='middle' fill='white' font-family='monospace' font-weight='bold' font-size='40'>HPC</text></svg>">
 <script>try{var t=localStorage.getItem('hpc-theme');if(t)document.documentElement.dataset.theme=t;else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark';}catch(e){}</script>
-<link rel="stylesheet" href="../assets/style.css?v=68d25fc215">
-<link rel="stylesheet" href="../assets/pygments.css?v=68d25fc215">
+<link rel="stylesheet" href="../assets/style.css?v=4f0f7e55bd">
+<link rel="stylesheet" href="../assets/pygments.css?v=4f0f7e55bd">
 
 </head>
 <body data-page="module" data-root="../">
@@ -597,17 +597,37 @@ int main(int argc, char **argv) {
 <li><strong>L71–L72</strong> Free the operation and the type.</li>
 </ul>
 <p><strong>Output on the course runner</strong></p>
-<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">@@OUT31@@
-</span></code></pre><textarea class="raw" hidden>@@OUT31@@</textarea></div>
-<p>@@INTERP31@@</p></div></details>
+<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">sum of 1000000 values with magnitudes from 1e-8 to 1e8
+</span><span class="ln">
+</span><span class="ln">processes  plain double sum         exact fixed-point sum    plain - exact
+</span><span class="ln">        1  -466213149.20605135      -466213149.2060287       -2.26e-05
+</span><span class="ln">        2  -466213149.2059145       -466213149.2060287       0.000114
+</span><span class="ln">        4  -466213149.20588338      -466213149.2060287       0.000145
+</span><span class="ln">        1  -466213149.20611072      (one process, summed in reverse order)
+</span></code></pre><textarea class="raw" hidden>sum of 1000000 values with magnitudes from 1e-8 to 1e8
+
+processes  plain double sum         exact fixed-point sum    plain - exact
+        1  -466213149.20605135      -466213149.2060287       -2.26e-05
+        2  -466213149.2059145       -466213149.2060287       0.000114
+        4  -466213149.20588338      -466213149.2060287       0.000145
+        1  -466213149.20611072      (one process, summed in reverse order)</textarea></div>
+<p><strong>Reading the results.</strong></p>
+<ul>
+<li><strong>The plain sum changes with the process count.</strong> −466213149.20605135 on one process, …9145 on two, …88338 on four, and …611072 on one process summed backwards. These are four different answers from the same million numbers. The differences, up to 1.5·10⁻⁴, are about 3·10⁻¹³ relative to the sum. That is about what rounding errors of 1.1·10⁻¹⁶ per addition, applied to partial sums of up to 10⁸–10⁹, accumulate over 10⁶ additions. None of the four values is wrong by the standards of floating point, but none is bitwise reproducible across configurations.</li>
+<li><strong>The exact sum is identical in every configuration</strong>, to all 17 digits and therefore to the last bit. Integer addition doesn't care how the work was divided or in which order MPI combined the parts.</li>
+<li><strong>Implementations differ too.</strong> With Open MPI, the plain sum on 4 processes was −466213149.20588303 instead of …88338: a different reduction tree in the library gives a different last digit. The exact sums agree under both implementations, and also on 8 processes.</li>
+<li><strong>How exact is "exact"?</strong> The fixed-point method is exact for the values truncated to multiples of 2⁻⁶⁰ ≈ 8.7·10⁻¹⁹. Over 10⁶ values, that truncation could shift the true sum by at most about 10⁻¹², far below the plain sum's error, and it is the same in every run. The single conversion to double at the end then rounds correctly. So the exact result is also the most accurate one. With only 53 bits for 9 integer digits, a double can represent the sum only to about 6·10⁻⁸, which is why the printed exact value ends where it does.</li>
+<li><strong>Cost.</strong> The 128-bit additions and conversions make the local loop slightly slower, and generating the data dominates here anyway. The reduction moves 16 bytes instead of 8. For a scalar this is negligible. Libraries like ReproBLAS make the same guarantee for full-range doubles at about 2–4 times the cost of a plain sum.</li>
+<li><strong>When it matters.</strong> It matters for debugging (comparing runs bit for bit across process counts), regression testing without tolerances, and legal or certification requirements. It also matters for algorithms whose control flow depends on a reduction, such as iteration counts or adaptive decisions, because different decisions on different runs make results diverge entirely. For everything else, tolerance-based testing (this module's exercise) is the practical standard.</li>
+</ul></div></details>
   <div class="module-done"><button class="btn" id="mark-done" data-mod="31-hpc-in-practice">Mark module as completed ✓</button></div>
   <nav class="prevnext"><a class="prev" href="30-libraries-ecosystem.html">← 30. Libraries and the HPC Software Ecosystem</a><a class="next" href="../progress.html">See your progress →</a></nav>
 </article></main>
 </div>
 <div id="toast" class="toast" hidden></div>
-<script src="../assets/search-index.js?v=68d25fc215" defer></script>
-<script src="../assets/memviz.js?v=68d25fc215" defer></script>
-<script src="../assets/widgets.js?v=68d25fc215" defer></script>
-<script src="../assets/app.js?v=68d25fc215" defer></script>
+<script src="../assets/search-index.js?v=4f0f7e55bd" defer></script>
+<script src="../assets/memviz.js?v=4f0f7e55bd" defer></script>
+<script src="../assets/widgets.js?v=4f0f7e55bd" defer></script>
+<script src="../assets/app.js?v=4f0f7e55bd" defer></script>
 </body>
 </html>
