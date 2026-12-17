@@ -7,8 +7,8 @@
 <meta name="description" content="Learn parallel programming with OpenMP and MPI, from your first parallel loop to hybrid codes that scale on supercomputers: shared and distributed memory, performance, parallel algorithms and real scientific applications">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23b4412f'/><text x='50' y='68' text-anchor='middle' fill='white' font-family='monospace' font-weight='bold' font-size='40'>HPC</text></svg>">
 <script>try{var t=localStorage.getItem('hpc-theme');if(t)document.documentElement.dataset.theme=t;else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark';}catch(e){}</script>
-<link rel="stylesheet" href="../assets/style.css?v=036531e92b">
-<link rel="stylesheet" href="../assets/pygments.css?v=036531e92b">
+<link rel="stylesheet" href="../assets/style.css?v=cb4635ab9c">
+<link rel="stylesheet" href="../assets/pygments.css?v=cb4635ab9c">
 
 </head>
 <body data-page="module" data-root="../">
@@ -943,17 +943,24 @@ int main(int argc, char **argv) {
 <li><strong>L113–L115</strong> Free the windows (which also frees their memory) and the communicator.</li>
 </ul>
 <p><strong>Output on the course runner</strong></p>
-<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">@@OUT20@@
-</span></code></pre><textarea class="raw" hidden>@@OUT20@@</textarea></div>
-<p>@@INTERP20@@</p></div></details>
+<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">static blocks    total 102100521, imbalance work 1.87 time 1.79, 0.162 s  [rows: 100 100 100 100]
+</span><span class="ln">static cyclic    total 102100521, imbalance work 1.01 time 1.00, 0.459 s  [rows: 100 100 100 100]
+</span><span class="ln">dynamic counter  total 102100521, imbalance work 1.01 time 1.00, 0.156 s  [rows: 132 69 126 73]
+</span></code></pre><textarea class="raw" hidden>static blocks    total 102100521, imbalance work 1.87 time 1.79, 0.162 s  [rows: 100 100 100 100]
+static cyclic    total 102100521, imbalance work 1.01 time 1.00, 0.459 s  [rows: 100 100 100 100]
+dynamic counter  total 102100521, imbalance work 1.01 time 1.00, 0.156 s  [rows: 132 69 126 73]</textarea></div>
+<p><strong>Correctness.</strong> All three versions find the same total, 102 100 521 iterations, which is also what one process computes alone: every row was computed exactly once and its result reached rank 0 through the shared array.</p>
+<p><strong>Load balance.</strong> With contiguous blocks, the process that gets the middle of the image does 1.87 times the average work: the expensive rows are concentrated there. The cyclic distribution spreads them out (1.01), because neighbouring rows have similar costs. The dynamic counter also reaches 1.01 without knowing anything about the costs: each process simply takes another row whenever it's free.</p>
+<p><strong>Time.</strong> On a machine with one core per process, the time of the static-block version would be about 1.87 times that of the balanced versions. Here it isn't: the runner's 4 processes share fewer than 4 cores, so processes that finish early give their CPU time to the overloaded one, which partly hides the imbalance. The 0.459 s of the cyclic run is runner noise (another job took the CPU for a moment; rerun it and it changes). The dynamic version's row counts per process (132, 69, 126, 73) show what self-scheduling does on unequal processors: the processes that happened to get more CPU time took more rows, so the <strong>times</strong> stayed balanced (1.00) although the processes were not equally fast. On the dedicated test machine (4 processes, 2 cores), the three versions took 0.146, 0.138 and 0.143 s, with the same imbalance figures; with 2 processes, 0.140, 0.142 and 0.138 s; with 1 process, 0.29 s.</p>
+<p><strong>Cost of the counter.</strong> The dynamic version performs 400 + P <code>MPI_Fetch_and_op</code> calls, each a round trip to rank 0 (a few microseconds, or around one microsecond with network atomics): negligible next to rows that take tens to hundreds of microseconds. For much finer work units, take chunks of several rows per fetch (an extension), trading a little balance for fewer remote operations.</p></div></details>
   <div class="module-done"><button class="btn" id="mark-done" data-mod="20-mpi-rma">Mark module as completed ✓</button></div>
   <nav class="prevnext"><a class="prev" href="19-mpi-communicators.html">← 19. MPI VI: Communicators, Groups and Topologies</a><a class="next" href="../progress.html">See your progress →</a></nav>
 </article></main>
 </div>
 <div id="toast" class="toast" hidden></div>
-<script src="../assets/search-index.js?v=036531e92b" defer></script>
-<script src="../assets/memviz.js?v=036531e92b" defer></script>
-<script src="../assets/widgets.js?v=036531e92b" defer></script>
-<script src="../assets/app.js?v=036531e92b" defer></script>
+<script src="../assets/search-index.js?v=cb4635ab9c" defer></script>
+<script src="../assets/memviz.js?v=cb4635ab9c" defer></script>
+<script src="../assets/widgets.js?v=cb4635ab9c" defer></script>
+<script src="../assets/app.js?v=cb4635ab9c" defer></script>
 </body>
 </html>

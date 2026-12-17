@@ -66,7 +66,7 @@
   let BMPI = null;
   async function bmpiHeader() {
     if (BMPI) return BMPI;
-    const r = await fetch(ROOT + "assets/bmpi/mpi.h");
+    const r = await fetch(ROOT + "assets/bmpi/mpi.h", { cache: "no-cache" });
     BMPI = await r.text();
     return BMPI;
   }
@@ -277,7 +277,7 @@
   let HARNESS = null;
   async function harness() {
     if (HARNESS) return HARNESS;
-    const r = await fetch(ROOT + "assets/harness.h");
+    const r = await fetch(ROOT + "assets/harness.h", { cache: "no-cache" });
     HARNESS = await r.text();
     return HARNESS;
   }

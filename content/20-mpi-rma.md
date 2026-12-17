@@ -716,8 +716,16 @@ int main(int argc, char **argv) {
 **Output on the course runner**
 
 ```text
-@@OUT20@@
+static blocks    total 102100521, imbalance work 1.87 time 1.79, 0.162 s  [rows: 100 100 100 100]
+static cyclic    total 102100521, imbalance work 1.01 time 1.00, 0.459 s  [rows: 100 100 100 100]
+dynamic counter  total 102100521, imbalance work 1.01 time 1.00, 0.156 s  [rows: 132 69 126 73]
 ```
 
-@@INTERP20@@
+**Correctness.** All three versions find the same total, 102 100 521 iterations, which is also what one process computes alone: every row was computed exactly once and its result reached rank 0 through the shared array.
+
+**Load balance.** With contiguous blocks, the process that gets the middle of the image does 1.87 times the average work: the expensive rows are concentrated there. The cyclic distribution spreads them out (1.01), because neighbouring rows have similar costs. The dynamic counter also reaches 1.01 without knowing anything about the costs: each process simply takes another row whenever it's free.
+
+**Time.** On a machine with one core per process, the time of the static-block version would be about 1.87 times that of the balanced versions. Here it isn't: the runner's 4 processes share fewer than 4 cores, so processes that finish early give their CPU time to the overloaded one, which partly hides the imbalance. The 0.459 s of the cyclic run is runner noise (another job took the CPU for a moment; rerun it and it changes). The dynamic version's row counts per process (132, 69, 126, 73) show what self-scheduling does on unequal processors: the processes that happened to get more CPU time took more rows, so the **times** stayed balanced (1.00) although the processes were not equally fast. On the dedicated test machine (4 processes, 2 cores), the three versions took 0.146, 0.138 and 0.143 s, with the same imbalance figures; with 2 processes, 0.140, 0.142 and 0.138 s; with 1 process, 0.29 s.
+
+**Cost of the counter.** The dynamic version performs 400 + P `MPI_Fetch_and_op` calls, each a round trip to rank 0 (a few microseconds, or around one microsecond with network atomics): negligible next to rows that take tens to hundreds of microseconds. For much finer work units, take chunks of several rows per fetch (an extension), trading a little balance for fewer remote operations.
 :::
