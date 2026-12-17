@@ -802,6 +802,8 @@ static MPI_Message bmpi_take(bmsg *m, bmsg *prev, MPI_Comm comm) {
     return btab_add(&b_msgs, h);
 }
 BF int MPI_Improbe(int src, int tag, MPI_Comm comm, int *flag, MPI_Message *msg, MPI_Status *st) {
+    *flag = 0;
+    bmpi_empty_status(st);
     BINIT();
     BCOMM(c, comm);
     if (src == MPI_PROC_NULL) { *flag = 1; *msg = MPI_MESSAGE_NO_PROC; bmpi_empty_status(st); return 0; }
@@ -814,6 +816,7 @@ BF int MPI_Improbe(int src, int tag, MPI_Comm comm, int *flag, MPI_Message *msg,
     return MPI_SUCCESS;
 }
 BF int MPI_Mprobe(int src, int tag, MPI_Comm comm, MPI_Message *msg, MPI_Status *st) {
+    bmpi_empty_status(st);
     BINIT();
     BCOMM(c, comm);
     if (src == MPI_PROC_NULL) { *msg = MPI_MESSAGE_NO_PROC; bmpi_empty_status(st); return 0; }

@@ -1743,6 +1743,8 @@ static MPI_Message bmpi_take(bmsg *m, bmsg *prev, MPI_Comm comm) {
     return btab_add(&b_msgs, h);
 }
 BF int MPI_Improbe(int src, int tag, MPI_Comm comm, int *flag, MPI_Message *msg, MPI_Status *st) {
+    *flag = 0;
+    bmpi_empty_status(st);
     BINIT();
     BCOMM(c, comm);
     if (src == MPI_PROC_NULL) { *flag = 1; *msg = MPI_MESSAGE_NO_PROC; bmpi_empty_status(st); return 0; }
@@ -1755,6 +1757,7 @@ BF int MPI_Improbe(int src, int tag, MPI_Comm comm, int *flag, MPI_Message *msg,
     return MPI_SUCCESS;
 }
 BF int MPI_Mprobe(int src, int tag, MPI_Comm comm, MPI_Message *msg, MPI_Status *st) {
+    bmpi_empty_status(st);
     BINIT();
     BCOMM(c, comm);
     if (src == MPI_PROC_NULL) { *msg = MPI_MESSAGE_NO_PROC; bmpi_empty_status(st); return 0; }
@@ -3254,6 +3257,7 @@ BF int MPI_Get_address(const void *p, MPI_Aint *a) { *a = (MPI_Aint)(intptr_t)p;
 BF MPI_Aint MPI_Aint_add(MPI_Aint a, MPI_Aint b) { return a + b; }
 BF MPI_Aint MPI_Aint_diff(MPI_Aint a, MPI_Aint b) { return a - b; }
 BF int MPI_Pack_size(int count, MPI_Datatype dt, MPI_Comm comm, int *size) {
+    *size = 0;
     BTYPE_CHECK(t, dt);
     *size = (int)((size_t)count * t->size);
     return 0;
