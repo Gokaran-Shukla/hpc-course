@@ -7,8 +7,8 @@
 <meta name="description" content="Learn parallel programming with OpenMP and MPI, from your first parallel loop to hybrid codes that scale on supercomputers: shared and distributed memory, performance, parallel algorithms and real scientific applications">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23b4412f'/><text x='50' y='68' text-anchor='middle' fill='white' font-family='monospace' font-weight='bold' font-size='40'>HPC</text></svg>">
 <script>try{var t=localStorage.getItem('hpc-theme');if(t)document.documentElement.dataset.theme=t;else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark';}catch(e){}</script>
-<link rel="stylesheet" href="../assets/style.css?v=36e2246196">
-<link rel="stylesheet" href="../assets/pygments.css?v=36e2246196">
+<link rel="stylesheet" href="../assets/style.css?v=4f25979c17">
+<link rel="stylesheet" href="../assets/pygments.css?v=4f25979c17">
 
 </head>
 <body data-page="module" data-root="../">
@@ -633,17 +633,38 @@ int main(int argc, char **argv) {
 <li><strong>L112–L116</strong> The comparison table and the two checksums, which may differ only in the last bits (the final sum is formed in a different order for different partitions).</li>
 </ul>
 <p><strong>Output on the course runner</strong></p>
-<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">@@OUT25@@
-</span></code></pre><textarea class="raw" hidden>@@OUT25@@</textarea></div>
-<p>@@INTERP25@@</p></div></details>
+<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">static   final boundaries: 0 1024 2048 3072 4096
+</span><span class="ln">dynamic  final boundaries: 0 2796 3357 3496 4096
+</span><span class="ln">
+</span><span class="ln">version   avg max/mean  parallel work  vs ideal cells sent   time s
+</span><span class="ln">static           2.615        1462780      262%          0    1.061
+</span><span class="ln">dynamic          1.293         723133      129%       9309    1.406
+</span><span class="ln">checksums 6711076.275686 and 6711076.275686: relative difference 1.4e-14
+</span></code></pre><textarea class="raw" hidden>static   final boundaries: 0 1024 2048 3072 4096
+dynamic  final boundaries: 0 2796 3357 3496 4096
+
+version   avg max/mean  parallel work  vs ideal cells sent   time s
+static           2.615        1462780      262%          0    1.061
+dynamic          1.293         723133      129%       9309    1.406
+checksums 6711076.275686 and 6711076.275686: relative difference 1.4e-14</textarea></div>
+<p><strong>Reading the results.</strong></p>
+<ul>
+<li><strong>The work-based numbers are the result, and they are deterministic.</strong> They are the same on every machine and with any MPI library. With the static partition, the process holding the hot spot has on average 2.6 times the mean work. The run's "parallel work", which is what its time is proportional to on dedicated cores, is 262 % of the ideal. Periodic weighted repartitioning cuts the average imbalance to 1.29, and the parallel work falls to 129 % of the ideal: half as much. That is a predicted speedup of 2.0 from load balancing alone.</li>
+<li><strong>Why not 100 %?</strong> Within each 10-step period the hot spot moves 150 cells while the partition stays fixed. The hot spot is also only about 400 cells wide, so its cells are a large share of a part, and every bit of drift shows. Rebalancing every 5 steps brings the dynamic version to 114 % (try it), with about the same total migration, since the cells move in smaller batches. Every 40 steps gives 199 %, with half the migration.</li>
+<li><strong>The final boundaries tell the story.</strong> At the end the hot spot is near cell 3500. Processes 1 and 2 own only 561 and 139 cells around it, while process 0 owns 2796 cheap cells: equal work, very unequal counts.</li>
+<li><strong>Migration volume.</strong> 9309 cells were sent in 19 repartitionings, about 490 per repartitioning, or 12 % of the domain. Here a cell is one double, so that is about 4 KiB. In a real code a cell carries many variables, and its neighbours' connectivity, so migration costs much more. That cost is exactly what the cost–benefit test in this module's exercise weighs.</li>
+<li><strong>The checksums agree to 1.4·10⁻¹⁴.</strong> The two runs differ only in the order of the final sum, which proves that migration lost or duplicated no cell.</li>
+<li><strong>Times on the course runner.</strong> There, the dynamic version was <em>slower</em>: 1.41 s against 1.06 s. The runner executes the 4 processes on 2 shared, throttled cores. When processes outnumber cores, the operating system time-slices them, so the busiest process no longer determines the step time. The total work does, and repartitioning doesn't reduce that. What remains is the overhead: the migration and the extra synchronisation of an oversubscribed run. Load balancing pays off only when each process has a core of its own.</li>
+<li><strong>Measured on a dedicated machine.</strong> I ran Open MPI on 2 dedicated cores with 2 processes. The model predicts a speedup of 1774217/1288140 = 1.38: 159 % → 115 % of the ideal. Measured: 0.384 s → 0.238 s, a speedup of 1.6. That is somewhat better than predicted, because the work per cell isn't exactly proportional to the weight: the integer truncation in <code>work()</code> and the cache behaviour of smaller parts both play a part. With 4 processes on 4 dedicated cores, expect close to the predicted factor of 2.</li>
+</ul></div></details>
   <div class="module-done"><button class="btn" id="mark-done" data-mod="25-load-balancing">Mark module as completed ✓</button></div>
   <nav class="prevnext"><a class="prev" href="24-performance-scalability.html">← 24. Performance Analysis and Scalability at Scale</a><a class="next" href="../progress.html">See your progress →</a></nav>
 </article></main>
 </div>
 <div id="toast" class="toast" hidden></div>
-<script src="../assets/search-index.js?v=36e2246196" defer></script>
-<script src="../assets/memviz.js?v=36e2246196" defer></script>
-<script src="../assets/widgets.js?v=36e2246196" defer></script>
-<script src="../assets/app.js?v=36e2246196" defer></script>
+<script src="../assets/search-index.js?v=4f25979c17" defer></script>
+<script src="../assets/memviz.js?v=4f25979c17" defer></script>
+<script src="../assets/widgets.js?v=4f25979c17" defer></script>
+<script src="../assets/app.js?v=4f25979c17" defer></script>
 </body>
 </html>
