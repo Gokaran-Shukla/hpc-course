@@ -565,8 +565,27 @@ int main(int argc, char **argv) {
 **Output on the course runner**
 
 ```text
-@@OUT23@@
+thread level provided: 1 (FUNNELED = 1), 2 processes
+  rank 0 (node-local 0 of 2): thread 1 on cpu 1 thread 0 on cpu 1
+  rank 1 (node-local 1 of 2): thread 1 on cpu 1 thread 0 on cpu 1
+2 cores on the node, 2 processes on it -> 1 thread(s) per process
+2 x 1 thread(s): 0.251 s, checksum 10499.9409268332
+2 x 1 thread(s): 0.756 s, checksum 10499.9409268332
+2 x 2 thread(s): 1.006 s, checksum 10499.9409268332  (oversubscribed)
 ```
 
-@@INTERP23@@
+**Correctness.** All three runs give the same checksum, to the last digit, and so do runs with 1 process: the threads divide the rows of each process, but every point is computed from the same four values in the same order, whatever the configuration.
+
+**Placement.** The runner reports 2 cores, so with 2 processes each gets 1 thread. The placement report is revealing: at the moment it was taken, **all four threads of both processes ran on CPU 1**. Nothing binds them, so the operating system is free to put them anywhere, and on this shared sandbox it sometimes gives the whole job a single CPU. That also explains the timings: the two identical "2 × 1" runs took 0.25 s and 0.76 s. On a real system, this is exactly what `--bind-to` / `OMP_PROC_BIND` prevent, and what the placement printout lets you check.
+
+**Oversubscription.** On the dedicated 2-core test machine, the same program gives:
+
+```text
+2 cores on the node, 2 processes on it -> 1 thread(s) per process
+2 x 1 thread(s): 0.062 s, checksum 10499.9409268332
+2 x 1 thread(s): 0.058 s, checksum 10499.9409268332
+2 x 2 thread(s): 0.753 s, checksum 10499.9409268332  (oversubscribed)
+```
+
+Running 2 threads per process, i.e. 4 threads on 2 cores, is **13 times slower**. The reason is waiting: an OpenMP thread that reaches the barrier at the end of a parallel loop spins, burning its core, while the thread it waits for may be descheduled on the same core, and the MPI process waiting in `MPI_Sendrecv` spins too. With `OMP_WAIT_POLICY=passive` (waiting threads sleep), the oversubscribed run takes 0.08–0.09 s, about the same as 2 × 1: the extra threads no longer hurt, but they don't help either, because there are no free cores. With one process, the automatic choice gives 1 × 2 threads: 0.049 s against 0.122 s with 1 thread, a speedup of 2.5 (super-linear, because each thread's half of the grid fits better in the cache). The rules that follow: processes × threads = cores, bind them, and check the placement.
 :::
