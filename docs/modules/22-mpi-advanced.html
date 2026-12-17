@@ -1,0 +1,974 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MPI IX: Threads, Errors, Tools and the Rest of the Standard · HPC Mastery</title>
+<meta name="description" content="Learn parallel programming with OpenMP and MPI, from your first parallel loop to hybrid codes that scale on supercomputers: shared and distributed memory, performance, parallel algorithms and real scientific applications">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23b4412f'/><text x='50' y='68' text-anchor='middle' fill='white' font-family='monospace' font-weight='bold' font-size='40'>HPC</text></svg>">
+<script>try{var t=localStorage.getItem('hpc-theme');if(t)document.documentElement.dataset.theme=t;else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark';}catch(e){}</script>
+<link rel="stylesheet" href="../assets/style.css?v=2231429ee3">
+<link rel="stylesheet" href="../assets/pygments.css?v=2231429ee3">
+
+</head>
+<body data-page="module" data-root="../">
+<div class="progress-bar" id="readbar"></div>
+<header class="topbar">
+  <button class="icon-btn" id="menu-btn" aria-label="Open navigation">☰</button>
+  <a class="brand" href="../index.html"><span class="logo">HPC</span> <span>HPC Mastery</span></a>
+  <div class="search-wrap">
+    <input id="search" type="search" placeholder="Search the course…  ( / )" autocomplete="off" aria-label="Search">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <nav class="top-links">
+    <a href="../playground.html">Playground</a>
+    <a href="../arena.html">Practice Arena</a>
+    <a href="../progress.html">Progress</a>
+  </nav>
+  <button class="icon-btn" id="theme-btn" aria-label="Toggle dark mode">◐</button>
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar"><div class="side-head">Course modules</div><ol class="modlist"><li class="side-part">Part I · Foundations of Parallel Computing</li><li class=""><a href="../modules/01-why-parallel.html" data-mod="01-why-parallel"><span class="mnum">1</span><span class="mtitle">Why Parallel Computing: From One Core to a Supercomputer</span><span class="mprog" data-mod="01-why-parallel"></span></a></li><li class=""><a href="../modules/02-performance-models.html" data-mod="02-performance-models"><span class="mnum">2</span><span class="mtitle">Measuring and Modelling Parallel Performance</span><span class="mprog" data-mod="02-performance-models"></span></a></li><li class=""><a href="../modules/03-concurrency.html" data-mod="03-concurrency"><span class="mnum">3</span><span class="mtitle">Concurrency Fundamentals: Threads, Races, Memory Models and Dependences</span><span class="mprog" data-mod="03-concurrency"></span></a></li><li class=""><a href="../modules/04-toolchain.html" data-mod="04-toolchain"><span class="mnum">4</span><span class="mtitle">The HPC Toolchain: Compilers, Builds, Clusters and Batch Jobs</span><span class="mprog" data-mod="04-toolchain"></span></a></li><li class="side-part">Part II · Shared-Memory Programming with OpenMP</li><li class=""><a href="../modules/05-omp-parallel.html" data-mod="05-omp-parallel"><span class="mnum">5</span><span class="mtitle">OpenMP I: Parallel Regions and the Data Environment</span><span class="mprog" data-mod="05-omp-parallel"></span></a></li><li class=""><a href="../modules/06-omp-worksharing.html" data-mod="06-omp-worksharing"><span class="mnum">6</span><span class="mtitle">OpenMP II: Work-Sharing Constructs and Loop Scheduling</span><span class="mprog" data-mod="06-omp-worksharing"></span></a></li><li class=""><a href="../modules/07-omp-sync.html" data-mod="07-omp-sync"><span class="mnum">7</span><span class="mtitle">OpenMP III: Synchronisation, Reductions and the Memory Model</span><span class="mprog" data-mod="07-omp-sync"></span></a></li><li class=""><a href="../modules/08-omp-tasks.html" data-mod="08-omp-tasks"><span class="mnum">8</span><span class="mtitle">OpenMP IV: Tasks, Dependences and Taskloops</span><span class="mprog" data-mod="08-omp-tasks"></span></a></li><li class=""><a href="../modules/09-omp-memory-numa.html" data-mod="09-omp-memory-numa"><span class="mnum">9</span><span class="mtitle">OpenMP V: Memory, Caches, NUMA and Thread Affinity</span><span class="mprog" data-mod="09-omp-memory-numa"></span></a></li><li class=""><a href="../modules/10-omp-simd.html" data-mod="10-omp-simd"><span class="mnum">10</span><span class="mtitle">OpenMP VI: SIMD Vectorisation</span><span class="mprog" data-mod="10-omp-simd"></span></a></li><li class=""><a href="../modules/11-omp-advanced.html" data-mod="11-omp-advanced"><span class="mnum">11</span><span class="mtitle">OpenMP VII: Advanced Features, Libraries and Portability</span><span class="mprog" data-mod="11-omp-advanced"></span></a></li><li class=""><a href="../modules/12-omp-offload.html" data-mod="12-omp-offload"><span class="mnum">12</span><span class="mtitle">OpenMP VIII: Offloading to GPUs and Accelerators</span><span class="mprog" data-mod="12-omp-offload"></span></a></li><li class=""><a href="../modules/13-omp-debug-tune.html" data-mod="13-omp-debug-tune"><span class="mnum">13</span><span class="mtitle">OpenMP IX: Debugging, Correctness Tools and Performance Tuning</span><span class="mprog" data-mod="13-omp-debug-tune"></span></a></li><li class="side-part">Part III · Distributed-Memory Programming with MPI</li><li class=""><a href="../modules/14-mpi-fundamentals.html" data-mod="14-mpi-fundamentals"><span class="mnum">14</span><span class="mtitle">MPI I: Fundamentals and the SPMD Model</span><span class="mprog" data-mod="14-mpi-fundamentals"></span></a></li><li class=""><a href="../modules/15-mpi-p2p.html" data-mod="15-mpi-p2p"><span class="mnum">15</span><span class="mtitle">MPI II: Point-to-Point Communication in Depth</span><span class="mprog" data-mod="15-mpi-p2p"></span></a></li><li class=""><a href="../modules/16-mpi-nonblocking.html" data-mod="16-mpi-nonblocking"><span class="mnum">16</span><span class="mtitle">MPI III: Nonblocking and Persistent Communication</span><span class="mprog" data-mod="16-mpi-nonblocking"></span></a></li><li class=""><a href="../modules/17-mpi-collectives.html" data-mod="17-mpi-collectives"><span class="mnum">17</span><span class="mtitle">MPI IV: Collective Communication</span><span class="mprog" data-mod="17-mpi-collectives"></span></a></li><li class=""><a href="../modules/18-mpi-datatypes.html" data-mod="18-mpi-datatypes"><span class="mnum">18</span><span class="mtitle">MPI V: Derived Datatypes</span><span class="mprog" data-mod="18-mpi-datatypes"></span></a></li><li class=""><a href="../modules/19-mpi-communicators.html" data-mod="19-mpi-communicators"><span class="mnum">19</span><span class="mtitle">MPI VI: Communicators, Groups and Topologies</span><span class="mprog" data-mod="19-mpi-communicators"></span></a></li><li class=""><a href="../modules/20-mpi-rma.html" data-mod="20-mpi-rma"><span class="mnum">20</span><span class="mtitle">MPI VII: One-Sided Communication and Shared-Memory Windows</span><span class="mprog" data-mod="20-mpi-rma"></span></a></li><li class=""><a href="../modules/21-mpi-io.html" data-mod="21-mpi-io"><span class="mnum">21</span><span class="mtitle">MPI VIII: Parallel I/O with MPI-IO</span><span class="mprog" data-mod="21-mpi-io"></span></a></li><li class="active"><a href="../modules/22-mpi-advanced.html" data-mod="22-mpi-advanced"><span class="mnum">22</span><span class="mtitle">MPI IX: Threads, Errors, Tools and the Rest of the Standard</span><span class="mprog" data-mod="22-mpi-advanced"></span></a></li></ol><div class="side-foot"><a href="../index.html#plan">Study plan</a> · <a href="../cheatsheet.html">Cheat sheet</a></div></aside>
+  <main class="content" id="main">
+<article class="module" data-module="22-mpi-advanced">
+  <div class="module-hero">
+    <div class="kicker">Module 22 <span class="pill focus">★★☆ Important</span><span class="pill">⏱ 10 h</span><span class="pill">10 quizzes</span><span class="pill">4 exercises</span></div>
+    <h1>MPI IX: Threads, Errors, Tools and the Rest of the Standard</h1>
+    <p class="lede">The parts of MPI that make programs robust, debuggable and portable. Thread support levels (MPI_Init_thread, SINGLE, FUNNELED, SERIALIZED, MULTIPLE), what each allows, MPI_Query_thread and the rules for multithreaded MPI (matched probe, per-thread communicators); error handling (MPI_ERRORS_ARE_FATAL, MPI_ERRORS_RETURN, MPI_ERRORS_ABORT, custom handlers, error codes and classes, user-defined error classes and strings) and fault tolerance; the PMPI profiling interface and how profilers wrap MPI; the MPI_T tool interface (control and performance variables); info objects and MPI-4 assertions; versions, MPI_Get_library_version and feature tests; dynamic processes (spawn, connect/accept); language bindings (mpi_f08, mpi4py, C++); large counts; launching, debugging and correctness checking of MPI programs (debuggers, MUST, valgrind, sanitizers); a checklist of common MPI bugs. Project - a self-made MPI profiler that wraps MPI calls, measures calls, bytes and time per function, and reports per-rank MPI time for an application with a load imbalance.</p>
+    <div class="mod-score" data-mod="22-mpi-advanced"></div>
+  </div>
+  <details class="toc" open><summary>In this module</summary><ol><li><a href="#22-1-mpi-and-threads">22.1 MPI and threads</a></li><li><a href="#22-2-error-handling">22.2 Error handling</a></li><li><a href="#22-3-the-profiling-interface-pmpi">22.3 The profiling interface (PMPI)</a></li><li><a href="#22-4-the-tool-information-interface-mpi_t">22.4 The tool information interface (MPI_T)</a></li><li><a href="#22-5-info-objects-and-assertions">22.5 Info objects and assertions</a></li><li><a href="#22-6-versions-and-portability">22.6 Versions and portability</a></li><li><a href="#22-7-dynamic-processes">22.7 Dynamic processes</a></li><li><a href="#22-8-other-languages">22.8 Other languages</a></li><li><a href="#22-9-large-counts">22.9 Large counts</a></li><li><a href="#22-10-launching-debugging-and-checking-mpi-programs">22.10 Launching, debugging and checking MPI programs</a></li><li><a href="#review-quiz">Review quiz</a></li><li><a href="#challenge-questions">Challenge questions</a></li><li><a href="#plan-your-project-an-mpi-profiler">Plan your project: an MPI profiler</a></li></ol></details>
+  <p>The previous modules covered how MPI processes communicate. This one covers what makes real MPI programs work in practice: using MPI from several threads, handling errors instead of crashing, measuring where the time goes, tuning with hints and tool interfaces, writing code that works across implementations and versions, and finding the bugs that every MPI program has at some point.</p>
+<h2 id="22-1-mpi-and-threads"><a class="anchor" href="#22-1-mpi-and-threads">#</a>22.1 MPI and threads</h2>
+<p>When a process runs several threads (OpenMP, pthreads; Module 23), MPI must know whether, and how, the threads will call it. <strong><code>MPI_Init_thread(&amp;argc, &amp;argv, required, &amp;provided)</code></strong> replaces <code>MPI_Init</code>: you request a level, and MPI returns the level it actually provides (which may be lower or higher). The four levels, in increasing order:</p>
+<table>
+<thead>
+<tr>
+<th>Level</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>MPI_THREAD_SINGLE</code></td>
+<td>only one thread exists</td>
+</tr>
+<tr>
+<td><code>MPI_THREAD_FUNNELED</code></td>
+<td>many threads, but only the <strong>main thread</strong> (the one that called <code>MPI_Init_thread</code>) makes MPI calls</td>
+</tr>
+<tr>
+<td><code>MPI_THREAD_SERIALIZED</code></td>
+<td>any thread may call MPI, but <strong>never two at the same time</strong> (the program guarantees it, e.g. with critical sections)</td>
+</tr>
+<tr>
+<td><code>MPI_THREAD_MULTIPLE</code></td>
+<td>any thread may call MPI at any time, concurrently</td>
+</tr>
+</tbody>
+</table>
+<p>The constants are ordered (<code>MPI_THREAD_SINGLE &lt; MPI_THREAD_FUNNELED &lt; MPI_THREAD_SERIALIZED &lt; MPI_THREAD_MULTIPLE</code>), so <code>provided &gt;= required</code> tests whether the request was met. Always check it: a program that needs <code>MULTIPLE</code> and silently runs with less has races inside the MPI library. <code>MPI_Query_thread(&amp;provided)</code> returns the level later; <code>MPI_Is_thread_main(&amp;flag)</code> tells whether the caller is the main thread.</p>
+<div class="code runnable" data-lang="c" data-mode=""><div class="code-head"><span class="code-label">C · MPI + OpenMP · 2 processes</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="c1">// mpirun -np 2</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdlib.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;omp.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;mpi.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">argc</span><span class="p">,</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">**</span><span class="n">argv</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">provided</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Init_thread</span><span class="p">(</span><span class="o">&amp;</span><span class="n">argc</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">argv</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_THREAD_FUNNELED</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">provided</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">provided</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">MPI_THREAD_FUNNELED</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="n">fprintf</span><span class="p">(</span><span class="n">stderr</span><span class="p">,</span><span class="w"> </span><span class="s">"MPI does not provide FUNNELED</span><span class="se">\n</span><span class="s">"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="n">MPI_Abort</span><span class="p">(</span><span class="n">MPI_COMM_WORLD</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">rank</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Comm_rank</span><span class="p">(</span><span class="n">MPI_COMM_WORLD</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">rank</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">local</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="cp">#pragma omp parallel num_threads(2) reduction(+:local)</span>
+</span><span class="ln"><span class="w">    </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="n">local</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">omp_get_thread_num</span><span class="p">()</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w">            </span><span class="cm">/* threads compute ... */</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">total</span><span class="p">;</span><span class="w">                                     </span><span class="cm">/* ... the main thread communicates */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Allreduce</span><span class="p">(</span><span class="o">&amp;</span><span class="n">local</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">total</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_DOUBLE</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_SUM</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_COMM_WORLD</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">flag</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Is_thread_main</span><span class="p">(</span><span class="o">&amp;</span><span class="n">flag</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">rank</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="n">printf</span><span class="p">(</span><span class="s">"total %g (requested FUNNELED, provided level %d, main thread: %d)</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span>
+</span><span class="ln"><span class="w">                          </span><span class="n">total</span><span class="p">,</span><span class="w"> </span><span class="n">provided</span><span class="p">,</span><span class="w"> </span><span class="n">flag</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Finalize</span><span class="p">();</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>// mpirun -np 2
+#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+#include &lt;omp.h&gt;
+#include &lt;mpi.h&gt;
+
+int main(int argc, char **argv) {
+    int provided;
+    MPI_Init_thread(&amp;argc, &amp;argv, MPI_THREAD_FUNNELED, &amp;provided);
+    if (provided &lt; MPI_THREAD_FUNNELED) {
+        fprintf(stderr, &quot;MPI does not provide FUNNELED\n&quot;);
+        MPI_Abort(MPI_COMM_WORLD, 1);
+    }
+    int rank;
+    MPI_Comm_rank(MPI_COMM_WORLD, &amp;rank);
+    double local = 0;
+    #pragma omp parallel num_threads(2) reduction(+:local)
+    {
+        local += omp_get_thread_num() + 1;            /* threads compute ... */
+    }
+    double total;                                     /* ... the main thread communicates */
+    MPI_Allreduce(&amp;local, &amp;total, 1, MPI_DOUBLE, MPI_SUM, MPI_COMM_WORLD);
+    int flag;
+    MPI_Is_thread_main(&amp;flag);
+    if (rank == 0) printf(&quot;total %g (requested FUNNELED, provided level %d, main thread: %d)\n&quot;,
+                          total, provided, flag);
+    MPI_Finalize();
+    return 0;
+}</textarea></div>
+<p>Rules for multithreaded MPI:</p>
+<ul>
+<li>With <code>FUNNELED</code>, an MPI call inside an OpenMP parallel region must come from the main thread (<code>#pragma omp masked</code>/<code>master</code>), usually followed by a barrier so other threads see the result.</li>
+<li>With <code>MULTIPLE</code>, concurrent receives with wildcards can match messages in any order between threads; <strong>probe–receive races</strong> need matched probes (<code>MPI_Mprobe</code>/<code>MPI_Mrecv</code>, Module 15.7).</li>
+<li>Collective calls on the <strong>same communicator</strong> must not be issued concurrently by different threads (their order would be undefined); give each thread its own communicator (<code>MPI_Comm_dup</code>) if threads do collectives independently.</li>
+<li><code>MULTIPLE</code> has a cost: internal locking can slow every MPI call, so request it only when needed. MPI-4 adds tools for scalable multithreaded communication (partitioned communication, Module 16.7; "MPI continuations" and endpoint proposals are under discussion).</li>
+</ul>
+<div class="exercise" data-eid="22-mpi-advanced-ex1"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Is the thread level good enough?</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p><code>level_ok(required)</code> must return 1 if the thread support level that MPI actually provides is <strong>at least</strong> <code>required</code>, and 0 otherwise. The starter fails when MPI provides more than was asked for. Fix it.</p></div><textarea class="ex-starter" hidden>#include &lt;mpi.h&gt;
+int level_ok(int required) {
+    int provided;
+    MPI_Query_thread(&amp;provided);
+    return provided == required;
+}</textarea><textarea class="ex-tests" hidden>// mpirun -np 2
+int main(int argc, char **argv) {
+    int provided;
+    MPI_Init_thread(&amp;argc, &amp;argv, MPI_THREAD_MULTIPLE, &amp;provided);
+    int rank;
+    MPI_Comm_rank(MPI_COMM_WORLD, &amp;rank);
+    CM_RANK(rank);
+    CHECK(level_ok(MPI_THREAD_SINGLE));
+    CHECK(level_ok(MPI_THREAD_FUNNELED));
+    CHECK_INT(level_ok(MPI_THREAD_MULTIPLE), provided &gt;= MPI_THREAD_MULTIPLE);
+    CHECK_INT(level_ok(MPI_THREAD_SERIALIZED), provided &gt;= MPI_THREAD_SERIALIZED);
+    MPI_Finalize();
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with gcc and run on Compiler Explorer (MPI tests run as several processes) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 4 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK(level_ok(MPI_THREAD_SINGLE));</code></li><li><code>CHECK(level_ok(MPI_THREAD_FUNNELED));</code></li><li><code>CHECK_INT(level_ok(MPI_THREAD_MULTIPLE), provided &gt;= MPI_THREAD_MULTIPLE);</code></li><li><code>CHECK_INT(level_ok(MPI_THREAD_SERIALIZED), provided &gt;= MPI_THREAD_SERIALIZED);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="c1">// mpirun -np 2</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">argc</span><span class="p">,</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">**</span><span class="n">argv</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">provided</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Init_thread</span><span class="p">(</span><span class="o">&amp;</span><span class="n">argc</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">argv</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_THREAD_MULTIPLE</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">provided</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">rank</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Comm_rank</span><span class="p">(</span><span class="n">MPI_COMM_WORLD</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">rank</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CM_RANK</span><span class="p">(</span><span class="n">rank</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK</span><span class="p">(</span><span class="n">level_ok</span><span class="p">(</span><span class="n">MPI_THREAD_SINGLE</span><span class="p">));</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK</span><span class="p">(</span><span class="n">level_ok</span><span class="p">(</span><span class="n">MPI_THREAD_FUNNELED</span><span class="p">));</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">level_ok</span><span class="p">(</span><span class="n">MPI_THREAD_MULTIPLE</span><span class="p">),</span><span class="w"> </span><span class="n">provided</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="n">MPI_THREAD_MULTIPLE</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">level_ok</span><span class="p">(</span><span class="n">MPI_THREAD_SERIALIZED</span><span class="p">),</span><span class="w"> </span><span class="n">provided</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="n">MPI_THREAD_SERIALIZED</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Finalize</span><span class="p">();</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>// mpirun -np 2
+int main(int argc, char **argv) {
+    int provided;
+    MPI_Init_thread(&amp;argc, &amp;argv, MPI_THREAD_MULTIPLE, &amp;provided);
+    int rank;
+    MPI_Comm_rank(MPI_COMM_WORLD, &amp;rank);
+    CM_RANK(rank);
+    CHECK(level_ok(MPI_THREAD_SINGLE));
+    CHECK(level_ok(MPI_THREAD_FUNNELED));
+    CHECK_INT(level_ok(MPI_THREAD_MULTIPLE), provided &gt;= MPI_THREAD_MULTIPLE);
+    CHECK_INT(level_ok(MPI_THREAD_SERIALIZED), provided &gt;= MPI_THREAD_SERIALIZED);
+    MPI_Finalize();
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · MPI · 4 processes · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;mpi.h&gt;</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">level_ok</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">required</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">provided</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Query_thread</span><span class="p">(</span><span class="o">&amp;</span><span class="n">provided</span><span class="p">);</span><span class="w">                 </span><span class="cm">/* the level MPI_Init_thread returned */</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">provided</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="n">required</span><span class="p">;</span><span class="w">                 </span><span class="cm">/* levels are ordered: more is fine */</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;mpi.h&gt;
+int level_ok(int required) {
+    int provided;
+    MPI_Query_thread(&amp;provided);                 /* the level MPI_Init_thread returned */
+    return provided &gt;= required;                 /* levels are ordered: more is fine */
+}</textarea></div><ul>
+<li><strong>L4</strong> <code>MPI_Query_thread</code> returns the level provided by <code>MPI_Init_thread</code> (<code>MPI_THREAD_SINGLE</code> after a plain <code>MPI_Init</code>, in most implementations).</li>
+<li><strong>L5</strong> The standard defines the four constants so that <code>SINGLE &lt; FUNNELED &lt; SERIALIZED &lt; MULTIPLE</code>; a program that needs FUNNELED works equally well with SERIALIZED or MULTIPLE. The starter's equality test rejected a higher level: after requesting MULTIPLE (as the test does), <code>level_ok(MPI_THREAD_FUNNELED)</code> returned 0, and a program using it would have refused to run on a perfectly capable MPI.</li>
+</ul></div></details></div>
+<h2 id="22-2-error-handling"><a class="anchor" href="#22-2-error-handling">#</a>22.2 Error handling</h2>
+<p>Every MPI function returns an error code (<code>MPI_SUCCESS</code> = 0 on success). What happens on an error is decided by the <strong>error handler</strong> attached to the communicator (or window, or file) involved:</p>
+<ul>
+<li><strong><code>MPI_ERRORS_ARE_FATAL</code></strong> (the default for communicators and windows): the error is reported and the job aborts.</li>
+<li><strong><code>MPI_ERRORS_ABORT</code></strong> (MPI-4): abort only the processes of the communicator involved.</li>
+<li><strong><code>MPI_ERRORS_RETURN</code></strong>: the function returns the error code and the program decides. (The default for files, Module 21.)</li>
+<li><strong>custom handlers</strong>: <code>MPI_Comm_create_errhandler(fn, &amp;eh)</code> with a function <code>void fn(MPI_Comm *comm, int *code, ...)</code>, attached with <code>MPI_Comm_set_errhandler</code>. Typical uses: print context (which rank, which phase), write an emergency checkpoint, clean up temporary files, then abort.</li>
+</ul>
+<p><strong>Codes and classes.</strong> Error codes may be implementation-specific; each maps to a standard <strong>error class</strong> (<code>MPI_ERR_RANK</code>, <code>MPI_ERR_TRUNCATE</code>, <code>MPI_ERR_COMM</code>, …) via <code>MPI_Error_class(code, &amp;class)</code>. Compare classes, not codes. <code>MPI_Error_string(code, buf, &amp;len)</code> gives a readable message (buffer of <code>MPI_MAX_ERROR_STRING</code> chars). Libraries can define their own classes and codes: <code>MPI_Add_error_class</code>, <code>MPI_Add_error_code</code>, <code>MPI_Add_error_string</code>, then report them through <code>MPI_Comm_call_errhandler</code>, so that the application's handler sees library errors like MPI errors.</p>
+<p><strong>After an error, what can you do?</strong> Before MPI-4, the standard said the state of MPI after an error was undefined, so <code>ERRORS_RETURN</code> was mostly useful for reporting. MPI-4 clarified that many errors (invalid arguments, truncation, …) leave MPI usable. Recovery from <strong>process failures</strong> (a node dies) is the subject of <strong>ULFM</strong> (User-Level Failure Mitigation: <code>MPIX_Comm_revoke</code>, <code>MPIX_Comm_shrink</code>, <code>MPIX_Comm_agree</code>), available as an extension in Open MPI and MPICH and proposed for a future standard; most production codes instead rely on checkpoint/restart (Module 21.7).</p>
+<div class="exercise" data-eid="22-mpi-advanced-ex2"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Return an error instead of aborting</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p><code>try_send(value, dest)</code> sends one <code>int</code> to <code>dest</code> on <code>MPI_COMM_WORLD</code> and returns the <strong>error class</strong> of the result (<code>MPI_SUCCESS</code> if it worked). For an invalid <code>dest</code>, it must return <code>MPI_ERR_RANK</code> instead of aborting the program, and it must not change the error handling of <code>MPI_COMM_WORLD</code> for the rest of the program. The starter aborts on an invalid rank. Fix it.</p></div><textarea class="ex-starter" hidden>#include &lt;mpi.h&gt;
+int try_send(int value, int dest) {
+    int code = MPI_Send(&amp;value, 1, MPI_INT, dest, 0, MPI_COMM_WORLD);
+    int cls;
+    MPI_Error_class(code, &amp;cls);
+    return cls;
+}</textarea><textarea class="ex-tests" hidden>// mpirun -np 2
+int main(int argc, char **argv) {
+    MPI_Init(&amp;argc, &amp;argv);
+    int rank, size;
+    MPI_Comm_rank(MPI_COMM_WORLD, &amp;rank);
+    MPI_Comm_size(MPI_COMM_WORLD, &amp;size);
+    CM_RANK(rank);
+    if (rank == 0) {
+        CHECK_INT(try_send(42, size + 3), MPI_ERR_RANK);   /* no such process */
+        CHECK_INT(try_send(7, 1), MPI_SUCCESS);
+    } else if (rank == 1) {
+        int v = 0;
+        MPI_Recv(&amp;v, 1, MPI_INT, 0, 0, MPI_COMM_WORLD, MPI_STATUS_IGNORE);
+        CHECK_INT(v, 7);
+    }
+    MPI_Errhandler eh;
+    MPI_Comm_get_errhandler(MPI_COMM_WORLD, &amp;eh);
+    CHECK(eh == MPI_ERRORS_ARE_FATAL);                     /* the default is back */
+    MPI_Errhandler_free(&amp;eh);
+    MPI_Finalize();
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with gcc and run on Compiler Explorer (MPI tests run as several processes) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 4 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(try_send(42, size + 3), MPI_ERR_RANK);   /* no such process */</code></li><li><code>CHECK_INT(try_send(7, 1), MPI_SUCCESS);</code></li><li><code>CHECK_INT(v, 7);</code></li><li><code>CHECK(eh == MPI_ERRORS_ARE_FATAL);                     /* the default is back */</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="c1">// mpirun -np 2</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">argc</span><span class="p">,</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">**</span><span class="n">argv</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Init</span><span class="p">(</span><span class="o">&amp;</span><span class="n">argc</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">argv</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">rank</span><span class="p">,</span><span class="w"> </span><span class="n">size</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Comm_rank</span><span class="p">(</span><span class="n">MPI_COMM_WORLD</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">rank</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Comm_size</span><span class="p">(</span><span class="n">MPI_COMM_WORLD</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">size</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CM_RANK</span><span class="p">(</span><span class="n">rank</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">rank</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">try_send</span><span class="p">(</span><span class="mi">42</span><span class="p">,</span><span class="w"> </span><span class="n">size</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">3</span><span class="p">),</span><span class="w"> </span><span class="n">MPI_ERR_RANK</span><span class="p">);</span><span class="w">   </span><span class="cm">/* no such process */</span>
+</span><span class="ln"><span class="w">        </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">try_send</span><span class="p">(</span><span class="mi">7</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">),</span><span class="w"> </span><span class="n">MPI_SUCCESS</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">rank</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">int</span><span class="w"> </span><span class="n">v</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="n">MPI_Recv</span><span class="p">(</span><span class="o">&amp;</span><span class="n">v</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_INT</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_COMM_WORLD</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_STATUS_IGNORE</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">v</span><span class="p">,</span><span class="w"> </span><span class="mi">7</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Errhandler</span><span class="w"> </span><span class="n">eh</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Comm_get_errhandler</span><span class="p">(</span><span class="n">MPI_COMM_WORLD</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">eh</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK</span><span class="p">(</span><span class="n">eh</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">MPI_ERRORS_ARE_FATAL</span><span class="p">);</span><span class="w">                     </span><span class="cm">/* the default is back */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Errhandler_free</span><span class="p">(</span><span class="o">&amp;</span><span class="n">eh</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Finalize</span><span class="p">();</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>// mpirun -np 2
+int main(int argc, char **argv) {
+    MPI_Init(&amp;argc, &amp;argv);
+    int rank, size;
+    MPI_Comm_rank(MPI_COMM_WORLD, &amp;rank);
+    MPI_Comm_size(MPI_COMM_WORLD, &amp;size);
+    CM_RANK(rank);
+    if (rank == 0) {
+        CHECK_INT(try_send(42, size + 3), MPI_ERR_RANK);   /* no such process */
+        CHECK_INT(try_send(7, 1), MPI_SUCCESS);
+    } else if (rank == 1) {
+        int v = 0;
+        MPI_Recv(&amp;v, 1, MPI_INT, 0, 0, MPI_COMM_WORLD, MPI_STATUS_IGNORE);
+        CHECK_INT(v, 7);
+    }
+    MPI_Errhandler eh;
+    MPI_Comm_get_errhandler(MPI_COMM_WORLD, &amp;eh);
+    CHECK(eh == MPI_ERRORS_ARE_FATAL);                     /* the default is back */
+    MPI_Errhandler_free(&amp;eh);
+    MPI_Finalize();
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · MPI · 4 processes · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;mpi.h&gt;</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">try_send</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">value</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">dest</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Errhandler</span><span class="w"> </span><span class="n">old</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Comm_get_errhandler</span><span class="p">(</span><span class="n">MPI_COMM_WORLD</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">old</span><span class="p">);</span><span class="w">                 </span><span class="cm">/* remember the current one */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Comm_set_errhandler</span><span class="p">(</span><span class="n">MPI_COMM_WORLD</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_ERRORS_RETURN</span><span class="p">);</span><span class="w">    </span><span class="cm">/* errors come back as codes */</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">code</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">MPI_Send</span><span class="p">(</span><span class="o">&amp;</span><span class="n">value</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_INT</span><span class="p">,</span><span class="w"> </span><span class="n">dest</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_COMM_WORLD</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Comm_set_errhandler</span><span class="p">(</span><span class="n">MPI_COMM_WORLD</span><span class="p">,</span><span class="w"> </span><span class="n">old</span><span class="p">);</span><span class="w">                  </span><span class="cm">/* restore */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Errhandler_free</span><span class="p">(</span><span class="o">&amp;</span><span class="n">old</span><span class="p">);</span><span class="w">                                     </span><span class="cm">/* release our reference */</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">cls</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Error_class</span><span class="p">(</span><span class="n">code</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">cls</span><span class="p">);</span><span class="w">                                   </span><span class="cm">/* compare classes, not codes */</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">cls</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;mpi.h&gt;
+int try_send(int value, int dest) {
+    MPI_Errhandler old;
+    MPI_Comm_get_errhandler(MPI_COMM_WORLD, &amp;old);                 /* remember the current one */
+    MPI_Comm_set_errhandler(MPI_COMM_WORLD, MPI_ERRORS_RETURN);    /* errors come back as codes */
+    int code = MPI_Send(&amp;value, 1, MPI_INT, dest, 0, MPI_COMM_WORLD);
+    MPI_Comm_set_errhandler(MPI_COMM_WORLD, old);                  /* restore */
+    MPI_Errhandler_free(&amp;old);                                     /* release our reference */
+    int cls;
+    MPI_Error_class(code, &amp;cls);                                   /* compare classes, not codes */
+    return cls;
+}</textarea></div><ul>
+<li><strong>L4–L5</strong> Save the communicator's current handler, then switch to <code>MPI_ERRORS_RETURN</code> so that an error makes <code>MPI_Send</code> return a code instead of calling the fatal handler. With the starter's default handler, the send to a non-existent rank aborted the whole job before <code>MPI_Error_class</code> was ever reached.</li>
+<li><strong>L6</strong> For an invalid destination, the send fails immediately with an error code of class <code>MPI_ERR_RANK</code>; for a valid one it succeeds as usual.</li>
+<li><strong>L7–L8</strong> Restore the previous handler: other code (and the test) relies on the default. <code>MPI_Comm_get_errhandler</code> returned a new reference to the handler, which must be freed (freeing a predefined handler is allowed and harmless).</li>
+<li><strong>L10</strong> Error codes can carry implementation-specific detail; the <strong>class</strong> is the portable part, so compare classes.</li>
+<li>In real code, a cleaner approach is a duplicate communicator with its own handler (<code>MPI_Comm_dup</code> + <code>MPI_Comm_set_errhandler</code>) for the operations that should return errors, which leaves <code>MPI_COMM_WORLD</code> untouched and is safe if other threads use it at the same time.</li>
+</ul></div></details></div>
+<div class="exercise" data-eid="22-mpi-advanced-ex3"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Your own error class and message</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>A library wants its own error class, with one error code meaning "solver diverged" whose <code>MPI_Error_string</code> is exactly <code>"solver diverged"</code>. <code>make_diverged_code()</code> must create the class and the code, attach the string, and return the code. The starter's code has no message. Fix it.</p></div><textarea class="ex-starter" hidden>#include &lt;mpi.h&gt;
+int make_diverged_code(void) {
+    int cls, code;
+    MPI_Add_error_class(&amp;cls);
+    MPI_Add_error_code(cls, &amp;code);
+    return code;
+}</textarea><textarea class="ex-tests" hidden>// mpirun -np 2
+#include &lt;string.h&gt;
+int main(int argc, char **argv) {
+    MPI_Init(&amp;argc, &amp;argv);
+    int rank;
+    MPI_Comm_rank(MPI_COMM_WORLD, &amp;rank);
+    CM_RANK(rank);
+    int code = make_diverged_code();
+    char msg[MPI_MAX_ERROR_STRING];
+    int len = 0;
+    MPI_Error_string(code, msg, &amp;len);
+    CHECK(strcmp(msg, &quot;solver diverged&quot;) == 0);
+    CHECK_INT(len, 15);
+    int cls;
+    MPI_Error_class(code, &amp;cls);
+    CHECK(cls != MPI_SUCCESS &amp;&amp; cls != code);          /* its own class, distinct from the code */
+    MPI_Finalize();
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with gcc and run on Compiler Explorer (MPI tests run as several processes) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 3 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK(strcmp(msg, &quot;solver diverged&quot;) == 0);</code></li><li><code>CHECK_INT(len, 15);</code></li><li><code>CHECK(cls != MPI_SUCCESS &amp;&amp; cls != code);          /* its own class, distinct from the code */</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="c1">// mpirun -np 2</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;string.h&gt;</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">argc</span><span class="p">,</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">**</span><span class="n">argv</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Init</span><span class="p">(</span><span class="o">&amp;</span><span class="n">argc</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">argv</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">rank</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Comm_rank</span><span class="p">(</span><span class="n">MPI_COMM_WORLD</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">rank</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CM_RANK</span><span class="p">(</span><span class="n">rank</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">code</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">make_diverged_code</span><span class="p">();</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="n">msg</span><span class="p">[</span><span class="n">MPI_MAX_ERROR_STRING</span><span class="p">];</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">len</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Error_string</span><span class="p">(</span><span class="n">code</span><span class="p">,</span><span class="w"> </span><span class="n">msg</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">len</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK</span><span class="p">(</span><span class="n">strcmp</span><span class="p">(</span><span class="n">msg</span><span class="p">,</span><span class="w"> </span><span class="s">"solver diverged"</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">len</span><span class="p">,</span><span class="w"> </span><span class="mi">15</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">cls</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Error_class</span><span class="p">(</span><span class="n">code</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">cls</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK</span><span class="p">(</span><span class="n">cls</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">MPI_SUCCESS</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">cls</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">code</span><span class="p">);</span><span class="w">          </span><span class="cm">/* its own class, distinct from the code */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Finalize</span><span class="p">();</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>// mpirun -np 2
+#include &lt;string.h&gt;
+int main(int argc, char **argv) {
+    MPI_Init(&amp;argc, &amp;argv);
+    int rank;
+    MPI_Comm_rank(MPI_COMM_WORLD, &amp;rank);
+    CM_RANK(rank);
+    int code = make_diverged_code();
+    char msg[MPI_MAX_ERROR_STRING];
+    int len = 0;
+    MPI_Error_string(code, msg, &amp;len);
+    CHECK(strcmp(msg, &quot;solver diverged&quot;) == 0);
+    CHECK_INT(len, 15);
+    int cls;
+    MPI_Error_class(code, &amp;cls);
+    CHECK(cls != MPI_SUCCESS &amp;&amp; cls != code);          /* its own class, distinct from the code */
+    MPI_Finalize();
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · MPI · 4 processes · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;mpi.h&gt;</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">make_diverged_code</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">cls</span><span class="p">,</span><span class="w"> </span><span class="n">code</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Add_error_class</span><span class="p">(</span><span class="o">&amp;</span><span class="n">cls</span><span class="p">);</span><span class="w">                         </span><span class="cm">/* a new class for this library ... */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Add_error_code</span><span class="p">(</span><span class="n">cls</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">code</span><span class="p">);</span><span class="w">                    </span><span class="cm">/* ... and a code in it */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Add_error_string</span><span class="p">(</span><span class="n">code</span><span class="p">,</span><span class="w"> </span><span class="s">"solver diverged"</span><span class="p">);</span><span class="w">     </span><span class="cm">/* what MPI_Error_string will report */</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">code</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;mpi.h&gt;
+int make_diverged_code(void) {
+    int cls, code;
+    MPI_Add_error_class(&amp;cls);                         /* a new class for this library ... */
+    MPI_Add_error_code(cls, &amp;code);                    /* ... and a code in it */
+    MPI_Add_error_string(code, &quot;solver diverged&quot;);     /* what MPI_Error_string will report */
+    return code;
+}</textarea></div><ul>
+<li><strong>L4</strong> <code>MPI_Add_error_class</code> creates a new error class (an integer beyond <code>MPI_ERR_LASTCODE</code>).</li>
+<li><strong>L5</strong> <code>MPI_Add_error_code</code> creates an error code belonging to that class; a library can create several codes per class for more specific errors.</li>
+<li><strong>L6</strong> <code>MPI_Add_error_string</code> associates the text that <code>MPI_Error_string</code> returns for the code; without it the message is empty or generic, as in the starter. Codes and strings are local to the process; libraries call these functions on every process (typically at initialisation) so that all processes agree.</li>
+<li>A library then reports the error through the communicator's error handler with <code>MPI_Comm_call_errhandler(comm, code)</code>, so the application handles library errors and MPI errors in the same way.</li>
+</ul></div></details></div>
+<h2 id="22-3-the-profiling-interface-pmpi"><a class="anchor" href="#22-3-the-profiling-interface-pmpi">#</a>22.3 The profiling interface (PMPI)</h2>
+<p>Every MPI function <code>MPI_Xxx</code> is also available as <strong><code>PMPI_Xxx</code></strong>, with identical behaviour. This name shift lets a tool <strong>intercept</strong> MPI calls without changing the application: the tool defines its own <code>MPI_Send</code>, which records whatever it wants and calls <code>PMPI_Send</code> to do the real work. Linked before the MPI library (or preloaded with <code>LD_PRELOAD</code> for shared libraries), the tool's version is the one the application calls:</p>
+<div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cm">/* libmyprof.so: count bytes sent by MPI_Send */</span>
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">bytes_sent</span><span class="p">;</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">MPI_Send</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="o">*</span><span class="n">buf</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">count</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_Datatype</span><span class="w"> </span><span class="n">type</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">dest</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">tag</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_Comm</span><span class="w"> </span><span class="n">comm</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">size</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">PMPI_Type_size</span><span class="p">(</span><span class="n">type</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">size</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">bytes_sent</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="kt">long</span><span class="p">)</span><span class="n">count</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">size</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">PMPI_Send</span><span class="p">(</span><span class="n">buf</span><span class="p">,</span><span class="w"> </span><span class="n">count</span><span class="p">,</span><span class="w"> </span><span class="n">type</span><span class="p">,</span><span class="w"> </span><span class="n">dest</span><span class="p">,</span><span class="w"> </span><span class="n">tag</span><span class="p">,</span><span class="w"> </span><span class="n">comm</span><span class="p">);</span><span class="w">        </span><span class="cm">/* the real send */</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">MPI_Finalize</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"this process sent %lld bytes</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">bytes_sent</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">PMPI_Finalize</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>/* libmyprof.so: count bytes sent by MPI_Send */
+static long long bytes_sent;
+int MPI_Send(const void *buf, int count, MPI_Datatype type, int dest, int tag, MPI_Comm comm) {
+    int size;
+    PMPI_Type_size(type, &amp;size);
+    bytes_sent += (long long)count * size;
+    return PMPI_Send(buf, count, type, dest, tag, comm);        /* the real send */
+}
+int MPI_Finalize(void) {
+    printf(&quot;this process sent %lld bytes\n&quot;, bytes_sent);
+    return PMPI_Finalize();
+}</textarea></div>
+<div class="code" data-lang="bash" data-mode="norun"><div class="code-head"><span class="code-label">Shell · display only</span><span class="code-actions"></span></div><pre><code><span class="ln">mpicc<span class="w"> </span>-shared<span class="w"> </span>-fPIC<span class="w"> </span>-o<span class="w"> </span>libmyprof.so<span class="w"> </span>myprof.c
+</span><span class="ln"><span class="nv">LD_PRELOAD</span><span class="o">=</span>./libmyprof.so<span class="w"> </span>mpirun<span class="w"> </span>-np<span class="w"> </span><span class="m">64</span><span class="w"> </span>./app<span class="w">        </span><span class="c1"># no recompilation of the app</span>
+</span></code></pre><textarea class="raw" hidden>mpicc -shared -fPIC -o libmyprof.so myprof.c
+LD_PRELOAD=./libmyprof.so mpirun -np 64 ./app        # no recompilation of the app</textarea></div>
+<p>All MPI profilers and tracers are built this way: <strong>mpiP</strong> (lightweight statistics: time per call site), <strong>IPM</strong>, <strong>Score-P</strong> (profiles and traces for Scalasca, Vampir, Cube), <strong>TAU</strong>, <strong>HPCToolkit</strong>, Intel Trace Analyzer, Darshan (for I/O, Module 21). Since MPI-4 there is also a <strong>QMPI</strong> proposal for stacking several tools. The project of this module builds a small profiler with the same structure. (The course's in-browser MPI provides only the <code>MPI_</code> names, so the project wraps the calls with C macros instead of PMPI symbols; on a real system the same code becomes a PMPI library by renaming.)</p>
+<p><code>MPI_Pcontrol(level, …)</code> is a no-op in MPI itself; profilers interpret it, e.g. to switch profiling off and on around phases (<code>MPI_Pcontrol(0)</code> / <code>MPI_Pcontrol(1)</code>).</p>
+<h2 id="22-4-the-tool-information-interface-mpi_t"><a class="anchor" href="#22-4-the-tool-information-interface-mpi_t">#</a>22.4 The tool information interface (MPI_T)</h2>
+<p><strong>MPI_T</strong> (MPI-3) lets tools and applications look inside the implementation:</p>
+<ul>
+<li><strong>Control variables</strong> (cvars): the implementation's tunable parameters (eager limits, algorithm selection for collectives, buffer sizes…), which can be listed, read and sometimes set at run time: <code>MPI_T_init_thread</code>, <code>MPI_T_cvar_get_num</code>, <code>MPI_T_cvar_get_info</code>, <code>MPI_T_cvar_handle_alloc</code>, <code>MPI_T_cvar_read</code>/<code>write</code>.</li>
+<li><strong>Performance variables</strong> (pvars): internal counters and timers (unexpected-message queue length, bytes sent per protocol, time waiting in matching…), read in sessions: <code>MPI_T_pvar_session_create</code>, <code>MPI_T_pvar_start</code>, <code>MPI_T_pvar_read</code>.</li>
+<li><strong>Events</strong> (MPI-4): callbacks for internal events.</li>
+</ul>
+<p>Names and meanings of the variables are implementation-specific (<code>ompi_info --all</code> and MPICH's <code>mpivars</code> list them). The usual way to set cvars remains environment variables (<code>OMPI_MCA_…</code>, <code>MPIR_CVAR_…</code>); MPI_T matters for tools and autotuners.</p>
+<h2 id="22-5-info-objects-and-assertions"><a class="anchor" href="#22-5-info-objects-and-assertions">#</a>22.5 Info objects and assertions</h2>
+<p><code>MPI_Info</code> objects carry string key–value hints to many MPI calls: window and file creation (Modules 20–21), <code>MPI_Comm_dup_with_info</code>, <code>MPI_Comm_set_info</code>, spawn. <code>MPI_Info_create</code>, <code>MPI_Info_set(info, key, value)</code>, <code>MPI_Info_get_string</code> (MPI-4; <code>MPI_Info_get</code> is deprecated), <code>MPI_Info_free</code>. Implementations ignore keys they don't understand.</p>
+<p>MPI-4 standardised <strong>assertions</strong> on communicators, promises that let the implementation optimise message matching:</p>
+<table>
+<thead>
+<tr>
+<th>Key (value <code>"true"</code>)</th>
+<th>Promise</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>mpi_assert_no_any_tag</code></td>
+<td>no receive on this communicator uses <code>MPI_ANY_TAG</code></td>
+</tr>
+<tr>
+<td><code>mpi_assert_no_any_source</code></td>
+<td>no receive uses <code>MPI_ANY_SOURCE</code></td>
+</tr>
+<tr>
+<td><code>mpi_assert_exact_length</code></td>
+<td>receive buffers always match the message length exactly</td>
+</tr>
+<tr>
+<td><code>mpi_assert_allow_overtaking</code></td>
+<td>messages need not be received in order (non-overtaking is not required)</td>
+</tr>
+</tbody>
+</table>
+<p><code>MPI_Info_env</code> holds information about how the program was started (command, number of processes requested, host, …).</p>
+<h2 id="22-6-versions-and-portability"><a class="anchor" href="#22-6-versions-and-portability">#</a>22.6 Versions and portability</h2>
+<ul>
+<li>Compile-time: <code>MPI_VERSION</code> and <code>MPI_SUBVERSION</code> macros (e.g. 3 and 1 for MPI-3.1); test with <code>#if MPI_VERSION &gt;= 3</code> before using newer functions.</li>
+<li>Run-time: <code>MPI_Get_version(&amp;version, &amp;subversion)</code>; <code>MPI_Get_library_version(buf, &amp;len)</code> returns the implementation and version string (log it at startup; it saves hours when results differ between systems).</li>
+<li>Implementation extensions are prefixed <code>MPIX_</code> (e.g. <code>MPIX_Query_cuda_support</code> in Open MPI and MPICH for GPU-aware MPI, Module 23).</li>
+<li>MPI-5.0 (2025) defines a standard <strong>ABI</strong>: compiled programs will be able to switch MPI implementations without recompiling, once implementations ship it.</li>
+</ul>
+<div class="exercise" data-eid="22-mpi-advanced-ex4"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Compare versions correctly</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p><code>version_at_least(major, minor)</code> must return 1 if the MPI library's standard version (from <code>MPI_Get_version</code>) is at least major.minor. The starter compares the two components separately, which is wrong. Fix it.</p></div><textarea class="ex-starter" hidden>#include &lt;mpi.h&gt;
+int version_at_least(int major, int minor) {
+    int v, s;
+    MPI_Get_version(&amp;v, &amp;s);
+    return v &gt;= major &amp;&amp; s &gt;= minor;
+}</textarea><textarea class="ex-tests" hidden>// mpirun -np 1
+int main(int argc, char **argv) {
+    MPI_Init(&amp;argc, &amp;argv);
+    CM_RANK(0);
+    int v, s;
+    MPI_Get_version(&amp;v, &amp;s);
+    CHECK(version_at_least(v, s));                     /* the exact version */
+    CHECK(version_at_least(v, 0));
+    CHECK(version_at_least(1, 9));                     /* every MPI &gt;= 2.0 is at least 1.9 */
+    CHECK(version_at_least(3, 1) == (v &gt; 3 || (v == 3 &amp;&amp; s &gt;= 1)));
+    CHECK(!version_at_least(v + 1, 0));
+    CHECK(!version_at_least(v, s + 1));
+    MPI_Finalize();
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with gcc and run on Compiler Explorer (MPI tests run as several processes) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 6 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK(version_at_least(v, s));                     /* the exact version */</code></li><li><code>CHECK(version_at_least(v, 0));</code></li><li><code>CHECK(version_at_least(1, 9));                     /* every MPI &gt;= 2.0 is at least 1.9 */</code></li><li><code>CHECK(version_at_least(3, 1) == (v &gt; 3 || (v == 3 &amp;&amp; s &gt;= 1)));</code></li><li><code>CHECK(!version_at_least(v + 1, 0));</code></li><li><code>CHECK(!version_at_least(v, s + 1));</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="c1">// mpirun -np 1</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">argc</span><span class="p">,</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">**</span><span class="n">argv</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Init</span><span class="p">(</span><span class="o">&amp;</span><span class="n">argc</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">argv</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CM_RANK</span><span class="p">(</span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">v</span><span class="p">,</span><span class="w"> </span><span class="n">s</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Get_version</span><span class="p">(</span><span class="o">&amp;</span><span class="n">v</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">s</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK</span><span class="p">(</span><span class="n">version_at_least</span><span class="p">(</span><span class="n">v</span><span class="p">,</span><span class="w"> </span><span class="n">s</span><span class="p">));</span><span class="w">                     </span><span class="cm">/* the exact version */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK</span><span class="p">(</span><span class="n">version_at_least</span><span class="p">(</span><span class="n">v</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">));</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK</span><span class="p">(</span><span class="n">version_at_least</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">9</span><span class="p">));</span><span class="w">                     </span><span class="cm">/* every MPI &gt;= 2.0 is at least 1.9 */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK</span><span class="p">(</span><span class="n">version_at_least</span><span class="p">(</span><span class="mi">3</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="p">(</span><span class="n">v</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">3</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="p">(</span><span class="n">v</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">3</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="mi">1</span><span class="p">)));</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK</span><span class="p">(</span><span class="o">!</span><span class="n">version_at_least</span><span class="p">(</span><span class="n">v</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">));</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK</span><span class="p">(</span><span class="o">!</span><span class="n">version_at_least</span><span class="p">(</span><span class="n">v</span><span class="p">,</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">));</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Finalize</span><span class="p">();</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>// mpirun -np 1
+int main(int argc, char **argv) {
+    MPI_Init(&amp;argc, &amp;argv);
+    CM_RANK(0);
+    int v, s;
+    MPI_Get_version(&amp;v, &amp;s);
+    CHECK(version_at_least(v, s));                     /* the exact version */
+    CHECK(version_at_least(v, 0));
+    CHECK(version_at_least(1, 9));                     /* every MPI &gt;= 2.0 is at least 1.9 */
+    CHECK(version_at_least(3, 1) == (v &gt; 3 || (v == 3 &amp;&amp; s &gt;= 1)));
+    CHECK(!version_at_least(v + 1, 0));
+    CHECK(!version_at_least(v, s + 1));
+    MPI_Finalize();
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · MPI · 4 processes · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;mpi.h&gt;</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">version_at_least</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">major</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">minor</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">v</span><span class="p">,</span><span class="w"> </span><span class="n">s</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Get_version</span><span class="p">(</span><span class="o">&amp;</span><span class="n">v</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">s</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">v</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">major</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="p">(</span><span class="n">v</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">major</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="n">minor</span><span class="p">);</span><span class="w">     </span><span class="cm">/* lexicographic: major first */</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;mpi.h&gt;
+int version_at_least(int major, int minor) {
+    int v, s;
+    MPI_Get_version(&amp;v, &amp;s);
+    return v &gt; major || (v == major &amp;&amp; s &gt;= minor);     /* lexicographic: major first */
+}</textarea></div><ul>
+<li><strong>L4</strong> <code>MPI_Get_version</code> returns the version of the MPI <strong>standard</strong> the library implements (e.g. 3 and 1, or 4 and 0), which, unlike the <code>MPI_VERSION</code> macro, reflects the library actually linked at run time.</li>
+<li><strong>L5</strong> Versions compare lexicographically: a higher major version wins regardless of the minor; only for equal major versions does the minor decide. The starter required both components to be large enough, so for a 4.0 library it answered "no" to "at least 3.1" and "at least 1.9".</li>
+</ul></div></details></div>
+<h2 id="22-7-dynamic-processes"><a class="anchor" href="#22-7-dynamic-processes">#</a>22.7 Dynamic processes</h2>
+<p>MPI-2 added the ability to start processes at run time: <strong><code>MPI_Comm_spawn(command, argv, maxprocs, info, root, comm, &amp;intercomm, errcodes)</code></strong> starts new processes running <code>command</code>, and returns an intercommunicator (Module 19.7) connecting the parents with the children; the children find it with <code>MPI_Comm_get_parent</code>. <code>MPI_Comm_spawn_multiple</code> starts several different programs. <strong><code>MPI_Open_port</code> / <code>MPI_Comm_accept</code> / <code>MPI_Comm_connect</code></strong> (with <code>MPI_Publish_name</code>/<code>MPI_Lookup_name</code>) connect two independently started MPI jobs, client–server style. Uses: coupling codes, master–worker with a varying number of workers, malleable jobs. Support on batch systems varies (the spawned processes need resources from the allocation), so check before designing around it. MPI-4 sessions (Module 19.8) are a related step towards dynamic resource management.</p>
+<h2 id="22-8-other-languages"><a class="anchor" href="#22-8-other-languages">#</a>22.8 Other languages</h2>
+<ul>
+<li><strong>Fortran</strong>: the <code>mpi_f08</code> module (since MPI-3) gives type-safe bindings with derived types (<code>type(MPI_Comm)</code>), optional <code>ierror</code> arguments and correct handling of nonblocking buffers (<code>ASYNCHRONOUS</code>). Use it in new Fortran code (the old <code>include 'mpif.h'</code> is deprecated).</li>
+<li><strong>C++</strong>: the C++ bindings were removed in MPI-3; C++ programs call the C API (or use wrappers such as Boost.MPI or MPL).</li>
+<li><strong>Python</strong>: <strong>mpi4py</strong> wraps almost all of MPI, with fast paths for buffer objects (NumPy arrays): <code>comm.Send(array, dest=1)</code> (upper case, buffer-based, near-C speed) and <code>comm.send(obj, dest=1)</code> (lower case, pickles any Python object, convenient but slower). It's widely used for workflow orchestration, data analysis and prototyping; launched with <code>mpirun -n 4 python script.py</code>.</li>
+<li><strong>Julia</strong> (MPI.jl), <strong>Rust</strong> (rsmpi), <strong>R</strong> (Rmpi, pbdMPI) and Java bindings also exist.</li>
+</ul>
+<div class="code" data-lang="python" data-mode="norun"><div class="code-head"><span class="code-label">Python · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kn">from</span><span class="w"> </span><span class="nn">mpi4py</span><span class="w"> </span><span class="kn">import</span> <span class="n">MPI</span>
+</span><span class="ln"><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+</span><span class="ln"><span class="n">comm</span> <span class="o">=</span> <span class="n">MPI</span><span class="o">.</span><span class="n">COMM_WORLD</span>
+</span><span class="ln"><span class="n">rank</span> <span class="o">=</span> <span class="n">comm</span><span class="o">.</span><span class="n">Get_rank</span><span class="p">()</span>
+</span><span class="ln"><span class="n">local</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">(</span><span class="mi">1000</span><span class="p">,</span> <span class="n">rank</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="s1">'d'</span><span class="p">)</span>
+</span><span class="ln"><span class="n">total</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">empty_like</span><span class="p">(</span><span class="n">local</span><span class="p">)</span>
+</span><span class="ln"><span class="n">comm</span><span class="o">.</span><span class="n">Allreduce</span><span class="p">(</span><span class="n">local</span><span class="p">,</span> <span class="n">total</span><span class="p">,</span> <span class="n">op</span><span class="o">=</span><span class="n">MPI</span><span class="o">.</span><span class="n">SUM</span><span class="p">)</span>       <span class="c1"># buffer-based: no pickling</span>
+</span><span class="ln"><span class="k">if</span> <span class="n">rank</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+</span><span class="ln">    <span class="nb">print</span><span class="p">(</span><span class="n">total</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+</span></code></pre><textarea class="raw" hidden>from mpi4py import MPI
+import numpy as np
+comm = MPI.COMM_WORLD
+rank = comm.Get_rank()
+local = np.full(1000, rank, dtype=&#x27;d&#x27;)
+total = np.empty_like(local)
+comm.Allreduce(local, total, op=MPI.SUM)       # buffer-based: no pickling
+if rank == 0:
+    print(total[0])</textarea></div>
+<h2 id="22-9-large-counts"><a class="anchor" href="#22-9-large-counts">#</a>22.9 Large counts</h2>
+<p>Classic MPI counts are <code>int</code>, so one call can move at most 2³¹ − 1 elements. With 8-byte elements that's 16 GiB, increasingly reachable on nodes with hundreds of GB. Solutions: <strong>MPI-4 large-count functions</strong> with the <code>_c</code> suffix and <code>MPI_Count</code> arguments (<code>MPI_Send_c</code>, <code>MPI_Allreduce_c</code>, <code>MPI_Type_contiguous_c</code>, <code>MPI_Get_count_c</code>, …); or a derived datatype as the unit (send 4 elements of a 2³⁰-double contiguous type); or splitting the transfer into chunks. Displacements in files and windows are already 64-bit (<code>MPI_Offset</code>, <code>MPI_Aint</code>).</p>
+<h2 id="22-10-launching-debugging-and-checking-mpi-programs"><a class="anchor" href="#22-10-launching-debugging-and-checking-mpi-programs">#</a>22.10 Launching, debugging and checking MPI programs</h2>
+<p><strong>Launching</strong>: <code>mpirun</code>/<code>mpiexec -n P ./app</code> (the standard specifies <code>mpiexec</code>), or the batch system's launcher (<code>srun</code> under Slurm). Placement options matter for performance: <code>--map-by</code>, <code>--bind-to</code> (Open MPI), <code>-ppn</code> (MPICH/Intel MPI), <code>--cpu-bind</code> (Slurm); Module 23 covers them for hybrid runs. <code>--report-bindings</code> (Open MPI) shows where each process landed.</p>
+<p><strong>Output</strong>: prefix every line with the rank (<code>mpirun --tag-output</code>, or <code>printf("[%d] …")</code>), and remember that output from different processes is interleaved arbitrarily (Module 14).</p>
+<p><strong>Debuggers</strong>:</p>
+<ul>
+<li><strong>gdb per process</strong>: <code>mpirun -np 2 xterm -e gdb ./app</code> (a window per process); or let processes wait at startup in a loop until you attach (<code>gdb -p PID</code>) and change a variable; for a hang, attach to the stuck processes (<code>gdb -p</code>, then <code>bt</code> in each) to see which call each rank is in.</li>
+<li>Parallel debuggers: <strong>Linaro DDT</strong> (formerly Arm Forge) and <strong>TotalView</strong> show all processes at once, with per-rank stacks and message queues; <strong>STAT</strong> (Stack Trace Analysis Tool) merges stack traces of thousands of hung processes into a tree, so the odd one out stands out.</li>
+</ul>
+<p><strong>Correctness tools</strong>:</p>
+<ul>
+<li><strong>MUST</strong> (RWTH Aachen) checks MPI usage at run time: type mismatches, deadlocks (including potential ones that didn't happen in this run because of buffering), leaked requests and communicators, collective argument mismatches, buffer overlaps.</li>
+<li><strong>Sanitizers</strong> (<code>-fsanitize=address,undefined</code>) and <strong>valgrind</strong> (with the MPI wrappers of <code>libmpiwrap</code>) find memory errors in buffers passed to MPI.</li>
+<li><strong>ThreadSanitizer</strong> with <code>MPI_THREAD_MULTIPLE</code> programs (needs an instrumented MPI or tolerates false positives).</li>
+<li>The <code>MPI_Send</code> → <code>MPI_Ssend</code> trick (Module 15.4) for unsafe buffering assumptions.</li>
+</ul>
+<p><strong>A checklist of common MPI bugs</strong> (most covered in earlier modules):</p>
+<table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>Usual causes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>hang</td>
+<td>unmatched send/receive (tag, source, communicator), exchange deadlock beyond the eager limit, collective missing on some ranks or in a different order, waiting on a request that was never started</td>
+</tr>
+<tr>
+<td>wrong results</td>
+<td>reading a receive buffer before completion, modifying a send buffer before completion, type signature mismatch (<code>MPI_INT</code> vs <code>MPI_FLOAT</code>), wrong displacements in derived types (padding), reduction order differences, <code>MPI_IN_PLACE</code> misuse</td>
+</tr>
+<tr>
+<td>crash in MPI</td>
+<td>buffer too small (truncation), out-of-range rank, freed or uninitialised handles, stack buffers out of scope with pending requests</td>
+</tr>
+<tr>
+<td>slow</td>
+<td>many small messages (latency), load imbalance (shows up as waiting time in MPI), unexpected-message overload, no overlap without progress, independent instead of collective I/O, poor process placement</td>
+</tr>
+<tr>
+<td>works with N processes, fails with M</td>
+<td>hard-coded sizes, divisibility assumptions, rank 0 doing different work, integer overflow of offsets</td>
+</tr>
+</tbody>
+</table>
+<h2 id="review-quiz"><a class="anchor" href="#review-quiz">#</a>Review quiz</h2>
+<div class="quiz" data-qid="22-mpi-advanced-q1" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>A program requests <code>MPI_THREAD_MULTIPLE</code> and gets <code>provided = MPI_THREAD_SERIALIZED</code>. What may it do?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="22-mpi-advanced-q1"><span class="opt-text">Call MPI concurrently from several threads anyway</span></label><label class="opt" data-correct="1"><input type="radio" name="22-mpi-advanced-q1"><span class="opt-text">Call MPI from any thread, as long as no two calls happen at the same time</span></label><label class="opt" data-correct="0"><input type="radio" name="22-mpi-advanced-q1"><span class="opt-text">Only call MPI from the main thread</span></label><label class="opt" data-correct="0"><input type="radio" name="22-mpi-advanced-q1"><span class="opt-text">Nothing: it must abort</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>SERIALIZED allows any thread to call, one at a time. Whether that's enough depends on the program; if it needs MULTIPLE, it must abort or add its own locking.</p></div></div>
+<div class="quiz" data-qid="22-mpi-advanced-q2" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which statements about MPI error handlers are true?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="22-mpi-advanced-q2"><span class="opt-text">The default for communicators is <code>MPI_ERRORS_ARE_FATAL</code></span></label><label class="opt" data-correct="1"><input type="checkbox" name="22-mpi-advanced-q2"><span class="opt-text">The default for files is <code>MPI_ERRORS_RETURN</code></span></label><label class="opt" data-correct="1"><input type="checkbox" name="22-mpi-advanced-q2"><span class="opt-text">Error classes, not error codes, should be compared for portability</span></label><label class="opt" data-correct="0"><input type="checkbox" name="22-mpi-advanced-q2"><span class="opt-text">With <code>MPI_ERRORS_RETURN</code>, MPI guarantees full recovery after any error</span></label><label class="opt" data-correct="1"><input type="checkbox" name="22-mpi-advanced-q2"><span class="opt-text">A custom handler can print context or write an emergency checkpoint before aborting</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Recovery after errors is limited; process failures need ULFM-style extensions.</p></div></div>
+<div class="quiz" data-qid="22-mpi-advanced-q3" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>How does a PMPI-based profiler intercept <code>MPI_Send</code> without changing the application's source?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="22-mpi-advanced-q3"><span class="opt-text">By patching the MPI library binary</span></label><label class="opt" data-correct="1"><input type="radio" name="22-mpi-advanced-q3"><span class="opt-text">By defining its own <code>MPI_Send</code> that records data and calls <code>PMPI_Send</code>, linked or preloaded before the MPI library</span></label><label class="opt" data-correct="0"><input type="radio" name="22-mpi-advanced-q3"><span class="opt-text">By running the application in a debugger</span></label><label class="opt" data-correct="0"><input type="radio" name="22-mpi-advanced-q3"><span class="opt-text">Through the MPI_T interface</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Every MPI function exists under both names; the tool takes the MPI_ name and forwards to the PMPI_ one.</p></div></div>
+<div class="quiz" data-qid="22-mpi-advanced-q4" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>What can the MPI_T interface provide?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="22-mpi-advanced-q4"><span class="opt-text">A list of the implementation's tunable parameters (control variables)</span></label><label class="opt" data-correct="1"><input type="checkbox" name="22-mpi-advanced-q4"><span class="opt-text">Internal performance counters such as unexpected-queue lengths (performance variables)</span></label><label class="opt" data-correct="0"><input type="checkbox" name="22-mpi-advanced-q4"><span class="opt-text">Portable names for all eager limits across implementations</span></label><label class="opt" data-correct="1"><input type="checkbox" name="22-mpi-advanced-q4"><span class="opt-text">Callbacks for internal events (MPI-4)</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Variable names and meanings are implementation-specific; the interface for discovering them is standard.</p></div></div>
+<div class="quiz" data-qid="22-mpi-advanced-q5" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>What does the info key <code>mpi_assert_no_any_source = true</code> on a communicator promise?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="22-mpi-advanced-q5"><span class="opt-text">That no process will send to <code>MPI_ANY_SOURCE</code></span></label><label class="opt" data-correct="1"><input type="radio" name="22-mpi-advanced-q5"><span class="opt-text">That no receive on this communicator will use <code>MPI_ANY_SOURCE</code>, which lets the implementation simplify matching</span></label><label class="opt" data-correct="0"><input type="radio" name="22-mpi-advanced-q5"><span class="opt-text">That messages arrive in order</span></label><label class="opt" data-correct="0"><input type="radio" name="22-mpi-advanced-q5"><span class="opt-text">That the communicator has only one process</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Assertions are promises from the program; breaking them makes it erroneous.</p></div></div>
+<div class="quiz" data-qid="22-mpi-advanced-q6" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>In mpi4py, what is the difference between <code>comm.Send(buf, …)</code> and <code>comm.send(obj, …)</code>?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="22-mpi-advanced-q6"><span class="opt-text"><code>Send</code> transfers a buffer (e.g. a NumPy array) directly, at near-C speed</span></label><label class="opt" data-correct="1"><input type="checkbox" name="22-mpi-advanced-q6"><span class="opt-text"><code>send</code> pickles an arbitrary Python object, which is convenient but slower</span></label><label class="opt" data-correct="0"><input type="checkbox" name="22-mpi-advanced-q6"><span class="opt-text"><code>send</code> is nonblocking</span></label><label class="opt" data-correct="0"><input type="checkbox" name="22-mpi-advanced-q6"><span class="opt-text">They are identical aliases</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>The upper-case methods are the buffer interface, the lower-case ones the object interface.</p></div></div>
+<div class="quiz" data-qid="22-mpi-advanced-q7" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>A 4096-process job hangs. Which tool is designed to show quickly which processes are in which call?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="22-mpi-advanced-q7"><span class="opt-text">Valgrind</span></label><label class="opt" data-correct="1"><input type="radio" name="22-mpi-advanced-q7"><span class="opt-text">STAT (or a parallel debugger showing merged stack traces)</span></label><label class="opt" data-correct="0"><input type="radio" name="22-mpi-advanced-q7"><span class="opt-text">Darshan</span></label><label class="opt" data-correct="0"><input type="radio" name="22-mpi-advanced-q7"><span class="opt-text">mpiP</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>STAT merges thousands of stack traces into equivalence classes; the processes stuck somewhere unusual stand out.</p></div></div>
+<div class="quiz" data-qid="22-mpi-advanced-q8" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which bugs can MUST detect that a normal run may not reveal?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="22-mpi-advanced-q8"><span class="opt-text">A potential deadlock that didn't happen because messages were buffered</span></label><label class="opt" data-correct="1"><input type="checkbox" name="22-mpi-advanced-q8"><span class="opt-text">A type signature mismatch between send and receive</span></label><label class="opt" data-correct="1"><input type="checkbox" name="22-mpi-advanced-q8"><span class="opt-text">Requests that are never completed</span></label><label class="opt" data-correct="0"><input type="checkbox" name="22-mpi-advanced-q8"><span class="opt-text">A slow algorithm</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>MUST checks the semantics of MPI usage at run time, independent of whether this run happened to work.</p></div></div>
+<div class="quiz" data-qid="22-mpi-advanced-q9" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>A program needs to send 3 × 10⁹ doubles in one message. Which is a correct approach?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="22-mpi-advanced-q9"><span class="opt-text"><code>MPI_Send(buf, 3000000000, MPI_DOUBLE, …)</code></span></label><label class="opt" data-correct="1"><input type="radio" name="22-mpi-advanced-q9"><span class="opt-text"><code>MPI_Send_c(buf, 3000000000, MPI_DOUBLE, …)</code> (MPI-4), or a contiguous derived type of 10⁹ doubles sent with count 3</span></label><label class="opt" data-correct="0"><input type="radio" name="22-mpi-advanced-q9"><span class="opt-text">Split it into 3 × 10⁹ messages of one double</span></label><label class="opt" data-correct="0"><input type="radio" name="22-mpi-advanced-q9"><span class="opt-text">It's impossible in MPI</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>The classic count is an int; large-count functions or a larger unit type solve it.</p></div></div>
+<div class="quiz" data-qid="22-mpi-advanced-q10" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>Why should a program log the output of <code>MPI_Get_library_version</code> at startup?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="22-mpi-advanced-q10"><span class="opt-text">It's required by the standard</span></label><label class="opt" data-correct="1"><input type="radio" name="22-mpi-advanced-q10"><span class="opt-text">So that results, performance differences and bugs can later be tied to the exact MPI implementation and version used</span></label><label class="opt" data-correct="0"><input type="radio" name="22-mpi-advanced-q10"><span class="opt-text">It initialises the library</span></label><label class="opt" data-correct="0"><input type="radio" name="22-mpi-advanced-q10"><span class="opt-text">It enables profiling</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>When results or performance differ between systems, the MPI library is one of the first things to compare.</p></div></div>
+<h2 id="challenge-questions"><a class="anchor" href="#challenge-questions">#</a>Challenge questions</h2>
+<ol>
+<li><strong>FUNNELED inside a parallel region.</strong> In a hybrid code with <code>MPI_THREAD_FUNNELED</code>, the threads of each process compute partial sums in an OpenMP parallel region, and the global sum is needed by all threads afterwards, inside the same region. Write the pattern and explain each synchronisation.</li>
+</ol>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · OpenMP · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#pragma omp parallel</span>
+</span><span class="ln"><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">mine</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">compute_part</span><span class="p">();</span>
+</span><span class="ln"><span class="w">    </span><span class="cp">#pragma omp atomic</span>
+</span><span class="ln"><span class="w">    </span><span class="n">local</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">mine</span><span class="p">;</span><span class="w">                       </span><span class="cm">/* combine the threads' parts (or use a reduction) */</span>
+</span><span class="ln"><span class="w">    </span><span class="cp">#pragma omp barrier                  </span><span class="cm">/* 1. all contributions are in `local` */</span>
+</span><span class="ln"><span class="w">    </span><span class="cp">#pragma omp masked                   </span><span class="cm">/* 2. only the main thread calls MPI (FUNNELED) */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Allreduce</span><span class="p">(</span><span class="o">&amp;</span><span class="n">local</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">global</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_DOUBLE</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_SUM</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_COMM_WORLD</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="cp">#pragma omp barrier                  </span><span class="cm">/* 3. everyone waits for the result */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">use</span><span class="p">(</span><span class="n">global</span><span class="p">);</span><span class="w">                         </span><span class="cm">/* all threads read the global value */</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#pragma omp parallel
+{
+    double mine = compute_part();
+    #pragma omp atomic
+    local += mine;                       /* combine the threads&#x27; parts (or use a reduction) */
+    #pragma omp barrier                  /* 1. all contributions are in `local` */
+    #pragma omp masked                   /* 2. only the main thread calls MPI (FUNNELED) */
+    MPI_Allreduce(&amp;local, &amp;global, 1, MPI_DOUBLE, MPI_SUM, MPI_COMM_WORLD);
+    #pragma omp barrier                  /* 3. everyone waits for the result */
+    use(global);                         /* all threads read the global value */
+}</textarea></div>
+<p>Barrier 1 ensures that <code>local</code> is complete before the main thread sends it. <code>masked</code> (<code>master</code> in older OpenMP) restricts the call to the main thread (thread 0), as FUNNELED requires; <code>single</code> would be wrong because it may pick another thread. <code>masked</code> has no implied barrier, so barrier 3 is needed to make the other threads wait for <code>global</code> (and makes its value visible to them). With <code>MPI_THREAD_SERIALIZED</code>, <code>single</code> would be acceptable (any one thread), and its implied barrier would replace barrier 3.</p></div></details>
+<ol start="2">
+<li><strong>Interpreting a profile.</strong> A profile of a 512-process run shows 35 % of the time in <code>MPI_Allreduce</code> on average, with a minimum of 5 % and a maximum of 60 % over the ranks, and the reductions are of 8 bytes. What is the most likely problem, and how do you confirm it?</li>
+</ol>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><p>An 8-byte allreduce on 512 processes costs a few tens of microseconds; 35 % of the run is far more than its latency. The huge spread (5 % to 60 %) indicates <strong>load imbalance</strong>: the allreduce is where processes that finished their computation early <strong>wait</strong> for the slow ones (the slowest show the least time in MPI, 5 %). The time is attributed to MPI but caused by the computation. Confirm by timing the compute phase per rank (or inserting a barrier before the allreduce and timing it separately: the waiting moves into the barrier and the allreduce itself becomes cheap), or with a trace (Vampir, Score-P) that shows the late arrivals. The fix is in the decomposition or load balancing (Module 25), not in MPI. This module's project shows the same effect with a deliberate imbalance.</p></div></details>
+<ol start="3">
+<li><strong>A PMPI wrapper that measures waiting.</strong> How could a PMPI tool estimate how much of the time spent in <code>MPI_Allreduce</code> is waiting for other processes rather than communication?</li>
+</ol>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><p>In the wrapper, call <code>PMPI_Barrier(comm)</code> before <code>PMPI_Allreduce</code> and time the two separately: the barrier time is (mostly) waiting for the slowest process to arrive, the allreduce time after it is the actual collective cost. (This changes the program's timing slightly, so it's an analysis mode, not a production setting.) Alternatively, record a timestamp when each process enters the collective and compare entry times across processes (with synchronised clocks, <code>MPI_WTIME_IS_GLOBAL</code>, or offline clock correction as tracers do): the difference between a process's entry and the last process's entry is its waiting time. Scalasca automates exactly this "wait state" analysis on traces ("wait at N×N", "late sender", "late broadcast").</p></div></details>
+<h2 id="plan-your-project-an-mpi-profiler"><a class="anchor" href="#plan-your-project-an-mpi-profiler">#</a>Plan your project: an MPI profiler</h2>
+<p>Build a small profiler that measures, for each of <code>MPI_Send</code>, <code>MPI_Recv</code>, <code>MPI_Sendrecv</code>, <code>MPI_Allreduce</code>, <code>MPI_Bcast</code> and <code>MPI_Barrier</code>: the number of calls, the bytes sent and the time spent, on every process; and at the end prints a table with totals and the minimum, average and maximum time per function over the processes, and the fraction of time each process spent in MPI. Apply it, without changing the application's code, to a 1-D diffusion program in which rank 0 has 50 % more points than the others.</p>
+<p><strong>Design decisions</strong></p>
+<ul>
+<li>For each wrapped function, write a function with the same signature that reads <code>MPI_Wtime</code>, calls the real function, and adds the elapsed time, call count and bytes (<code>count × MPI_Type_size</code>) to per-function counters.</li>
+<li>Make the application call the wrappers through <code>#define MPI_Send prof_Send</code> etc., placed <strong>after</strong> the wrappers (which must call the real functions) and <strong>before</strong> the application. With a real MPI library you would instead name the wrappers <code>MPI_Send</code> and call <code>PMPI_Send</code>, compile them into a library and link or preload it: the application wouldn't even be recompiled.</li>
+<li>The report is collective: reduce the per-function times with <code>MPI_MIN</code>, <code>MPI_MAX</code> and <code>MPI_SUM</code>, sum calls and bytes, and gather each process's MPI-time fraction; it uses the real (unwrapped) MPI functions.</li>
+<li>Count bytes only for operations that actually send (an <code>MPI_Sendrecv</code> to <code>MPI_PROC_NULL</code> sends nothing).</li>
+</ul>
+<p><strong>Milestones</strong>: (1) one wrapper and a counter; (2) all six wrappers and the macros; (3) the report; (4) the application with balanced work, then with the imbalance; (5) interpret the per-rank MPI fractions.</p>
+<p><strong>Extensions</strong>: per-call-site statistics (pass <code>__FILE__</code> and <code>__LINE__</code> through the macros, as mpiP does with call stacks); a histogram of message sizes; measure waiting time separately by timing a barrier before each collective (Challenge question 3); turn it into a real PMPI library on a system with MPI and try it on another program with <code>LD_PRELOAD</code>.</p>
+<details class="answer"><summary>Full solution with line-by-line explanation</summary><div class="answer-body"><div class="code runnable" data-lang="c" data-mode="perf"><div class="code-head"><span class="code-label">C · MPI · 4 processes</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="c1">// mpirun -np 4</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdlib.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;math.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;mpi.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="cm">/* ===== a small MPI profiler: the same idea as a PMPI tool, done with wrappers and macros ===== */</span>
+</span><span class="ln"><span class="k">enum</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">P_SEND</span><span class="p">,</span><span class="w"> </span><span class="n">P_RECV</span><span class="p">,</span><span class="w"> </span><span class="n">P_SENDRECV</span><span class="p">,</span><span class="w"> </span><span class="n">P_ALLREDUCE</span><span class="p">,</span><span class="w"> </span><span class="n">P_BCAST</span><span class="p">,</span><span class="w"> </span><span class="n">P_BARRIER</span><span class="p">,</span><span class="w"> </span><span class="n">P_N</span><span class="w"> </span><span class="p">};</span>
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">pname</span><span class="p">[</span><span class="n">P_N</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="s">"MPI_Send"</span><span class="p">,</span><span class="w"> </span><span class="s">"MPI_Recv"</span><span class="p">,</span><span class="w"> </span><span class="s">"MPI_Sendrecv"</span><span class="p">,</span><span class="w"> </span><span class="s">"MPI_Allreduce"</span><span class="p">,</span><span class="w"> </span><span class="s">"MPI_Bcast"</span><span class="p">,</span>
+</span><span class="ln"><span class="w">                                 </span><span class="s">"MPI_Barrier"</span><span class="p">};</span>
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">pcalls</span><span class="p">[</span><span class="n">P_N</span><span class="p">];</span>
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">ptime</span><span class="p">[</span><span class="n">P_N</span><span class="p">];</span>
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">pbytes</span><span class="p">[</span><span class="n">P_N</span><span class="p">];</span>
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">prof_t0</span><span class="p">;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">rec</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">id</span><span class="p">,</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">t0</span><span class="p">,</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="n">bytes</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">ptime</span><span class="p">[</span><span class="n">id</span><span class="p">]</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">MPI_Wtime</span><span class="p">()</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">t0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">pcalls</span><span class="p">[</span><span class="n">id</span><span class="p">]</span><span class="o">++</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">pbytes</span><span class="p">[</span><span class="n">id</span><span class="p">]</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">bytes</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">double</span><span class="w"> </span><span class="nf">nbytes</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">count</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_Datatype</span><span class="w"> </span><span class="n">t</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">s</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Type_size</span><span class="p">(</span><span class="n">t</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">s</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="p">(</span><span class="kt">double</span><span class="p">)</span><span class="n">count</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">s</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="nf">prof_Send</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="o">*</span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_Datatype</span><span class="w"> </span><span class="n">t</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">d</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">tag</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_Comm</span><span class="w"> </span><span class="n">c</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">t0</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">MPI_Wtime</span><span class="p">();</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">r</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">MPI_Send</span><span class="p">(</span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="n">t</span><span class="p">,</span><span class="w"> </span><span class="n">d</span><span class="p">,</span><span class="w"> </span><span class="n">tag</span><span class="p">,</span><span class="w"> </span><span class="n">c</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">rec</span><span class="p">(</span><span class="n">P_SEND</span><span class="p">,</span><span class="w"> </span><span class="n">t0</span><span class="p">,</span><span class="w"> </span><span class="n">nbytes</span><span class="p">(</span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="n">t</span><span class="p">));</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">r</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="nf">prof_Recv</span><span class="p">(</span><span class="kt">void</span><span class="w"> </span><span class="o">*</span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_Datatype</span><span class="w"> </span><span class="n">t</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">s</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">tag</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_Comm</span><span class="w"> </span><span class="n">c</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_Status</span><span class="w"> </span><span class="o">*</span><span class="n">st</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">t0</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">MPI_Wtime</span><span class="p">();</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">r</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">MPI_Recv</span><span class="p">(</span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="n">t</span><span class="p">,</span><span class="w"> </span><span class="n">s</span><span class="p">,</span><span class="w"> </span><span class="n">tag</span><span class="p">,</span><span class="w"> </span><span class="n">c</span><span class="p">,</span><span class="w"> </span><span class="n">st</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">rec</span><span class="p">(</span><span class="n">P_RECV</span><span class="p">,</span><span class="w"> </span><span class="n">t0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">r</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="nf">prof_Sendrecv</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="o">*</span><span class="n">sb</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">sn</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_Datatype</span><span class="w"> </span><span class="n">st</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">d</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">stag</span><span class="p">,</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="o">*</span><span class="n">rb</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">rn</span><span class="p">,</span>
+</span><span class="ln"><span class="w">                         </span><span class="n">MPI_Datatype</span><span class="w"> </span><span class="n">rt</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">s</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">rtag</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_Comm</span><span class="w"> </span><span class="n">c</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_Status</span><span class="w"> </span><span class="o">*</span><span class="n">status</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">t0</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">MPI_Wtime</span><span class="p">();</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">r</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">MPI_Sendrecv</span><span class="p">(</span><span class="n">sb</span><span class="p">,</span><span class="w"> </span><span class="n">sn</span><span class="p">,</span><span class="w"> </span><span class="n">st</span><span class="p">,</span><span class="w"> </span><span class="n">d</span><span class="p">,</span><span class="w"> </span><span class="n">stag</span><span class="p">,</span><span class="w"> </span><span class="n">rb</span><span class="p">,</span><span class="w"> </span><span class="n">rn</span><span class="p">,</span><span class="w"> </span><span class="n">rt</span><span class="p">,</span><span class="w"> </span><span class="n">s</span><span class="p">,</span><span class="w"> </span><span class="n">rtag</span><span class="p">,</span><span class="w"> </span><span class="n">c</span><span class="p">,</span><span class="w"> </span><span class="n">status</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">rec</span><span class="p">(</span><span class="n">P_SENDRECV</span><span class="p">,</span><span class="w"> </span><span class="n">t0</span><span class="p">,</span><span class="w"> </span><span class="n">d</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="n">MPI_PROC_NULL</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">nbytes</span><span class="p">(</span><span class="n">sn</span><span class="p">,</span><span class="w"> </span><span class="n">st</span><span class="p">));</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">r</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="nf">prof_Allreduce</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="o">*</span><span class="n">sb</span><span class="p">,</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="o">*</span><span class="n">rb</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_Datatype</span><span class="w"> </span><span class="n">t</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_Op</span><span class="w"> </span><span class="n">op</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_Comm</span><span class="w"> </span><span class="n">c</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">t0</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">MPI_Wtime</span><span class="p">();</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">r</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">MPI_Allreduce</span><span class="p">(</span><span class="n">sb</span><span class="p">,</span><span class="w"> </span><span class="n">rb</span><span class="p">,</span><span class="w"> </span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="n">t</span><span class="p">,</span><span class="w"> </span><span class="n">op</span><span class="p">,</span><span class="w"> </span><span class="n">c</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">rec</span><span class="p">(</span><span class="n">P_ALLREDUCE</span><span class="p">,</span><span class="w"> </span><span class="n">t0</span><span class="p">,</span><span class="w"> </span><span class="n">nbytes</span><span class="p">(</span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="n">t</span><span class="p">));</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">r</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="nf">prof_Bcast</span><span class="p">(</span><span class="kt">void</span><span class="w"> </span><span class="o">*</span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_Datatype</span><span class="w"> </span><span class="n">t</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">root</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_Comm</span><span class="w"> </span><span class="n">c</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">t0</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">MPI_Wtime</span><span class="p">();</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">r</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">MPI_Bcast</span><span class="p">(</span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="n">t</span><span class="p">,</span><span class="w"> </span><span class="n">root</span><span class="p">,</span><span class="w"> </span><span class="n">c</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">rec</span><span class="p">(</span><span class="n">P_BCAST</span><span class="p">,</span><span class="w"> </span><span class="n">t0</span><span class="p">,</span><span class="w"> </span><span class="n">nbytes</span><span class="p">(</span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="n">t</span><span class="p">));</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">r</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="nf">prof_Barrier</span><span class="p">(</span><span class="n">MPI_Comm</span><span class="w"> </span><span class="n">c</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">t0</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">MPI_Wtime</span><span class="p">();</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">r</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">MPI_Barrier</span><span class="p">(</span><span class="n">c</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">rec</span><span class="p">(</span><span class="n">P_BARRIER</span><span class="p">,</span><span class="w"> </span><span class="n">t0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">r</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">prof_start</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">prof_t0</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">MPI_Wtime</span><span class="p">();</span><span class="w"> </span><span class="p">}</span>
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">prof_report</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w">                       </span><span class="cm">/* collective: every process calls it */</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">rank</span><span class="p">,</span><span class="w"> </span><span class="n">size</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Comm_rank</span><span class="p">(</span><span class="n">MPI_COMM_WORLD</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">rank</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Comm_size</span><span class="p">(</span><span class="n">MPI_COMM_WORLD</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">size</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">total</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">MPI_Wtime</span><span class="p">()</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">prof_t0</span><span class="p">,</span><span class="w"> </span><span class="n">tmin</span><span class="p">[</span><span class="n">P_N</span><span class="p">],</span><span class="w"> </span><span class="n">tmax</span><span class="p">[</span><span class="n">P_N</span><span class="p">],</span><span class="w"> </span><span class="n">tsum</span><span class="p">[</span><span class="n">P_N</span><span class="p">],</span><span class="w"> </span><span class="n">bsum</span><span class="p">[</span><span class="n">P_N</span><span class="p">],</span><span class="w"> </span><span class="n">mpi</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="n">csum</span><span class="p">[</span><span class="n">P_N</span><span class="p">];</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">P_N</span><span class="p">;</span><span class="w"> </span><span class="n">k</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="n">mpi</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">ptime</span><span class="p">[</span><span class="n">k</span><span class="p">];</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">frac</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">mpi</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">total</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Reduce</span><span class="p">(</span><span class="n">ptime</span><span class="p">,</span><span class="w"> </span><span class="n">tmin</span><span class="p">,</span><span class="w"> </span><span class="n">P_N</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_DOUBLE</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_MIN</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_COMM_WORLD</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Reduce</span><span class="p">(</span><span class="n">ptime</span><span class="p">,</span><span class="w"> </span><span class="n">tmax</span><span class="p">,</span><span class="w"> </span><span class="n">P_N</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_DOUBLE</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_MAX</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_COMM_WORLD</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Reduce</span><span class="p">(</span><span class="n">ptime</span><span class="p">,</span><span class="w"> </span><span class="n">tsum</span><span class="p">,</span><span class="w"> </span><span class="n">P_N</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_DOUBLE</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_SUM</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_COMM_WORLD</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Reduce</span><span class="p">(</span><span class="n">pbytes</span><span class="p">,</span><span class="w"> </span><span class="n">bsum</span><span class="p">,</span><span class="w"> </span><span class="n">P_N</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_DOUBLE</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_SUM</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_COMM_WORLD</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Reduce</span><span class="p">(</span><span class="n">pcalls</span><span class="p">,</span><span class="w"> </span><span class="n">csum</span><span class="p">,</span><span class="w"> </span><span class="n">P_N</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_LONG</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_SUM</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_COMM_WORLD</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="o">*</span><span class="n">all</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">malloc</span><span class="p">(</span><span class="n">size</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="k">sizeof</span><span class="p">(</span><span class="kt">double</span><span class="p">));</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Gather</span><span class="p">(</span><span class="o">&amp;</span><span class="n">frac</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_DOUBLE</span><span class="p">,</span><span class="w"> </span><span class="n">all</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_DOUBLE</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_COMM_WORLD</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">rank</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="n">printf</span><span class="p">(</span><span class="s">"</span><span class="se">\n</span><span class="s">%-14s %8s %10s %9s %9s %9s</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="s">"call"</span><span class="p">,</span><span class="w"> </span><span class="s">"calls"</span><span class="p">,</span><span class="w"> </span><span class="s">"MB sent"</span><span class="p">,</span><span class="w"> </span><span class="s">"min s"</span><span class="p">,</span><span class="w"> </span><span class="s">"avg s"</span><span class="p">,</span><span class="w"> </span><span class="s">"max s"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">P_N</span><span class="p">;</span><span class="w"> </span><span class="n">k</span><span class="o">++</span><span class="p">)</span>
+</span><span class="ln"><span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">csum</span><span class="p">[</span><span class="n">k</span><span class="p">])</span>
+</span><span class="ln"><span class="w">                </span><span class="n">printf</span><span class="p">(</span><span class="s">"%-14s %8ld %10.2f %9.4f %9.4f %9.4f</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">pname</span><span class="p">[</span><span class="n">k</span><span class="p">],</span><span class="w"> </span><span class="n">csum</span><span class="p">[</span><span class="n">k</span><span class="p">],</span><span class="w"> </span><span class="n">bsum</span><span class="p">[</span><span class="n">k</span><span class="p">]</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mf">1e6</span><span class="p">,</span>
+</span><span class="ln"><span class="w">                       </span><span class="n">tmin</span><span class="p">[</span><span class="n">k</span><span class="p">],</span><span class="w"> </span><span class="n">tsum</span><span class="p">[</span><span class="n">k</span><span class="p">]</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">size</span><span class="p">,</span><span class="w"> </span><span class="n">tmax</span><span class="p">[</span><span class="n">k</span><span class="p">]);</span>
+</span><span class="ln"><span class="w">        </span><span class="n">printf</span><span class="p">(</span><span class="s">"time in MPI per rank:"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">r</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">r</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">size</span><span class="p">;</span><span class="w"> </span><span class="n">r</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="n">printf</span><span class="p">(</span><span class="s">" %.0f%%"</span><span class="p">,</span><span class="w"> </span><span class="mi">100</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">all</span><span class="p">[</span><span class="n">r</span><span class="p">]);</span>
+</span><span class="ln"><span class="w">        </span><span class="n">printf</span><span class="p">(</span><span class="s">"  (wall time %.3f s on rank 0)</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">total</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="n">free</span><span class="p">(</span><span class="n">all</span><span class="p">);</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln"><span class="cp">#define MPI_Send      prof_Send</span>
+</span><span class="ln"><span class="cp">#define MPI_Recv      prof_Recv</span>
+</span><span class="ln"><span class="cp">#define MPI_Sendrecv  prof_Sendrecv</span>
+</span><span class="ln"><span class="cp">#define MPI_Allreduce prof_Allreduce</span>
+</span><span class="ln"><span class="cp">#define MPI_Bcast     prof_Bcast</span>
+</span><span class="ln"><span class="cp">#define MPI_Barrier   prof_Barrier</span>
+</span><span class="ln"><span class="cm">/* ===== end of the profiler; the application below is unchanged by it ===== */</span>
+</span><span class="ln">
+</span><span class="ln"><span class="cm">/* application: explicit 1-D diffusion with a residual check every 10 steps;</span>
+</span><span class="ln"><span class="cm">   rank 0 has 50% more points than the others (a deliberate load imbalance) */</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">argc</span><span class="p">,</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">**</span><span class="n">argv</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Init</span><span class="p">(</span><span class="o">&amp;</span><span class="n">argc</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">argv</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">prof_start</span><span class="p">();</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">rank</span><span class="p">,</span><span class="w"> </span><span class="n">size</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Comm_rank</span><span class="p">(</span><span class="n">MPI_COMM_WORLD</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">rank</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Comm_size</span><span class="p">(</span><span class="n">MPI_COMM_WORLD</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">size</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">params</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">};</span><span class="w">                           </span><span class="cm">/* {points per rank, steps} */</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">rank</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">params</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">200000</span><span class="p">;</span><span class="w"> </span><span class="n">params</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">400</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Bcast</span><span class="p">(</span><span class="n">params</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_INT</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_COMM_WORLD</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">rank</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="n">params</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">3</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mi">2</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">params</span><span class="p">[</span><span class="mi">0</span><span class="p">];</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="o">*</span><span class="n">u</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">calloc</span><span class="p">(</span><span class="n">n</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="k">sizeof</span><span class="p">(</span><span class="kt">double</span><span class="p">)),</span><span class="w"> </span><span class="o">*</span><span class="n">v</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">calloc</span><span class="p">(</span><span class="n">n</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="k">sizeof</span><span class="p">(</span><span class="kt">double</span><span class="p">));</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="n">u</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sin</span><span class="p">(</span><span class="mf">0.001</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="p">(</span><span class="n">i</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">rank</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">params</span><span class="p">[</span><span class="mi">0</span><span class="p">]));</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">left</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">rank</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="n">rank</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">MPI_PROC_NULL</span><span class="p">,</span><span class="w"> </span><span class="n">right</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">rank</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">size</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="n">rank</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="n">MPI_PROC_NULL</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">double</span><span class="w"> </span><span class="n">res</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">params</span><span class="p">[</span><span class="mi">1</span><span class="p">];</span><span class="w"> </span><span class="n">s</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="n">MPI_Sendrecv</span><span class="p">(</span><span class="o">&amp;</span><span class="n">u</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_DOUBLE</span><span class="p">,</span><span class="w"> </span><span class="n">left</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">u</span><span class="p">[</span><span class="n">n</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">],</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_DOUBLE</span><span class="p">,</span><span class="w"> </span><span class="n">right</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_COMM_WORLD</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_STATUS_IGNORE</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="n">MPI_Sendrecv</span><span class="p">(</span><span class="o">&amp;</span><span class="n">u</span><span class="p">[</span><span class="n">n</span><span class="p">],</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_DOUBLE</span><span class="p">,</span><span class="w"> </span><span class="n">right</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">u</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_DOUBLE</span><span class="p">,</span><span class="w"> </span><span class="n">left</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_COMM_WORLD</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_STATUS_IGNORE</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">double</span><span class="w"> </span><span class="n">loc</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="n">n</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">            </span><span class="n">v</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">u</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mf">0.25</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="p">(</span><span class="n">u</span><span class="p">[</span><span class="n">i</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">1</span><span class="p">]</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="mi">2</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">u</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">u</span><span class="p">[</span><span class="n">i</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">]);</span>
+</span><span class="ln"><span class="w">            </span><span class="n">loc</span><span class="w"> </span><span class="o">+=</span><span class="w"> </span><span class="n">fabs</span><span class="p">(</span><span class="n">v</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">u</span><span class="p">[</span><span class="n">i</span><span class="p">]);</span>
+</span><span class="ln"><span class="w">        </span><span class="p">}</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">double</span><span class="w"> </span><span class="o">*</span><span class="n">t</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">u</span><span class="p">;</span><span class="w"> </span><span class="n">u</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">v</span><span class="p">;</span><span class="w"> </span><span class="n">v</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">t</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">s</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="mi">10</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">9</span><span class="p">)</span><span class="w"> </span><span class="n">MPI_Allreduce</span><span class="p">(</span><span class="o">&amp;</span><span class="n">loc</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">res</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_DOUBLE</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_SUM</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_COMM_WORLD</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="cm">/* send each rank's final first value to rank 0, point to point */</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">rank</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">double</span><span class="w"> </span><span class="n">first</span><span class="p">[</span><span class="mi">64</span><span class="p">];</span>
+</span><span class="ln"><span class="w">        </span><span class="n">first</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">u</span><span class="p">[</span><span class="mi">1</span><span class="p">];</span>
+</span><span class="ln"><span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">r</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="n">r</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">size</span><span class="p">;</span><span class="w"> </span><span class="n">r</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="n">MPI_Recv</span><span class="p">(</span><span class="o">&amp;</span><span class="n">first</span><span class="p">[</span><span class="n">r</span><span class="p">],</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_DOUBLE</span><span class="p">,</span><span class="w"> </span><span class="n">r</span><span class="p">,</span><span class="w"> </span><span class="mi">9</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_COMM_WORLD</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_STATUS_IGNORE</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="n">printf</span><span class="p">(</span><span class="s">"residual after %d steps: %.6e; first values:"</span><span class="p">,</span><span class="w"> </span><span class="n">params</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span><span class="w"> </span><span class="n">res</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">r</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">r</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">size</span><span class="p">;</span><span class="w"> </span><span class="n">r</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="n">printf</span><span class="p">(</span><span class="s">" %.6f"</span><span class="p">,</span><span class="w"> </span><span class="n">first</span><span class="p">[</span><span class="n">r</span><span class="p">]);</span>
+</span><span class="ln"><span class="w">        </span><span class="n">printf</span><span class="p">(</span><span class="s">"</span><span class="se">\n</span><span class="s">"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="n">MPI_Send</span><span class="p">(</span><span class="o">&amp;</span><span class="n">u</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_DOUBLE</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">9</span><span class="p">,</span><span class="w"> </span><span class="n">MPI_COMM_WORLD</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Barrier</span><span class="p">(</span><span class="n">MPI_COMM_WORLD</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">prof_report</span><span class="p">();</span>
+</span><span class="ln"><span class="w">    </span><span class="n">free</span><span class="p">(</span><span class="n">u</span><span class="p">);</span><span class="w"> </span><span class="n">free</span><span class="p">(</span><span class="n">v</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">MPI_Finalize</span><span class="p">();</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>// mpirun -np 4
+#include &lt;stdio.h&gt;
+#include &lt;stdlib.h&gt;
+#include &lt;math.h&gt;
+#include &lt;mpi.h&gt;
+
+/* ===== a small MPI profiler: the same idea as a PMPI tool, done with wrappers and macros ===== */
+enum { P_SEND, P_RECV, P_SENDRECV, P_ALLREDUCE, P_BCAST, P_BARRIER, P_N };
+static const char *pname[P_N] = {&quot;MPI_Send&quot;, &quot;MPI_Recv&quot;, &quot;MPI_Sendrecv&quot;, &quot;MPI_Allreduce&quot;, &quot;MPI_Bcast&quot;,
+                                 &quot;MPI_Barrier&quot;};
+static long pcalls[P_N];
+static double ptime[P_N];
+static double pbytes[P_N];
+static double prof_t0;
+
+static void rec(int id, double t0, double bytes) {
+    ptime[id] += MPI_Wtime() - t0;
+    pcalls[id]++;
+    pbytes[id] += bytes;
+}
+static double nbytes(int count, MPI_Datatype t) {
+    int s;
+    MPI_Type_size(t, &amp;s);
+    return (double)count * s;
+}
+static int prof_Send(const void *b, int n, MPI_Datatype t, int d, int tag, MPI_Comm c) {
+    double t0 = MPI_Wtime();
+    int r = MPI_Send(b, n, t, d, tag, c);
+    rec(P_SEND, t0, nbytes(n, t));
+    return r;
+}
+static int prof_Recv(void *b, int n, MPI_Datatype t, int s, int tag, MPI_Comm c, MPI_Status *st) {
+    double t0 = MPI_Wtime();
+    int r = MPI_Recv(b, n, t, s, tag, c, st);
+    rec(P_RECV, t0, 0);
+    return r;
+}
+static int prof_Sendrecv(const void *sb, int sn, MPI_Datatype st, int d, int stag, void *rb, int rn,
+                         MPI_Datatype rt, int s, int rtag, MPI_Comm c, MPI_Status *status) {
+    double t0 = MPI_Wtime();
+    int r = MPI_Sendrecv(sb, sn, st, d, stag, rb, rn, rt, s, rtag, c, status);
+    rec(P_SENDRECV, t0, d == MPI_PROC_NULL ? 0 : nbytes(sn, st));
+    return r;
+}
+static int prof_Allreduce(const void *sb, void *rb, int n, MPI_Datatype t, MPI_Op op, MPI_Comm c) {
+    double t0 = MPI_Wtime();
+    int r = MPI_Allreduce(sb, rb, n, t, op, c);
+    rec(P_ALLREDUCE, t0, nbytes(n, t));
+    return r;
+}
+static int prof_Bcast(void *b, int n, MPI_Datatype t, int root, MPI_Comm c) {
+    double t0 = MPI_Wtime();
+    int r = MPI_Bcast(b, n, t, root, c);
+    rec(P_BCAST, t0, nbytes(n, t));
+    return r;
+}
+static int prof_Barrier(MPI_Comm c) {
+    double t0 = MPI_Wtime();
+    int r = MPI_Barrier(c);
+    rec(P_BARRIER, t0, 0);
+    return r;
+}
+static void prof_start(void) { prof_t0 = MPI_Wtime(); }
+static void prof_report(void) {                       /* collective: every process calls it */
+    int rank, size;
+    MPI_Comm_rank(MPI_COMM_WORLD, &amp;rank);
+    MPI_Comm_size(MPI_COMM_WORLD, &amp;size);
+    double total = MPI_Wtime() - prof_t0, tmin[P_N], tmax[P_N], tsum[P_N], bsum[P_N], mpi = 0;
+    long csum[P_N];
+    for (int k = 0; k &lt; P_N; k++) mpi += ptime[k];
+    double frac = mpi / total;
+    MPI_Reduce(ptime, tmin, P_N, MPI_DOUBLE, MPI_MIN, 0, MPI_COMM_WORLD);
+    MPI_Reduce(ptime, tmax, P_N, MPI_DOUBLE, MPI_MAX, 0, MPI_COMM_WORLD);
+    MPI_Reduce(ptime, tsum, P_N, MPI_DOUBLE, MPI_SUM, 0, MPI_COMM_WORLD);
+    MPI_Reduce(pbytes, bsum, P_N, MPI_DOUBLE, MPI_SUM, 0, MPI_COMM_WORLD);
+    MPI_Reduce(pcalls, csum, P_N, MPI_LONG, MPI_SUM, 0, MPI_COMM_WORLD);
+    double *all = malloc(size * sizeof(double));
+    MPI_Gather(&amp;frac, 1, MPI_DOUBLE, all, 1, MPI_DOUBLE, 0, MPI_COMM_WORLD);
+    if (rank == 0) {
+        printf(&quot;\n%-14s %8s %10s %9s %9s %9s\n&quot;, &quot;call&quot;, &quot;calls&quot;, &quot;MB sent&quot;, &quot;min s&quot;, &quot;avg s&quot;, &quot;max s&quot;);
+        for (int k = 0; k &lt; P_N; k++)
+            if (csum[k])
+                printf(&quot;%-14s %8ld %10.2f %9.4f %9.4f %9.4f\n&quot;, pname[k], csum[k], bsum[k] / 1e6,
+                       tmin[k], tsum[k] / size, tmax[k]);
+        printf(&quot;time in MPI per rank:&quot;);
+        for (int r = 0; r &lt; size; r++) printf(&quot; %.0f%%&quot;, 100 * all[r]);
+        printf(&quot;  (wall time %.3f s on rank 0)\n&quot;, total);
+    }
+    free(all);
+}
+#define MPI_Send      prof_Send
+#define MPI_Recv      prof_Recv
+#define MPI_Sendrecv  prof_Sendrecv
+#define MPI_Allreduce prof_Allreduce
+#define MPI_Bcast     prof_Bcast
+#define MPI_Barrier   prof_Barrier
+/* ===== end of the profiler; the application below is unchanged by it ===== */
+
+/* application: explicit 1-D diffusion with a residual check every 10 steps;
+   rank 0 has 50% more points than the others (a deliberate load imbalance) */
+int main(int argc, char **argv) {
+    MPI_Init(&amp;argc, &amp;argv);
+    prof_start();
+    int rank, size;
+    MPI_Comm_rank(MPI_COMM_WORLD, &amp;rank);
+    MPI_Comm_size(MPI_COMM_WORLD, &amp;size);
+    int params[2] = {0, 0};                           /* {points per rank, steps} */
+    if (rank == 0) { params[0] = 200000; params[1] = 400; }
+    MPI_Bcast(params, 2, MPI_INT, 0, MPI_COMM_WORLD);
+    int n = rank == 0 ? params[0] * 3 / 2 : params[0];
+    double *u = calloc(n + 2, sizeof(double)), *v = calloc(n + 2, sizeof(double));
+    for (int i = 1; i &lt;= n; i++) u[i] = sin(0.001 * (i + rank * params[0]));
+    int left = rank &gt; 0 ? rank - 1 : MPI_PROC_NULL, right = rank &lt; size - 1 ? rank + 1 : MPI_PROC_NULL;
+    double res = 0;
+    for (int s = 0; s &lt; params[1]; s++) {
+        MPI_Sendrecv(&amp;u[1], 1, MPI_DOUBLE, left, 0, &amp;u[n + 1], 1, MPI_DOUBLE, right, 0, MPI_COMM_WORLD, MPI_STATUS_IGNORE);
+        MPI_Sendrecv(&amp;u[n], 1, MPI_DOUBLE, right, 1, &amp;u[0], 1, MPI_DOUBLE, left, 1, MPI_COMM_WORLD, MPI_STATUS_IGNORE);
+        double loc = 0;
+        for (int i = 1; i &lt;= n; i++) {
+            v[i] = u[i] + 0.25 * (u[i - 1] - 2 * u[i] + u[i + 1]);
+            loc += fabs(v[i] - u[i]);
+        }
+        double *t = u; u = v; v = t;
+        if (s % 10 == 9) MPI_Allreduce(&amp;loc, &amp;res, 1, MPI_DOUBLE, MPI_SUM, MPI_COMM_WORLD);
+    }
+    /* send each rank&#x27;s final first value to rank 0, point to point */
+    if (rank == 0) {
+        double first[64];
+        first[0] = u[1];
+        for (int r = 1; r &lt; size; r++) MPI_Recv(&amp;first[r], 1, MPI_DOUBLE, r, 9, MPI_COMM_WORLD, MPI_STATUS_IGNORE);
+        printf(&quot;residual after %d steps: %.6e; first values:&quot;, params[1], res);
+        for (int r = 0; r &lt; size; r++) printf(&quot; %.6f&quot;, first[r]);
+        printf(&quot;\n&quot;);
+    } else {
+        MPI_Send(&amp;u[1], 1, MPI_DOUBLE, 0, 9, MPI_COMM_WORLD);
+    }
+    MPI_Barrier(MPI_COMM_WORLD);
+    prof_report();
+    free(u); free(v);
+    MPI_Finalize();
+    return 0;
+}</textarea></div>
+<p><strong>Line by line</strong></p>
+<ul>
+<li><strong>L8–L14</strong> One counter slot per wrapped function: calls, accumulated time, bytes sent; and the start time of the profile.</li>
+<li><strong>L16–L20</strong> Record one call: elapsed time since <code>t0</code>, one more call, the bytes.</li>
+<li><strong>L21–L25</strong> The size of a message in bytes: element count × <code>MPI_Type_size</code> (the data size of the datatype, without holes).</li>
+<li><strong>L26–L31</strong> The wrapper pattern: same signature as <code>MPI_Send</code>, read the clock, call the real function (at this point <code>MPI_Send</code> still means the library function: the macros come later), record, return the real return code unchanged. A PMPI tool looks exactly like this, with <code>MPI_Send</code> as its name and <code>PMPI_Send</code> inside.</li>
+<li><strong>L32–L62</strong> The same for the other five functions. Receives count no bytes sent; a <code>MPI_Sendrecv</code> whose destination is <code>MPI_PROC_NULL</code> sends nothing.</li>
+<li><strong>L64–L78</strong> The report, collective over <code>MPI_COMM_WORLD</code>. The fraction of wall time this process spent inside the wrapped calls; per-function minimum, maximum and sum of times over processes; total calls and bytes; and every process's MPI fraction gathered to rank 0. These calls aren't wrapped (the macros are defined after this function), so the report doesn't profile itself.</li>
+<li><strong>L79–L88</strong> Rank 0 prints one line per function that was used, and the per-rank MPI fractions.</li>
+<li><strong>L91–L96</strong> From here on, the application's calls to these six functions go to the wrappers. Nothing below this line knows it is being profiled.</li>
+<li><strong>L102–L103</strong> Start the profile right after <code>MPI_Init</code>.</li>
+<li><strong>L107–L110</strong> Rank 0 sets the parameters and broadcasts them; then rank 0 takes 300 000 points and every other rank 200 000: rank 0 has 1.5 times the work of the others. (The values don't form one consistent global domain; this is a stand-in for an application with a load imbalance.)</li>
+<li><strong>L115–L125</strong> The time loop: two halo exchanges with <code>MPI_Sendrecv</code>, the update of the local points (with a local residual), and every 10 steps an allreduce of the residual: 800 <code>MPI_Sendrecv</code> and 40 <code>MPI_Allreduce</code> calls per process.</li>
+<li><strong>L127–L136</strong> Each rank sends its first value to rank 0 with a plain send/receive, so that point-to-point calls show up in the profile too.</li>
+<li><strong>L137–L138</strong> A barrier, then the report.</li>
+</ul>
+<p><strong>Output on the course runner</strong></p>
+<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">@@OUT22@@
+</span></code></pre><textarea class="raw" hidden>@@OUT22@@</textarea></div>
+<p>@@INTERP22@@</p></div></details>
+  <div class="module-done"><button class="btn" id="mark-done" data-mod="22-mpi-advanced">Mark module as completed ✓</button></div>
+  <nav class="prevnext"><a class="prev" href="21-mpi-io.html">← 21. MPI VIII: Parallel I/O with MPI-IO</a><a class="next" href="../progress.html">See your progress →</a></nav>
+</article></main>
+</div>
+<div id="toast" class="toast" hidden></div>
+<script src="../assets/search-index.js?v=2231429ee3" defer></script>
+<script src="../assets/memviz.js?v=2231429ee3" defer></script>
+<script src="../assets/widgets.js?v=2231429ee3" defer></script>
+<script src="../assets/app.js?v=2231429ee3" defer></script>
+</body>
+</html>
