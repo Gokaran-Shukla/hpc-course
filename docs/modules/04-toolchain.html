@@ -1,0 +1,958 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The HPC Toolchain: Compilers, Builds, Clusters and Batch Jobs · HPC Mastery</title>
+<meta name="description" content="Learn parallel programming with OpenMP and MPI, from your first parallel loop to hybrid codes that scale on supercomputers: shared and distributed memory, performance, parallel algorithms and real scientific applications">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23b4412f'/><text x='50' y='68' text-anchor='middle' fill='white' font-family='monospace' font-weight='bold' font-size='40'>HPC</text></svg>">
+<script>try{var t=localStorage.getItem('hpc-theme');if(t)document.documentElement.dataset.theme=t;else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark';}catch(e){}</script>
+<link rel="stylesheet" href="../assets/style.css?v=df72dd24d3">
+<link rel="stylesheet" href="../assets/pygments.css?v=df72dd24d3">
+
+</head>
+<body data-page="module" data-root="../">
+<div class="progress-bar" id="readbar"></div>
+<header class="topbar">
+  <button class="icon-btn" id="menu-btn" aria-label="Open navigation">☰</button>
+  <a class="brand" href="../index.html"><span class="logo">HPC</span> <span>HPC Mastery</span></a>
+  <div class="search-wrap">
+    <input id="search" type="search" placeholder="Search the course…  ( / )" autocomplete="off" aria-label="Search">
+    <div id="search-results" class="search-results" hidden></div>
+  </div>
+  <nav class="top-links">
+    <a href="../playground.html">Playground</a>
+    <a href="../arena.html">Practice Arena</a>
+    <a href="../progress.html">Progress</a>
+  </nav>
+  <button class="icon-btn" id="theme-btn" aria-label="Toggle dark mode">◐</button>
+</header>
+<div class="layout">
+  <aside class="sidebar" id="sidebar"><div class="side-head">Course modules</div><ol class="modlist"><li class="side-part">Part I · Foundations of Parallel Computing</li><li class=""><a href="../modules/01-why-parallel.html" data-mod="01-why-parallel"><span class="mnum">1</span><span class="mtitle">Why Parallel Computing: From One Core to a Supercomputer</span><span class="mprog" data-mod="01-why-parallel"></span></a></li><li class=""><a href="../modules/02-performance-models.html" data-mod="02-performance-models"><span class="mnum">2</span><span class="mtitle">Measuring and Modelling Parallel Performance</span><span class="mprog" data-mod="02-performance-models"></span></a></li><li class=""><a href="../modules/03-concurrency.html" data-mod="03-concurrency"><span class="mnum">3</span><span class="mtitle">Concurrency Fundamentals: Threads, Races, Memory Models and Dependences</span><span class="mprog" data-mod="03-concurrency"></span></a></li><li class="active"><a href="../modules/04-toolchain.html" data-mod="04-toolchain"><span class="mnum">4</span><span class="mtitle">The HPC Toolchain: Compilers, Builds, Clusters and Batch Jobs</span><span class="mprog" data-mod="04-toolchain"></span></a></li></ol><div class="side-foot"><a href="../index.html#plan">Study plan</a> · <a href="../cheatsheet.html">Cheat sheet</a></div></aside>
+  <main class="content" id="main">
+<article class="module" data-module="04-toolchain">
+  <div class="module-hero">
+    <div class="kicker">Module 04 <span class="pill focus">★★ Practical</span><span class="pill">⏱ 10 h</span><span class="pill">9 quizzes</span><span class="pill">3 exercises</span></div>
+    <h1>The HPC Toolchain: Compilers, Builds, Clusters and Batch Jobs</h1>
+    <p class="lede">Everything between your source code and a correctly placed parallel run on a supercomputer. Compilers for HPC (GCC, Clang, Intel, NVIDIA, Cray, AMD) and their OpenMP and optimisation flags; MPI compiler wrappers; vectorisation reports, sanitizers and debug builds; separate compilation, static and shared libraries, rpath; Make and CMake with OpenMP and MPI; the anatomy of a cluster (login and compute nodes, sockets, NUMA, interconnect, file systems); environment modules and Spack; SLURM in depth (sbatch, srun, salloc, job arrays, dependencies, accounting, the SLURM_* variables) and its PBS equivalents; process and thread placement and binding; reproducibility. Project - a launch planner that validates hybrid layouts, prints the placement map and writes the batch script.</p>
+    <div class="mod-score" data-mod="04-toolchain"></div>
+  </div>
+  <details class="toc" open><summary>In this module</summary><ol><li><a href="#4-1-compilers-for-hpc">4.1 Compilers for HPC</a></li><li><a href="#4-2-building-compiling-linking-libraries-make-and-cmake">4.2 Building: compiling, linking, libraries, Make and CMake</a></li><li><a href="#4-3-the-anatomy-of-a-cluster">4.3 The anatomy of a cluster</a></li><li><a href="#4-4-batch-jobs-with-slurm">4.4 Batch jobs with SLURM</a></li><li><a href="#4-5-placement-and-binding-where-do-processes-and-threads-run">4.5 Placement and binding: where do processes and threads run?</a></li><li><a href="#4-6-reproducibility-and-good-habits">4.6 Reproducibility and good habits</a></li><li><a href="#challenge-questions">Challenge questions</a></li><li><a href="#plan-your-project-a-hybrid-launch-planner">Plan your project: a hybrid launch planner</a></li></ol></details>
+  <p>The parallel programming models of this course are only half the story: on a real machine you also have to compile the code with the right flags, link the right libraries, ask the batch system for the right resources, and make sure every process and thread lands on its own core. Getting this wrong is the most common reason a correct parallel program runs slowly on a cluster. This module is your field guide.</p>
+<h2 id="4-1-compilers-for-hpc"><a class="anchor" href="#4-1-compilers-for-hpc">#</a>4.1 Compilers for HPC</h2>
+<table>
+<thead>
+<tr>
+<th>Compiler</th>
+<th>C command</th>
+<th>OpenMP flag</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GNU (GCC)</td>
+<td><code>gcc</code></td>
+<td><code>-fopenmp</code></td>
+<td>everywhere; good OpenMP 4.5/5.x support; offload to NVIDIA/AMD GPUs if built for it</td>
+</tr>
+<tr>
+<td>LLVM Clang</td>
+<td><code>clang</code></td>
+<td><code>-fopenmp</code></td>
+<td>needs <code>libomp</code>; base of most vendor compilers</td>
+</tr>
+<tr>
+<td>Intel oneAPI</td>
+<td><code>icx</code> (LLVM-based; old <code>icc</code> retired)</td>
+<td><code>-qopenmp</code> (or <code>-fiopenmp</code>)</td>
+<td>strong vectoriser on Intel CPUs</td>
+</tr>
+<tr>
+<td>NVIDIA HPC SDK</td>
+<td><code>nvc</code></td>
+<td><code>-mp</code> (<code>-mp=gpu</code> for offload)</td>
+<td>formerly PGI; OpenACC and GPU offload</td>
+</tr>
+<tr>
+<td>HPE Cray CCE</td>
+<td><code>cc</code> (wrapper)</td>
+<td><code>-fopenmp</code> (on by default in some versions)</td>
+<td>on Cray systems, <code>cc</code>/<code>CC</code>/<code>ftn</code> wrap the selected compiler and link MPI automatically</td>
+</tr>
+<tr>
+<td>AMD AOCC / ROCm</td>
+<td><code>clang</code></td>
+<td><code>-fopenmp</code></td>
+<td>AMD CPUs; <code>amdclang</code> with <code>--offload-arch</code> for GPUs</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Optimisation flags</strong> (GCC/Clang spelling):</p>
+<table>
+<thead>
+<tr>
+<th>Flag</th>
+<th>Effect</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>-O0</code></td>
+<td>no optimisation; for debugging only</td>
+</tr>
+<tr>
+<td><code>-O2</code></td>
+<td>the standard optimised build: safe, includes most optimisations and vectorisation (GCC 12+)</td>
+</tr>
+<tr>
+<td><code>-O3</code></td>
+<td>more aggressive: more vectorisation, inlining, loop transformations; usually a little faster, occasionally slower</td>
+</tr>
+<tr>
+<td><code>-Ofast</code></td>
+<td><code>-O3</code> + <code>-ffast-math</code>: allows reassociation and ignores NaN/Inf/signed zeros; results can change</td>
+</tr>
+<tr>
+<td><code>-march=native</code></td>
+<td>use every instruction of the build machine's CPU (AVX2, AVX-512): build on the compute node type you'll run on, or name it (<code>-march=znver4</code>, <code>-march=sapphirerapids</code>)</td>
+</tr>
+<tr>
+<td><code>-flto</code></td>
+<td>link-time optimisation across files</td>
+</tr>
+<tr>
+<td><code>-fprofile-generate</code> / <code>-fprofile-use</code></td>
+<td>profile-guided optimisation</td>
+</tr>
+<tr>
+<td><code>-g</code></td>
+<td>debug information (combine with <code>-O2</code> for profiling optimised code)</td>
+</tr>
+<tr>
+<td><code>-fopt-info-vec</code>, <code>-fopt-info-vec-missed</code></td>
+<td>report which loops were (not) vectorised (Clang: <code>-Rpass=loop-vectorize</code>)</td>
+</tr>
+<tr>
+<td><code>-fsanitize=address,undefined</code> / <code>thread</code></td>
+<td>run-time detection of memory errors / data races (Module 13)</td>
+</tr>
+<tr>
+<td><code>-Wall -Wextra</code></td>
+<td>warnings: keep them on and clean</td>
+</tr>
+</tbody>
+</table>
+<p><code>-ffast-math</code> deserves a warning. It lets the compiler treat floating-point arithmetic as if it were associative, which enables vectorised reductions and other speedups, but it changes results, assumes no NaNs and infinities (so <code>isnan</code> checks can be removed!), and can flush tiny numbers to zero. Use it deliberately, and test.</p>
+<p><strong>MPI compiler wrappers.</strong> An MPI library provides <code>mpicc</code> (C), <code>mpicxx</code>/<code>mpic++</code> (C++) and <code>mpifort</code> (Fortran), which call the underlying compiler with the MPI include and library flags added. <code>mpicc --showme</code> (Open MPI) or <code>mpicc -show</code> (MPICH, Intel MPI) prints the real command. To combine MPI and OpenMP: <code>mpicc -O2 -fopenmp prog.c -o prog</code>. The wrapper uses the compiler it was built with; with Intel MPI, <code>mpiicx</code> selects the Intel compiler, and <code>OMPI_CC=clang mpicc</code> overrides Open MPI's choice.</p>
+<div class="quiz" data-qid="04-toolchain-q1" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>You compile <code>mpicc -O2 solver.c</code> but your code uses <code>#pragma omp parallel for</code>. What happens?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="04-toolchain-q1"><span class="opt-text">The compiler errors out</span></label><label class="opt" data-correct="1"><input type="radio" name="04-toolchain-q1"><span class="opt-text">The pragmas are ignored (perhaps with a warning under <code>-Wall</code>) and the program runs with one thread per process</span></label><label class="opt" data-correct="0"><input type="radio" name="04-toolchain-q1"><span class="opt-text">OpenMP is enabled automatically by mpicc</span></label><label class="opt" data-correct="0"><input type="radio" name="04-toolchain-q1"><span class="opt-text">Each MPI process uses all cores of the node</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Without <code>-fopenmp</code>, gcc ignores OpenMP pragmas (<code>-Wall</code> reports "ignoring #pragma omp"). The code is still correct, just not threaded.</p></div></div>
+<div class="quiz" data-qid="04-toolchain-q2" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which statements about <code>-ffast-math</code> are true?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="04-toolchain-q2"><span class="opt-text">It can change the numerical result of a sum</span></label><label class="opt" data-correct="1"><input type="checkbox" name="04-toolchain-q2"><span class="opt-text">It allows the compiler to assume there are no NaN or infinity values</span></label><label class="opt" data-correct="1"><input type="checkbox" name="04-toolchain-q2"><span class="opt-text">It can enable vectorisation of floating-point reductions that is otherwise forbidden</span></label><label class="opt" data-correct="0"><input type="checkbox" name="04-toolchain-q2"><span class="opt-text">It only affects speed, never results</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Reordering a sum changes the rounding. Assuming no NaNs can remove explicit <code>isnan</code> checks.</p></div></div>
+<h2 id="4-2-building-compiling-linking-libraries-make-and-cmake"><a class="anchor" href="#4-2-building-compiling-linking-libraries-make-and-cmake">#</a>4.2 Building: compiling, linking, libraries, Make and CMake</h2>
+<p>A program of several files is compiled file by file (<code>-c</code> produces an object file) and then linked:</p>
+<div class="code" data-lang="bash" data-mode="norun"><div class="code-head"><span class="code-label">Shell · display only</span><span class="code-actions"></span></div><pre><code><span class="ln">gcc<span class="w"> </span>-O2<span class="w"> </span>-fopenmp<span class="w"> </span>-c<span class="w"> </span>grid.c<span class="w">   </span>-o<span class="w"> </span>grid.o
+</span><span class="ln">gcc<span class="w"> </span>-O2<span class="w"> </span>-fopenmp<span class="w"> </span>-c<span class="w"> </span>solver.c<span class="w"> </span>-o<span class="w"> </span>solver.o
+</span><span class="ln">gcc<span class="w"> </span>-O2<span class="w"> </span>-fopenmp<span class="w"> </span>grid.o<span class="w"> </span>solver.o<span class="w"> </span>-o<span class="w"> </span>solver<span class="w"> </span>-lm
+</span></code></pre><textarea class="raw" hidden>gcc -O2 -fopenmp -c grid.c   -o grid.o
+gcc -O2 -fopenmp -c solver.c -o solver.o
+gcc -O2 -fopenmp grid.o solver.o -o solver -lm</textarea></div>
+<p>The OpenMP flag must be given <strong>both</strong> when compiling (to translate the pragmas) and when linking (to link the OpenMP runtime, <code>libgomp</code> for GCC). Libraries:</p>
+<ul>
+<li><strong>Static</strong> (<code>libfoo.a</code>): copied into the executable at link time.</li>
+<li><strong>Shared</strong> (<code>libfoo.so</code>): loaded at run time. The loader searches the <code>rpath</code> recorded in the executable (<code>-Wl,-rpath,/path</code>), then <code>LD_LIBRARY_PATH</code>, then system directories. <code>ldd ./solver</code> shows which shared libraries will be used, the first thing to check when a job fails with "cannot open shared object file" or mixes two MPI installations.</li>
+<li>Link options: <code>-I/path/include</code> (headers), <code>-L/path/lib -lfoo</code> (library); <strong>order matters</strong> for static libraries: a library must come after the objects that use it.</li>
+</ul>
+<p>A minimal <strong>Makefile</strong> for a hybrid code:</p>
+<div class="code" data-lang="make" data-mode="norun"><div class="code-head"><span class="code-label">Makefile · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="nv">CC</span><span class="w">      </span><span class="o">=</span><span class="w"> </span>mpicc
+</span><span class="ln"><span class="nv">CFLAGS</span><span class="w">  </span><span class="o">=</span><span class="w"> </span>-O2<span class="w"> </span>-march<span class="o">=</span>native<span class="w"> </span>-fopenmp<span class="w"> </span>-Wall
+</span><span class="ln"><span class="nv">LDLIBS</span><span class="w">  </span><span class="o">=</span><span class="w"> </span>-lm
+</span><span class="ln"><span class="nv">OBJS</span><span class="w">    </span><span class="o">=</span><span class="w"> </span>main.o<span class="w"> </span>grid.o<span class="w"> </span>solver.o<span class="w"> </span>io.o
+</span><span class="ln">
+</span><span class="ln"><span class="nf">solver</span><span class="o">:</span><span class="w"> </span><span class="k">$(</span><span class="nv">OBJS</span><span class="k">)</span>
+</span><span class="ln"><span class="w">	</span><span class="k">$(</span>CC<span class="k">)</span><span class="w"> </span><span class="k">$(</span>CFLAGS<span class="k">)</span><span class="w"> </span><span class="k">$(</span>OBJS<span class="k">)</span><span class="w"> </span>-o<span class="w"> </span><span class="nv">$@</span><span class="w"> </span><span class="k">$(</span>LDLIBS<span class="k">)</span>
+</span><span class="ln">
+</span><span class="ln"><span class="nf">%.o</span><span class="o">:</span><span class="w"> </span>%.<span class="n">c</span> <span class="n">grid</span>.<span class="n">h</span>
+</span><span class="ln"><span class="w">	</span><span class="k">$(</span>CC<span class="k">)</span><span class="w"> </span><span class="k">$(</span>CFLAGS<span class="k">)</span><span class="w"> </span>-c<span class="w"> </span>$&lt;<span class="w"> </span>-o<span class="w"> </span><span class="nv">$@</span>
+</span><span class="ln">
+</span><span class="ln"><span class="nf">clean</span><span class="o">:</span>
+</span><span class="ln"><span class="w">	</span>rm<span class="w"> </span>-f<span class="w"> </span><span class="k">$(</span>OBJS<span class="k">)</span><span class="w"> </span>solver
+</span></code></pre><textarea class="raw" hidden>CC      = mpicc
+CFLAGS  = -O2 -march=native -fopenmp -Wall
+LDLIBS  = -lm
+OBJS    = main.o grid.o solver.o io.o
+
+solver: $(OBJS)
+	$(CC) $(CFLAGS) $(OBJS) -o $@ $(LDLIBS)
+
+%.o: %.c grid.h
+	$(CC) $(CFLAGS) -c $&lt; -o $@
+
+clean:
+	rm -f $(OBJS) solver</textarea></div>
+<p><code>make -j 8</code> compiles 8 files in parallel. For portable projects, <strong>CMake</strong> finds compilers and libraries for you:</p>
+<div class="code" data-lang="cmake" data-mode="norun"><div class="code-head"><span class="code-label">CMake · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="nb">cmake_minimum_required</span><span class="p">(</span><span class="s">VERSION</span><span class="w"> </span><span class="s">3.20</span><span class="p">)</span>
+</span><span class="ln"><span class="nb">project</span><span class="p">(</span><span class="s">solver</span><span class="w"> </span><span class="s">C</span><span class="p">)</span>
+</span><span class="ln"><span class="nb">find_package</span><span class="p">(</span><span class="s">MPI</span><span class="w"> </span><span class="s">REQUIRED</span><span class="p">)</span>
+</span><span class="ln"><span class="nb">find_package</span><span class="p">(</span><span class="s">OpenMP</span><span class="w"> </span><span class="s">REQUIRED</span><span class="p">)</span>
+</span><span class="ln"><span class="nb">add_executable</span><span class="p">(</span><span class="s">solver</span><span class="w"> </span><span class="s">main.c</span><span class="w"> </span><span class="s">grid.c</span><span class="w"> </span><span class="s">solver.c</span><span class="w"> </span><span class="s">io.c</span><span class="p">)</span>
+</span><span class="ln"><span class="nb">target_link_libraries</span><span class="p">(</span><span class="s">solver</span><span class="w"> </span><span class="s">PRIVATE</span><span class="w"> </span><span class="s">MPI::MPI_C</span><span class="w"> </span><span class="s">OpenMP::OpenMP_C</span><span class="w"> </span><span class="s">m</span><span class="p">)</span>
+</span><span class="ln"><span class="nb">target_compile_options</span><span class="p">(</span><span class="s">solver</span><span class="w"> </span><span class="s">PRIVATE</span><span class="w"> </span><span class="s">-O2</span><span class="w"> </span><span class="s">-Wall</span><span class="p">)</span>
+</span></code></pre><textarea class="raw" hidden>cmake_minimum_required(VERSION 3.20)
+project(solver C)
+find_package(MPI REQUIRED)
+find_package(OpenMP REQUIRED)
+add_executable(solver main.c grid.c solver.c io.c)
+target_link_libraries(solver PRIVATE MPI::MPI_C OpenMP::OpenMP_C m)
+target_compile_options(solver PRIVATE -O2 -Wall)</textarea></div>
+<p>Build out of the source tree: <code>cmake -S . -B build -DCMAKE_BUILD_TYPE=Release &amp;&amp; cmake --build build -j</code>.</p>
+<div class="quiz" data-qid="04-toolchain-q3" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>A program links fine, but at run time on a compute node it fails: "error while loading shared libraries: libmpi.so.40: cannot open shared object file". What is the most likely fix?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="04-toolchain-q3"><span class="opt-text">Recompile with <code>-O0</code></span></label><label class="opt" data-correct="1"><input type="radio" name="04-toolchain-q3"><span class="opt-text">Load the same MPI module in the job script as at build time (or set the rpath/LD_LIBRARY_PATH to that MPI's lib directory)</span></label><label class="opt" data-correct="0"><input type="radio" name="04-toolchain-q3"><span class="opt-text">Add <code>-fopenmp</code></span></label><label class="opt" data-correct="0"><input type="radio" name="04-toolchain-q3"><span class="opt-text">Use <code>mpirun -np 1</code></span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>The executable needs the MPI shared library at run time; the batch job's environment didn't have it on its search path.</p></div></div>
+<h2 id="4-3-the-anatomy-of-a-cluster"><a class="anchor" href="#4-3-the-anatomy-of-a-cluster">#</a>4.3 The anatomy of a cluster</h2>
+<figure class="diagram custom"><div class="svgbox"><svg viewBox="0 0 640 230" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="sans-serif" font-size="12">
+<rect x="10" y="20" width="120" height="50" rx="6" fill="#4c8bf5" opacity=".85"/><text x="22" y="50" fill="#fff">login node(s)</text>
+<rect x="10" y="150" width="120" height="50" rx="6" fill="#7a5af5" opacity=".85"/><text x="20" y="172" fill="#fff">scheduler</text><text x="20" y="188" fill="#fff">(SLURM)</text>
+<line x1="70" y1="70" x2="70" y2="150" stroke="currentColor" opacity=".5"/>
+<rect x="170" y="95" width="300" height="18" rx="4" fill="#f2a93b" opacity=".85"/><text x="250" y="108" fill="#fff">high-speed interconnect</text>
+<g fill="none" stroke="currentColor" opacity=".7"><rect x="175" y="20" width="62" height="60" rx="4"/><rect x="247" y="20" width="62" height="60" rx="4"/><rect x="319" y="20" width="62" height="60" rx="4"/><rect x="391" y="20" width="62" height="60" rx="4"/><rect x="175" y="130" width="62" height="60" rx="4"/><rect x="247" y="130" width="62" height="60" rx="4"/><rect x="319" y="130" width="62" height="60" rx="4"/><rect x="391" y="130" width="62" height="60" rx="4"/></g>
+<text x="230" y="215" fill="currentColor">compute nodes (each: 2 sockets × many cores)</text>
+<rect x="510" y="70" width="120" height="70" rx="6" fill="#2e9e6b" opacity=".85"/><text x="522" y="98" fill="#fff">parallel file</text><text x="522" y="116" fill="#fff">system ($SCRATCH)</text>
+<line x1="470" y1="104" x2="510" y2="104" stroke="currentColor" opacity=".5"/>
+<line x1="130" y1="45" x2="170" y2="104" stroke="currentColor" opacity=".5"/>
+</svg></div><figcaption>A cluster: users log in to login nodes; jobs run on compute nodes connected by a fast network to each other and to a parallel file system.</figcaption></figure>
+<ul>
+<li><strong>Login nodes</strong>: where you edit, compile and submit. Shared by everyone: never run heavy computations there.</li>
+<li><strong>Compute nodes</strong>: where jobs run, allocated by the scheduler. A typical CPU node has <strong>2 sockets</strong>, each a multi-core processor (32–96 cores) with its own memory controllers: a <strong>NUMA</strong> node (Non-Uniform Memory Access: memory attached to the other socket is slower to reach). Some nodes have GPUs. Cores may run 2 <strong>hardware threads</strong> (SMT/hyper-threading); HPC codes usually use one thread per physical core.</li>
+<li><strong>Interconnect</strong>: a low-latency network (InfiniBand, HPE Slingshot, Omni-Path) with latencies of 1–2 µs and 25–50 GB/s per link, used by MPI.</li>
+<li><strong>File systems</strong>: <code>$HOME</code> (small, backed up, slow: source code), a parallel file system such as Lustre or GPFS (<code>$SCRATCH</code> or <code>/work</code>: large, fast for big files, often purged and not backed up), and sometimes node-local SSDs (<code>$TMPDIR</code>). Millions of small files are a parallel file system's worst case.</li>
+</ul>
+<p><strong>Software environment.</strong> Clusters provide many versions of compilers and libraries through <strong>environment modules</strong> (Lmod or Environment Modules):</p>
+<div class="code" data-lang="bash" data-mode="norun"><div class="code-head"><span class="code-label">Shell · display only</span><span class="code-actions"></span></div><pre><code><span class="ln">module<span class="w"> </span>avail<span class="w">                  </span><span class="c1"># what is installed</span>
+</span><span class="ln">module<span class="w"> </span>spider<span class="w"> </span>openmpi<span class="w">         </span><span class="c1"># search (Lmod), including versions hidden behind compilers</span>
+</span><span class="ln">module<span class="w"> </span>load<span class="w"> </span>gcc/13.2<span class="w"> </span>openmpi/4.1.6
+</span><span class="ln">module<span class="w"> </span>list<span class="w">                   </span><span class="c1"># what is loaded now</span>
+</span><span class="ln">module<span class="w"> </span>purge<span class="w">                  </span><span class="c1"># unload everything (start job scripts with this)</span>
+</span></code></pre><textarea class="raw" hidden>module avail                  # what is installed
+module spider openmpi         # search (Lmod), including versions hidden behind compilers
+module load gcc/13.2 openmpi/4.1.6
+module list                   # what is loaded now
+module purge                  # unload everything (start job scripts with this)</textarea></div>
+<p>Loading a module sets <code>PATH</code>, <code>LD_LIBRARY_PATH</code> and friends. Compile and run with the <strong>same</strong> modules. <strong>Spack</strong> and <strong>EasyBuild</strong> are package managers that build HPC software stacks with consistent compilers and MPI; containers (<strong>Apptainer</strong>, formerly Singularity) package a whole environment, but must use the host's MPI and network drivers to run fast across nodes.</p>
+<div class="quiz" data-qid="04-toolchain-q4" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which of these are good practice on a cluster?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="04-toolchain-q4"><span class="opt-text">Compiling on a login node</span></label><label class="opt" data-correct="0"><input type="checkbox" name="04-toolchain-q4"><span class="opt-text">Running a 2-hour simulation on a login node</span></label><label class="opt" data-correct="1"><input type="checkbox" name="04-toolchain-q4"><span class="opt-text">Writing large output files to the parallel scratch file system</span></label><label class="opt" data-correct="0"><input type="checkbox" name="04-toolchain-q4"><span class="opt-text">Creating ten million tiny files in one directory on Lustre</span></label><label class="opt" data-correct="1"><input type="checkbox" name="04-toolchain-q4"><span class="opt-text">Starting job scripts with <code>module purge</code> and loading exactly the modules used to build the code</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Metadata operations (creating, opening files) are the parallel file system's bottleneck; write fewer, larger files (Module 21).</p></div></div>
+<h2 id="4-4-batch-jobs-with-slurm"><a class="anchor" href="#4-4-batch-jobs-with-slurm">#</a>4.4 Batch jobs with SLURM</h2>
+<p>Compute nodes are allocated by a <strong>batch scheduler</strong>. SLURM is the most widespread; PBS Pro, Torque, LSF and Flux follow the same principles. You write a <strong>job script</strong> whose <code>#SBATCH</code> lines describe the resources, submit it with <code>sbatch</code>, and the scheduler runs it when the resources become free.</p>
+<div class="code" data-lang="bash" data-mode="norun"><div class="code-head"><span class="code-label">Shell · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="ch">#!/bin/bash</span>
+</span><span class="ln"><span class="c1">#SBATCH --job-name=heat</span>
+</span><span class="ln"><span class="c1">#SBATCH --partition=compute         # queue / node type</span>
+</span><span class="ln"><span class="c1">#SBATCH --nodes=2</span>
+</span><span class="ln"><span class="c1">#SBATCH --ntasks-per-node=8         # MPI ranks per node</span>
+</span><span class="ln"><span class="c1">#SBATCH --cpus-per-task=8           # cores per rank (OpenMP threads)</span>
+</span><span class="ln"><span class="c1">#SBATCH --mem=200G                  # memory per node</span>
+</span><span class="ln"><span class="c1">#SBATCH --time=01:30:00             # wall-time limit: the job is killed after this</span>
+</span><span class="ln"><span class="c1">#SBATCH --output=heat-%j.out        # %j = job id</span>
+</span><span class="ln"><span class="c1">#SBATCH --account=myproject         # who pays</span>
+</span><span class="ln">
+</span><span class="ln">module<span class="w"> </span>purge
+</span><span class="ln">module<span class="w"> </span>load<span class="w"> </span>gcc/13.2<span class="w"> </span>openmpi/4.1.6
+</span><span class="ln">
+</span><span class="ln"><span class="nb">export</span><span class="w"> </span><span class="nv">OMP_NUM_THREADS</span><span class="o">=</span><span class="nv">$SLURM_CPUS_PER_TASK</span>
+</span><span class="ln"><span class="nb">export</span><span class="w"> </span><span class="nv">OMP_PLACES</span><span class="o">=</span>cores<span class="w"> </span><span class="nv">OMP_PROC_BIND</span><span class="o">=</span>close
+</span><span class="ln">srun<span class="w"> </span>./heat<span class="w"> </span>input.cfg<span class="w">               </span><span class="c1"># launches 2 x 8 = 16 ranks, each pinned to 8 cores</span>
+</span></code></pre><textarea class="raw" hidden>#!/bin/bash
+#SBATCH --job-name=heat
+#SBATCH --partition=compute         # queue / node type
+#SBATCH --nodes=2
+#SBATCH --ntasks-per-node=8         # MPI ranks per node
+#SBATCH --cpus-per-task=8           # cores per rank (OpenMP threads)
+#SBATCH --mem=200G                  # memory per node
+#SBATCH --time=01:30:00             # wall-time limit: the job is killed after this
+#SBATCH --output=heat-%j.out        # %j = job id
+#SBATCH --account=myproject         # who pays
+
+module purge
+module load gcc/13.2 openmpi/4.1.6
+
+export OMP_NUM_THREADS=$SLURM_CPUS_PER_TASK
+export OMP_PLACES=cores OMP_PROC_BIND=close
+srun ./heat input.cfg               # launches 2 x 8 = 16 ranks, each pinned to 8 cores</textarea></div>
+<p>Key concepts and options:</p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>--nodes=N</code> (<code>-N</code>)</td>
+<td>number of nodes</td>
+</tr>
+<tr>
+<td><code>--ntasks=n</code> (<code>-n</code>)</td>
+<td>total number of tasks (MPI ranks)</td>
+</tr>
+<tr>
+<td><code>--ntasks-per-node=k</code></td>
+<td>ranks per node</td>
+</tr>
+<tr>
+<td><code>--cpus-per-task=c</code> (<code>-c</code>)</td>
+<td>cores reserved per rank; set <code>OMP_NUM_THREADS</code> from it</td>
+</tr>
+<tr>
+<td><code>--mem=X</code> / <code>--mem-per-cpu=X</code></td>
+<td>memory per node / per allocated core</td>
+</tr>
+<tr>
+<td><code>--time=T</code> (<code>-t</code>)</td>
+<td>wall-time limit (<code>minutes</code>, <code>MM:SS</code>, <code>HH:MM:SS</code>, <code>D-HH</code>, <code>D-HH:MM:SS</code>)</td>
+</tr>
+<tr>
+<td><code>--exclusive</code></td>
+<td>don't share the nodes with other jobs (important for performance measurements)</td>
+</tr>
+<tr>
+<td><code>--gres=gpu:4</code> / <code>--gpus-per-node=4</code></td>
+<td>generic resources such as GPUs</td>
+</tr>
+<tr>
+<td><code>--array=0-99%10</code></td>
+<td>a job array of 100 independent tasks, at most 10 at once (<code>$SLURM_ARRAY_TASK_ID</code>)</td>
+</tr>
+<tr>
+<td><code>--dependency=afterok:JOBID</code></td>
+<td>start only after another job finished successfully</td>
+</tr>
+<tr>
+<td><code>--constraint=feature</code></td>
+<td>node features (CPU type, memory size)</td>
+</tr>
+</tbody>
+</table>
+<p>Commands:</p>
+<table>
+<thead>
+<tr>
+<th>Command</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>sbatch job.sh</code></td>
+<td>submit a script; prints the job id</td>
+</tr>
+<tr>
+<td><code>squeue -u $USER</code></td>
+<td>your pending (PD) and running (R) jobs, with the reason for waiting</td>
+</tr>
+<tr>
+<td><code>scancel JOBID</code></td>
+<td>cancel</td>
+</tr>
+<tr>
+<td><code>salloc -N 1 -t 30</code></td>
+<td>interactive allocation; then <code>srun</code> inside it</td>
+</tr>
+<tr>
+<td><code>srun</code></td>
+<td>launch a parallel job step inside an allocation (preferred over <code>mpirun</code> on SLURM systems: it knows the allocation and binds processes)</td>
+</tr>
+<tr>
+<td><code>sinfo</code></td>
+<td>partitions and node states</td>
+</tr>
+<tr>
+<td><code>sacct -j JOBID --format=JobID,Elapsed,MaxRSS,State</code></td>
+<td>accounting after the job: elapsed time, peak memory</td>
+</tr>
+<tr>
+<td><code>scontrol show job JOBID</code></td>
+<td>full details</td>
+</tr>
+</tbody>
+</table>
+<p>Inside the job, SLURM sets variables such as <code>SLURM_JOB_ID</code>, <code>SLURM_NNODES</code>, <code>SLURM_NTASKS</code>, <code>SLURM_CPUS_PER_TASK</code>, <code>SLURM_JOB_NODELIST</code> (compressed, like <code>node[012-015,020]</code>), <code>SLURM_PROCID</code> (the global rank of a task) and <code>SLURM_LOCALID</code> (its rank within the node).</p>
+<p><strong>How the queue works.</strong> The scheduler orders pending jobs by <strong>priority</strong> (fair share: how much your project used recently; job age; size), and uses <strong>backfilling</strong>: a small, short job can jump ahead if it fits into a gap without delaying the top job. Hence: request a realistic <code>--time</code>; shorter jobs start sooner. Jobs are charged in <strong>core-hours</strong> (or node-hours): with <code>--exclusive</code> you pay for the whole node, whatever you use.</p>
+<p>PBS equivalents: <code>qsub</code> / <code>qstat</code> / <code>qdel</code>; <code>#PBS -l select=2:ncpus=64:mpiprocs=8:ompthreads=8</code>, <code>#PBS -l walltime=01:30:00</code>; <code>$PBS_NODEFILE</code>.</p>
+<div class="quiz" data-qid="04-toolchain-q5" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>A job script has <code>--nodes=2 --ntasks-per-node=4 --cpus-per-task=16</code> but no <code>OMP_NUM_THREADS</code>. Each node has 64 cores. What is a likely problem?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="04-toolchain-q5"><span class="opt-text">SLURM refuses the job</span></label><label class="opt" data-correct="1"><input type="radio" name="04-toolchain-q5"><span class="opt-text">Each of the 8 ranks may start as many OpenMP threads as it sees cores, oversubscribing the node, or only one thread if the runtime respects the binding mask; either way, not the intended 16</span></label><label class="opt" data-correct="0"><input type="radio" name="04-toolchain-q5"><span class="opt-text">Each rank automatically gets 16 threads</span></label><label class="opt" data-correct="0"><input type="radio" name="04-toolchain-q5"><span class="opt-text">The job runs only one rank per node</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Always set <code>OMP_NUM_THREADS=$SLURM_CPUS_PER_TASK</code> explicitly.</p></div></div>
+<div class="quiz" data-qid="04-toolchain-q6" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>Which changes are likely to make a job start sooner in a busy queue?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="04-toolchain-q6"><span class="opt-text">Requesting a wall time close to what the job actually needs instead of the maximum</span></label><label class="opt" data-correct="1"><input type="checkbox" name="04-toolchain-q6"><span class="opt-text">Requesting fewer nodes if the code doesn't scale well anyway</span></label><label class="opt" data-correct="0"><input type="checkbox" name="04-toolchain-q6"><span class="opt-text">Submitting the same job 20 times</span></label><label class="opt" data-correct="1"><input type="checkbox" name="04-toolchain-q6"><span class="opt-text">Using a job array for many small independent runs instead of one huge job that waits for all nodes at once</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Backfilling favours short, small jobs. Duplicate submissions waste your fair-share allocation (and annoy administrators).</p></div></div>
+<div class="exercise" data-eid="04-toolchain-ex1"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Parse a SLURM time limit</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>Write <code>long slurm_seconds(const char *s)</code> converting SLURM time formats to seconds: <code>"M"</code> (minutes), <code>"M:S"</code>, <code>"H:M:S"</code>, <code>"D-H"</code>, <code>"D-H:M"</code>, <code>"D-H:M:S"</code>. Return -1 for an empty string.</p></div><textarea class="ex-starter" hidden>#include &lt;stdio.h&gt;
+#include &lt;string.h&gt;
+long slurm_seconds(const char *s) {
+    long h = 0, m = 0, sec = 0;
+    sscanf(s, &quot;%ld:%ld:%ld&quot;, &amp;h, &amp;m, &amp;sec);
+    return h * 3600 + m * 60 + sec;
+}</textarea><textarea class="ex-tests" hidden>int main(void) {
+    CHECK_INT(slurm_seconds(&quot;30&quot;), 1800);
+    CHECK_INT(slurm_seconds(&quot;90:30&quot;), 5430);
+    CHECK_INT(slurm_seconds(&quot;01:30:00&quot;), 5400);
+    CHECK_INT(slurm_seconds(&quot;2-12&quot;), 2 * 86400 + 12 * 3600);
+    CHECK_INT(slurm_seconds(&quot;1-02:30&quot;), 86400 + 2 * 3600 + 30 * 60);
+    CHECK_INT(slurm_seconds(&quot;14-00:00:00&quot;), 14 * 86400);
+    CHECK_INT(slurm_seconds(&quot;&quot;), -1);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with gcc and run on Compiler Explorer (MPI tests run as several processes) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 7 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(slurm_seconds(&quot;30&quot;), 1800);</code></li><li><code>CHECK_INT(slurm_seconds(&quot;90:30&quot;), 5430);</code></li><li><code>CHECK_INT(slurm_seconds(&quot;01:30:00&quot;), 5400);</code></li><li><code>CHECK_INT(slurm_seconds(&quot;2-12&quot;), 2 * 86400 + 12 * 3600);</code></li><li><code>CHECK_INT(slurm_seconds(&quot;1-02:30&quot;), 86400 + 2 * 3600 + 30 * 60);</code></li><li><code>CHECK_INT(slurm_seconds(&quot;14-00:00:00&quot;), 14 * 86400);</code></li><li><code>CHECK_INT(slurm_seconds(&quot;&quot;), -1);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">slurm_seconds</span><span class="p">(</span><span class="s">"30"</span><span class="p">),</span><span class="w"> </span><span class="mi">1800</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">slurm_seconds</span><span class="p">(</span><span class="s">"90:30"</span><span class="p">),</span><span class="w"> </span><span class="mi">5430</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">slurm_seconds</span><span class="p">(</span><span class="s">"01:30:00"</span><span class="p">),</span><span class="w"> </span><span class="mi">5400</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">slurm_seconds</span><span class="p">(</span><span class="s">"2-12"</span><span class="p">),</span><span class="w"> </span><span class="mi">2</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">86400</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">12</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">3600</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">slurm_seconds</span><span class="p">(</span><span class="s">"1-02:30"</span><span class="p">),</span><span class="w"> </span><span class="mi">86400</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">2</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">3600</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">30</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">60</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">slurm_seconds</span><span class="p">(</span><span class="s">"14-00:00:00"</span><span class="p">),</span><span class="w"> </span><span class="mi">14</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">86400</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">slurm_seconds</span><span class="p">(</span><span class="s">""</span><span class="p">),</span><span class="w"> </span><span class="mi">-1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>int main(void) {
+    CHECK_INT(slurm_seconds(&quot;30&quot;), 1800);
+    CHECK_INT(slurm_seconds(&quot;90:30&quot;), 5430);
+    CHECK_INT(slurm_seconds(&quot;01:30:00&quot;), 5400);
+    CHECK_INT(slurm_seconds(&quot;2-12&quot;), 2 * 86400 + 12 * 3600);
+    CHECK_INT(slurm_seconds(&quot;1-02:30&quot;), 86400 + 2 * 3600 + 30 * 60);
+    CHECK_INT(slurm_seconds(&quot;14-00:00:00&quot;), 14 * 86400);
+    CHECK_INT(slurm_seconds(&quot;&quot;), -1);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;string.h&gt;</span>
+</span><span class="ln"><span class="kt">long</span><span class="w"> </span><span class="nf">slurm_seconds</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">s</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">s</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="o">!*</span><span class="n">s</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="mi">-1</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="n">days</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="n">f</span><span class="p">[</span><span class="mi">3</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">,</span><span class="w"> </span><span class="mi">0</span><span class="p">};</span>
+</span><span class="ln"><span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">dash</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">strchr</span><span class="p">(</span><span class="n">s</span><span class="p">,</span><span class="w"> </span><span class="sc">'-'</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">dash</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">sscanf</span><span class="p">(</span><span class="n">s</span><span class="p">,</span><span class="w"> </span><span class="s">"%ld"</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">days</span><span class="p">);</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">dash</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="p">}</span><span class="w">       </span><span class="cm">/* the days part, if present */</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sscanf</span><span class="p">(</span><span class="n">s</span><span class="p">,</span><span class="w"> </span><span class="s">"%ld:%ld:%ld"</span><span class="p">,</span><span class="w"> </span><span class="o">&amp;</span><span class="n">f</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="o">&amp;</span><span class="n">f</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span><span class="w"> </span><span class="o">&amp;</span><span class="n">f</span><span class="p">[</span><span class="mi">2</span><span class="p">]);</span><span class="w">     </span><span class="cm">/* 1, 2 or 3 numbers */</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">long</span><span class="w"> </span><span class="n">t</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">dash</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w">                                                </span><span class="cm">/* after a day: H, H:M or H:M:S */</span>
+</span><span class="ln"><span class="w">        </span><span class="n">t</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">f</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">3600</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="p">(</span><span class="n">n</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="n">f</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">60</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="mi">0</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="p">(</span><span class="n">n</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">2</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="n">f</span><span class="p">[</span><span class="mi">2</span><span class="p">]</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span><span class="w"> </span><span class="k">else</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">n</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">1</span><span class="p">)</span><span class="w"> </span><span class="n">t</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">f</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">60</span><span class="p">;</span><span class="w">                          </span><span class="cm">/* M */</span>
+</span><span class="ln"><span class="w">    </span><span class="k">else</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">n</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">2</span><span class="p">)</span><span class="w"> </span><span class="n">t</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">f</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">60</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">f</span><span class="p">[</span><span class="mi">1</span><span class="p">];</span><span class="w">                     </span><span class="cm">/* M:S */</span>
+</span><span class="ln"><span class="w">    </span><span class="k">else</span><span class="w"> </span><span class="n">t</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">f</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">3600</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">f</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">60</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">f</span><span class="p">[</span><span class="mi">2</span><span class="p">];</span><span class="w">                   </span><span class="cm">/* H:M:S */</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">days</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mi">86400</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">t</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdio.h&gt;
+#include &lt;string.h&gt;
+long slurm_seconds(const char *s) {
+    if (!s || !*s) return -1;
+    long days = 0, f[3] = {0, 0, 0};
+    const char *dash = strchr(s, &#x27;-&#x27;);
+    if (dash) { sscanf(s, &quot;%ld&quot;, &amp;days); s = dash + 1; }       /* the days part, if present */
+    int n = sscanf(s, &quot;%ld:%ld:%ld&quot;, &amp;f[0], &amp;f[1], &amp;f[2]);     /* 1, 2 or 3 numbers */
+    long t;
+    if (dash) {                                                /* after a day: H, H:M or H:M:S */
+        t = f[0] * 3600 + (n &gt; 1 ? f[1] * 60 : 0) + (n &gt; 2 ? f[2] : 0);
+    } else if (n == 1) t = f[0] * 60;                          /* M */
+    else if (n == 2) t = f[0] * 60 + f[1];                     /* M:S */
+    else t = f[0] * 3600 + f[1] * 60 + f[2];                   /* H:M:S */
+    return days * 86400 + t;
+}</textarea></div><ul>
+<li><strong>L4</strong> An empty string is not a valid time.</li>
+<li><strong>L6–L7</strong> A dash means the string starts with days: read them, then continue after the dash.</li>
+<li><strong>L8</strong> <code>sscanf</code> returns how many numbers it converted, which tells us which format we have. The starter assumed every string was <code>H:M:S</code>, so <code>"30"</code> (30 minutes) became 30 hours and <code>"90:30"</code> became 90 hours 30 minutes.</li>
+<li><strong>L10–L11</strong> After a day count, the fields are hours, then optional minutes and seconds.</li>
+<li><strong>L12–L14</strong> Without days, one number is minutes, two are minutes and seconds, three are hours, minutes and seconds: SLURM's rules, which are not the same as "read from the right".</li>
+<li><strong>L15</strong> Add the days.</li>
+</ul></div></details></div>
+<div class="exercise" data-eid="04-toolchain-ex2"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Expand a node list</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>SLURM writes node lists in compressed form, like <code>node[01-03,07]</code>. Write <code>int expand_nodelist(const char *s, char out[][32], int max)</code> that writes the individual host names to <code>out</code> and returns how many there are. Support one prefix followed either by nothing (a single host) or by a bracket list of numbers and ranges; keep the zero padding of the numbers (<code>01-03</code> gives <code>01 02 03</code>).</p></div><textarea class="ex-starter" hidden>#include &lt;stdio.h&gt;
+#include &lt;string.h&gt;
+#include &lt;stdlib.h&gt;
+int expand_nodelist(const char *s, char out[][32], int max) {
+    const char *br = strchr(s, &#x27;[&#x27;);
+    if (!br) { snprintf(out[0], 32, &quot;%s&quot;, s); return 1; }
+    int count = 0;
+    char prefix[32];
+    snprintf(prefix, sizeof prefix, &quot;%.*s&quot;, (int)(br - s), s);
+    const char *p = br + 1;
+    while (*p &amp;&amp; *p != &#x27;]&#x27; &amp;&amp; count &lt; max) {
+        long a = strtol(p, (char **)&amp;p, 10);
+        snprintf(out[count++], 32, &quot;%s%ld&quot;, prefix, a);
+        if (*p == &#x27;,&#x27;) p++;
+        else if (*p == &#x27;-&#x27;) { p++; strtol(p, (char **)&amp;p, 10); if (*p == &#x27;,&#x27;) p++; }
+    }
+    return count;
+}</textarea><textarea class="ex-tests" hidden>int main(void) {
+    char h[16][32];
+    int n = expand_nodelist(&quot;node[01-03,07]&quot;, h, 16);
+    CHECK_INT(n, 4);
+    CHECK(strcmp(h[0], &quot;node01&quot;) == 0);
+    CHECK(strcmp(h[2], &quot;node03&quot;) == 0);
+    CHECK(strcmp(h[3], &quot;node07&quot;) == 0);
+    n = expand_nodelist(&quot;cn[098-101]&quot;, h, 16);
+    CHECK_INT(n, 4);
+    CHECK(strcmp(h[0], &quot;cn098&quot;) == 0);
+    CHECK(strcmp(h[3], &quot;cn101&quot;) == 0);
+    n = expand_nodelist(&quot;gpu7&quot;, h, 16);
+    CHECK_INT(n, 1);
+    CHECK(strcmp(h[0], &quot;gpu7&quot;) == 0);
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with gcc and run on Compiler Explorer (MPI tests run as several processes) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 9 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(n, 4);</code></li><li><code>CHECK(strcmp(h[0], &quot;node01&quot;) == 0);</code></li><li><code>CHECK(strcmp(h[2], &quot;node03&quot;) == 0);</code></li><li><code>CHECK(strcmp(h[3], &quot;node07&quot;) == 0);</code></li><li><code>CHECK_INT(n, 4);</code></li><li><code>CHECK(strcmp(h[0], &quot;cn098&quot;) == 0);</code></li><li><code>CHECK(strcmp(h[3], &quot;cn101&quot;) == 0);</code></li><li><code>CHECK_INT(n, 1);</code></li><li><code>CHECK(strcmp(h[0], &quot;gpu7&quot;) == 0);</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="n">h</span><span class="p">[</span><span class="mi">16</span><span class="p">][</span><span class="mi">32</span><span class="p">];</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">n</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">expand_nodelist</span><span class="p">(</span><span class="s">"node[01-03,07]"</span><span class="p">,</span><span class="w"> </span><span class="n">h</span><span class="p">,</span><span class="w"> </span><span class="mi">16</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK</span><span class="p">(</span><span class="n">strcmp</span><span class="p">(</span><span class="n">h</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="s">"node01"</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK</span><span class="p">(</span><span class="n">strcmp</span><span class="p">(</span><span class="n">h</span><span class="p">[</span><span class="mi">2</span><span class="p">],</span><span class="w"> </span><span class="s">"node03"</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK</span><span class="p">(</span><span class="n">strcmp</span><span class="p">(</span><span class="n">h</span><span class="p">[</span><span class="mi">3</span><span class="p">],</span><span class="w"> </span><span class="s">"node07"</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">n</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">expand_nodelist</span><span class="p">(</span><span class="s">"cn[098-101]"</span><span class="p">,</span><span class="w"> </span><span class="n">h</span><span class="p">,</span><span class="w"> </span><span class="mi">16</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK</span><span class="p">(</span><span class="n">strcmp</span><span class="p">(</span><span class="n">h</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="s">"cn098"</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK</span><span class="p">(</span><span class="n">strcmp</span><span class="p">(</span><span class="n">h</span><span class="p">[</span><span class="mi">3</span><span class="p">],</span><span class="w"> </span><span class="s">"cn101"</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">n</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">expand_nodelist</span><span class="p">(</span><span class="s">"gpu7"</span><span class="p">,</span><span class="w"> </span><span class="n">h</span><span class="p">,</span><span class="w"> </span><span class="mi">16</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK</span><span class="p">(</span><span class="n">strcmp</span><span class="p">(</span><span class="n">h</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="s">"gpu7"</span><span class="p">)</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">0</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>int main(void) {
+    char h[16][32];
+    int n = expand_nodelist(&quot;node[01-03,07]&quot;, h, 16);
+    CHECK_INT(n, 4);
+    CHECK(strcmp(h[0], &quot;node01&quot;) == 0);
+    CHECK(strcmp(h[2], &quot;node03&quot;) == 0);
+    CHECK(strcmp(h[3], &quot;node07&quot;) == 0);
+    n = expand_nodelist(&quot;cn[098-101]&quot;, h, 16);
+    CHECK_INT(n, 4);
+    CHECK(strcmp(h[0], &quot;cn098&quot;) == 0);
+    CHECK(strcmp(h[3], &quot;cn101&quot;) == 0);
+    n = expand_nodelist(&quot;gpu7&quot;, h, 16);
+    CHECK_INT(n, 1);
+    CHECK(strcmp(h[0], &quot;gpu7&quot;) == 0);
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;string.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdlib.h&gt;</span>
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">expand_nodelist</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">s</span><span class="p">,</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="n">out</span><span class="p">[][</span><span class="mi">32</span><span class="p">],</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">max</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">br</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">strchr</span><span class="p">(</span><span class="n">s</span><span class="p">,</span><span class="w"> </span><span class="sc">'['</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="n">br</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">snprintf</span><span class="p">(</span><span class="n">out</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span><span class="w"> </span><span class="mi">32</span><span class="p">,</span><span class="w"> </span><span class="s">"%s"</span><span class="p">,</span><span class="w"> </span><span class="n">s</span><span class="p">);</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span><span class="w"> </span><span class="p">}</span><span class="w">       </span><span class="cm">/* a single host */</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">count</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="n">prefix</span><span class="p">[</span><span class="mi">32</span><span class="p">];</span>
+</span><span class="ln"><span class="w">    </span><span class="n">snprintf</span><span class="p">(</span><span class="n">prefix</span><span class="p">,</span><span class="w"> </span><span class="k">sizeof</span><span class="w"> </span><span class="n">prefix</span><span class="p">,</span><span class="w"> </span><span class="s">"%.*s"</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="p">)(</span><span class="n">br</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">s</span><span class="p">),</span><span class="w"> </span><span class="n">s</span><span class="p">);</span><span class="w">  </span><span class="cm">/* text before '[' */</span>
+</span><span class="ln"><span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">p</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">br</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">while</span><span class="w"> </span><span class="p">(</span><span class="o">*</span><span class="n">p</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="o">*</span><span class="n">p</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="sc">']'</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">count</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">max</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">start</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">p</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">long</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">strtol</span><span class="p">(</span><span class="n">p</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="kt">char</span><span class="w"> </span><span class="o">**</span><span class="p">)</span><span class="o">&amp;</span><span class="n">p</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">int</span><span class="w"> </span><span class="n">width</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="p">)(</span><span class="n">p</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">start</span><span class="p">);</span><span class="w">                           </span><span class="cm">/* digits written: keeps zero padding */</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">long</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">a</span><span class="p">;</span>
+</span><span class="ln"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">*</span><span class="n">p</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="sc">'-'</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">p</span><span class="o">++</span><span class="p">;</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">strtol</span><span class="p">(</span><span class="n">p</span><span class="p">,</span><span class="w"> </span><span class="p">(</span><span class="kt">char</span><span class="w"> </span><span class="o">**</span><span class="p">)</span><span class="o">&amp;</span><span class="n">p</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span><span class="p">);</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="cm">/* a range a-b */</span>
+</span><span class="ln"><span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">long</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">a</span><span class="p">;</span><span class="w"> </span><span class="n">k</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="n">count</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">max</span><span class="p">;</span><span class="w"> </span><span class="n">k</span><span class="o">++</span><span class="p">)</span>
+</span><span class="ln"><span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">snprintf</span><span class="p">(</span><span class="n">out</span><span class="p">[</span><span class="n">count</span><span class="o">++</span><span class="p">],</span><span class="w"> </span><span class="mi">32</span><span class="p">,</span><span class="w"> </span><span class="s">"%s%0*ld"</span><span class="p">,</span><span class="w"> </span><span class="n">prefix</span><span class="p">,</span><span class="w"> </span><span class="n">width</span><span class="p">,</span><span class="w"> </span><span class="n">k</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="mi">32</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="mi">-1</span><span class="p">;</span><span class="w">   </span><span class="cm">/* name too long */</span>
+</span><span class="ln"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">*</span><span class="n">p</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="sc">','</span><span class="p">)</span><span class="w"> </span><span class="n">p</span><span class="o">++</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">count</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdio.h&gt;
+#include &lt;string.h&gt;
+#include &lt;stdlib.h&gt;
+int expand_nodelist(const char *s, char out[][32], int max) {
+    const char *br = strchr(s, &#x27;[&#x27;);
+    if (!br) { snprintf(out[0], 32, &quot;%s&quot;, s); return 1; }       /* a single host */
+    int count = 0;
+    char prefix[32];
+    snprintf(prefix, sizeof prefix, &quot;%.*s&quot;, (int)(br - s), s);  /* text before &#x27;[&#x27; */
+    const char *p = br + 1;
+    while (*p &amp;&amp; *p != &#x27;]&#x27; &amp;&amp; count &lt; max) {
+        const char *start = p;
+        long a = strtol(p, (char **)&amp;p, 10);
+        int width = (int)(p - start);                           /* digits written: keeps zero padding */
+        long b = a;
+        if (*p == &#x27;-&#x27;) { p++; b = strtol(p, (char **)&amp;p, 10); } /* a range a-b */
+        for (long k = a; k &lt;= b &amp;&amp; count &lt; max; k++)
+            if (snprintf(out[count++], 32, &quot;%s%0*ld&quot;, prefix, width, k) &gt;= 32) return -1;   /* name too long */
+        if (*p == &#x27;,&#x27;) p++;
+    }
+    return count;
+}</textarea></div><ul>
+<li><strong>L6</strong> No bracket: the string is one host name.</li>
+<li><strong>L8–L9</strong> The prefix is everything before <code>[</code>.</li>
+<li><strong>L11–L14</strong> Read a number and remember how many characters it used: <code>01</code> has width 2, so we can print <code>02</code>, <code>03</code> with the same padding. The starter printed <code>node1</code> instead of <code>node01</code>.</li>
+<li><strong>L15–L16</strong> A dash introduces a range end; otherwise the "range" is the single number.</li>
+<li><strong>L17–L18</strong> Emit every host of the range with the original width (<code>%0*ld</code> takes the width as an argument); <code>snprintf</code> returns the length it <em>wanted</em> to write, so a result of 32 or more means the name didn't fit. The starter skipped the inner numbers of ranges, giving 2 hosts instead of 4.</li>
+<li><strong>L19</strong> Move past the comma to the next item.</li>
+</ul></div></details></div>
+<h2 id="4-5-placement-and-binding-where-do-processes-and-threads-run"><a class="anchor" href="#4-5-placement-and-binding-where-do-processes-and-threads-run">#</a>4.5 Placement and binding: where do processes and threads run?</h2>
+<p>Getting the right number of cores is not enough: each process and thread should be <strong>bound</strong> to its own core, close to its memory. Unbound threads migrate between cores (losing their cache contents), and two threads may end up time-sharing one core while another core idles.</p>
+<p><strong>MPI processes.</strong> <code>srun --cpu-bind=cores</code> (SLURM) or <code>mpirun --map-by ppr:4:socket:pe=8 --bind-to core</code> (Open MPI: 4 ranks per socket, 8 cores each) set each rank's CPU mask. <code>--cpu-bind=verbose</code> / <code>--report-bindings</code> print it.</p>
+<p><strong>OpenMP threads</strong> run within their rank's mask, placed by:</p>
+<table>
+<thead>
+<tr>
+<th>Variable</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>OMP_NUM_THREADS=8</code></td>
+<td>threads per team</td>
+</tr>
+<tr>
+<td><code>OMP_PLACES=cores</code> (or <code>threads</code>, <code>sockets</code>, <code>ll_caches</code>, <code>numa_domains</code>, or an explicit list <code>{0:4},{4:4}</code>)</td>
+<td>the units threads are bound to</td>
+</tr>
+<tr>
+<td><code>OMP_PROC_BIND=close</code></td>
+<td>threads on consecutive places, near the master (good for cache sharing)</td>
+</tr>
+<tr>
+<td><code>OMP_PROC_BIND=spread</code></td>
+<td>threads spread over the places (more memory bandwidth from several NUMA domains)</td>
+</tr>
+<tr>
+<td><code>OMP_DISPLAY_AFFINITY=true</code></td>
+<td>print where each thread runs</td>
+</tr>
+<tr>
+<td><code>OMP_DISPLAY_ENV=true</code></td>
+<td>print all OpenMP settings at start-up</td>
+</tr>
+</tbody>
+</table>
+<p>Tools: <code>lstopo</code> (hwloc) draws the node's topology; <code>numactl --hardware</code> shows NUMA domains; <code>taskset -cp PID</code> shows a process's mask; <code>hwloc-bind</code> and <code>numactl --cpunodebind --membind</code> bind manually.</p>
+<p><strong>Choosing a hybrid layout.</strong> On a 2 × 32-core node, options include 64 ranks × 1 thread (pure MPI), 2 ranks × 32 threads (one rank per socket), 8 × 8 or 16 × 4. Good layouts keep each rank's threads within one socket (or one NUMA domain) and use every core. Which is fastest depends on the code (Module 23); the project builds a tool to check layouts. Never put more threads on a node than the cores you were allocated: the threads take turns on the cores, and with Linux control groups (which SLURM uses) the job may even be throttled, making it slower than with fewer threads. The project of Module 3 showed exactly that effect on the shared runner.</p>
+<div class="quiz" data-qid="04-toolchain-q7" data-type="single"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge single">Single answer</span></div><div class="quiz-q"><p>Each node has 2 sockets × 24 cores. Which layout keeps every rank's threads inside one socket and uses all cores?</p></div><div class="opts"><label class="opt" data-correct="0"><input type="radio" name="04-toolchain-q7"><span class="opt-text">5 ranks × 9 threads per node</span></label><label class="opt" data-correct="1"><input type="radio" name="04-toolchain-q7"><span class="opt-text">4 ranks × 12 threads per node</span></label><label class="opt" data-correct="0"><input type="radio" name="04-toolchain-q7"><span class="opt-text">3 ranks × 16 threads per node</span></label><label class="opt" data-correct="0"><input type="radio" name="04-toolchain-q7"><span class="opt-text">2 ranks × 32 threads per node</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>4 × 12 = 48 and 12 divides 24. 3 × 16 = 48 uses all cores but a 16-thread rank can't fit inside 24-core sockets twice: the second rank would straddle both sockets. 5 × 9 leaves 3 cores idle and also straddles. 2 × 32 oversubscribes.</p></div></div>
+<div class="quiz" data-qid="04-toolchain-q8" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>What do <code>OMP_PLACES=cores</code> and <code>OMP_PROC_BIND=close</code> do for a rank with 8 threads bound to cores 16–23?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="04-toolchain-q8"><span class="opt-text">Each thread is pinned to one of the rank's cores</span></label><label class="opt" data-correct="1"><input type="checkbox" name="04-toolchain-q8"><span class="opt-text">Thread 0 runs on core 16, thread 1 on core 17, and so on</span></label><label class="opt" data-correct="0"><input type="checkbox" name="04-toolchain-q8"><span class="opt-text">The threads can move freely to cores 0–15 if those are idle</span></label><label class="opt" data-correct="0"><input type="checkbox" name="04-toolchain-q8"><span class="opt-text">It sets the number of threads to 8</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Places restrict threads to the rank's CPU mask; <code>close</code> assigns consecutive places. The thread count comes from <code>OMP_NUM_THREADS</code>.</p></div></div>
+<div class="exercise" data-eid="04-toolchain-ex3"><div class="ex-head"><span class="ex-tag">Exercise · auto-graded</span><span class="ex-title">Threads per rank</span><span class="ex-status">not solved yet</span></div><div class="ex-prompt"><p>For a node with <code>sockets</code> sockets of <code>cps</code> cores each and a requested number of ranks per node, compute the OpenMP threads per rank so that all cores are used and no rank spans two sockets. Write <code>int threads_per_rank(int sockets, int cps, int ranks)</code> returning that number, or -1 if no such layout exists (the cores don't divide evenly among the ranks, or a rank would have to span sockets).</p></div><textarea class="ex-starter" hidden>int threads_per_rank(int sockets, int cps, int ranks) {
+    return sockets * cps / ranks;
+}</textarea><textarea class="ex-tests" hidden>int main(void) {
+    CHECK_INT(threads_per_rank(2, 32, 8), 8);
+    CHECK_INT(threads_per_rank(2, 32, 2), 32);
+    CHECK_INT(threads_per_rank(2, 32, 64), 1);
+    CHECK_INT(threads_per_rank(2, 24, 4), 12);
+    CHECK_INT(threads_per_rank(2, 24, 3), -1);     /* 16 threads: the second rank straddles */
+    CHECK_INT(threads_per_rank(2, 32, 6), -1);     /* 64 cores don&#x27;t divide by 6 */
+    CHECK_INT(threads_per_rank(2, 32, 1), -1);     /* one rank of 64 threads spans both sockets */
+    return CM_DONE();
+}</textarea><div class="ex-editor-wrap"></div><div class="ex-actions"><button class="btn ex-run">▶ Run tests</button><button class="btn ghost ex-reset">↺ Reset</button><span class="hint">Ctrl+Enter runs the tests · compiled with gcc and run on Compiler Explorer (MPI tests run as several processes) · your code is saved in this browser</span></div><div class="ex-results" hidden></div><details class="answer"><summary>The 7 checks your code must pass</summary><div class="answer-body"><ul><li><code>CHECK_INT(threads_per_rank(2, 32, 8), 8);</code></li><li><code>CHECK_INT(threads_per_rank(2, 32, 2), 32);</code></li><li><code>CHECK_INT(threads_per_rank(2, 32, 64), 1);</code></li><li><code>CHECK_INT(threads_per_rank(2, 24, 4), 12);</code></li><li><code>CHECK_INT(threads_per_rank(2, 24, 3), -1);     /* 16 threads: the second rank straddles */</code></li><li><code>CHECK_INT(threads_per_rank(2, 32, 6), -1);     /* 64 cores don&#x27;t divide by 6 */</code></li><li><code>CHECK_INT(threads_per_rank(2, 32, 1), -1);     /* one rank of 64 threads spans both sockets */</code></li></ul><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">threads_per_rank</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">32</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">),</span><span class="w"> </span><span class="mi">8</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">threads_per_rank</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">32</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">),</span><span class="w"> </span><span class="mi">32</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">threads_per_rank</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">32</span><span class="p">,</span><span class="w"> </span><span class="mi">64</span><span class="p">),</span><span class="w"> </span><span class="mi">1</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">threads_per_rank</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">24</span><span class="p">,</span><span class="w"> </span><span class="mi">4</span><span class="p">),</span><span class="w"> </span><span class="mi">12</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">threads_per_rank</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">24</span><span class="p">,</span><span class="w"> </span><span class="mi">3</span><span class="p">),</span><span class="w"> </span><span class="mi">-1</span><span class="p">);</span><span class="w">     </span><span class="cm">/* 16 threads: the second rank straddles */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">threads_per_rank</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">32</span><span class="p">,</span><span class="w"> </span><span class="mi">6</span><span class="p">),</span><span class="w"> </span><span class="mi">-1</span><span class="p">);</span><span class="w">     </span><span class="cm">/* 64 cores don't divide by 6 */</span>
+</span><span class="ln"><span class="w">    </span><span class="n">CHECK_INT</span><span class="p">(</span><span class="n">threads_per_rank</span><span class="p">(</span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">32</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">),</span><span class="w"> </span><span class="mi">-1</span><span class="p">);</span><span class="w">     </span><span class="cm">/* one rank of 64 threads spans both sockets */</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">CM_DONE</span><span class="p">();</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>int main(void) {
+    CHECK_INT(threads_per_rank(2, 32, 8), 8);
+    CHECK_INT(threads_per_rank(2, 32, 2), 32);
+    CHECK_INT(threads_per_rank(2, 32, 64), 1);
+    CHECK_INT(threads_per_rank(2, 24, 4), 12);
+    CHECK_INT(threads_per_rank(2, 24, 3), -1);     /* 16 threads: the second rank straddles */
+    CHECK_INT(threads_per_rank(2, 32, 6), -1);     /* 64 cores don&#x27;t divide by 6 */
+    CHECK_INT(threads_per_rank(2, 32, 1), -1);     /* one rank of 64 threads spans both sockets */
+    return CM_DONE();
+}</textarea></div></div></details><details class="answer"><summary>Solution with line-by-line explanation (try first!)</summary><div class="answer-body"><div class="code" data-lang="c" data-mode="norun"><div class="code-head"><span class="code-label">C · display only</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">threads_per_rank</span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">sockets</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">cps</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">ranks</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">cores</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">sockets</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">cps</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">ranks</span><span class="w"> </span><span class="o">&lt;=</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">cores</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="n">ranks</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="mi">-1</span><span class="p">;</span><span class="w">        </span><span class="cm">/* must use every core, evenly */</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">t</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">cores</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="n">ranks</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">t</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">cps</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="mi">-1</span><span class="p">;</span><span class="w">                            </span><span class="cm">/* larger than a socket: spans sockets */</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">cps</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="n">t</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="mi">-1</span><span class="p">;</span><span class="w">                            </span><span class="cm">/* ranks would straddle a socket boundary */</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">t</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>int threads_per_rank(int sockets, int cps, int ranks) {
+    int cores = sockets * cps;
+    if (ranks &lt;= 0 || cores % ranks) return -1;        /* must use every core, evenly */
+    int t = cores / ranks;
+    if (t &gt; cps) return -1;                            /* larger than a socket: spans sockets */
+    if (cps % t) return -1;                            /* ranks would straddle a socket boundary */
+    return t;
+}</textarea></div><ul>
+<li><strong>L2–L3</strong> All cores must be used evenly, so the ranks must divide the node's cores; the starter's integer division silently dropped the remainder (6 ranks would get 10 threads each, leaving 4 cores idle).</li>
+<li><strong>L4</strong> The candidate thread count.</li>
+<li><strong>L5</strong> A rank larger than a socket necessarily spans two sockets: reject it. (Some codes deliberately run one rank per node across both sockets; this rule is the stricter "one socket per rank" policy of the exercise.)</li>
+<li><strong>L6</strong> With block placement, ranks fill the cores in order, so a rank stays inside a socket only if its thread count divides the socket's cores: 16 threads on 24-core sockets would put the second rank on cores 16–31, across the socket boundary at 24.</li>
+</ul></div></details></div>
+<h2 id="4-6-reproducibility-and-good-habits"><a class="anchor" href="#4-6-reproducibility-and-good-habits">#</a>4.6 Reproducibility and good habits</h2>
+<p>A performance or correctness result is only useful if you can reproduce it. For every run, record:</p>
+<ul>
+<li>the <strong>code version</strong> (git commit hash; print it from the program: <code>-DGIT_HASH=\"$(git rev-parse --short HEAD)\"</code>);</li>
+<li>the <strong>environment</strong>: <code>module list</code>, compiler and MPI versions (<code>mpicc --version</code>, <code>ompi_info</code>), relevant environment variables (<code>OMP_*</code>, <code>SLURM_*</code>);</li>
+<li>the <strong>resources and layout</strong>: nodes, ranks, threads, binding (<code>OMP_DISPLAY_AFFINITY=true</code> output);</li>
+<li><strong>inputs and parameters</strong>, and the output (keep the job's <code>.out</code> file).</li>
+</ul>
+<p>Also: test on small problems in an interactive allocation before submitting big jobs; check results against a serial reference; use job arrays for parameter studies; and checkpoint long runs so a crash or the wall-time limit doesn't lose everything (Module 31).</p>
+<div class="quiz" data-qid="04-toolchain-q9" data-type="multi"><div class="quiz-head"><span class="quiz-tag">Quiz</span><span class="quiz-badge multi">Multiple answers — select all that apply</span></div><div class="quiz-q"><p>A colleague reports "the code got 30% slower since last month" on the cluster. Which records would help find out why?</p></div><div class="opts"><label class="opt" data-correct="1"><input type="checkbox" name="04-toolchain-q9"><span class="opt-text">The git commit used in each run</span></label><label class="opt" data-correct="1"><input type="checkbox" name="04-toolchain-q9"><span class="opt-text">The modules (compiler, MPI) loaded in each run</span></label><label class="opt" data-correct="1"><input type="checkbox" name="04-toolchain-q9"><span class="opt-text">The node type and the number of ranks and threads in each run</span></label><label class="opt" data-correct="1"><input type="checkbox" name="04-toolchain-q9"><span class="opt-text">Whether the nodes were exclusive or shared</span></label></div><div class="quiz-actions"><button class="btn check">Check answer</button><button class="btn ghost retry" hidden>Try again</button><span class="verdict" aria-live="polite"></span></div><div class="explain" hidden><p>Any of these can explain a 30% change: code, toolchain, hardware, layout, or interference from other jobs.</p></div></div>
+<h2 id="challenge-questions"><a class="anchor" href="#challenge-questions">#</a>Challenge questions</h2>
+<ol>
+<li><strong>The mysterious slow cluster run.</strong> A hybrid code runs in 100 s on your workstation (1 rank × 16 threads). On the cluster, with <code>#SBATCH --nodes=1 --ntasks=1</code> and <code>OMP_NUM_THREADS=16</code>, it takes 900 s. Diagnose.</li>
+</ol>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><p><code>--ntasks=1</code> without <code>--cpus-per-task</code> gives the task <strong>one</strong> CPU by default. SLURM confines the job to that CPU with a control group, so all 16 threads share one core (and may be throttled): roughly 16× slower than on 16 cores, minus whatever the workstation's cores were worth. Fix: <code>#SBATCH --cpus-per-task=16</code>, <code>export OMP_NUM_THREADS=$SLURM_CPUS_PER_TASK</code>, <code>OMP_PLACES=cores</code>, <code>OMP_PROC_BIND=close</code>, and launch with <code>srun</code>. Checks to confirm: <code>OMP_DISPLAY_AFFINITY=true</code> (all threads report the same core), <code>taskset -cp</code> on the process, or <code>sacct</code> showing CPU time ≈ elapsed time (one core busy) instead of 16× elapsed.</p></div></details>
+<ol start="2">
+<li><strong>Which layout to try first?</strong> Your 2-D stencil code (MPI + OpenMP) must run on 8 nodes of 2 × 64 cores with 4 NUMA domains per socket. Propose three layouts worth comparing and write the SLURM lines for one of them.</li>
+</ol>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><p>Each node has 128 cores in 8 NUMA domains of 16 cores. Sensible candidates:</p>
+<ul>
+<li><strong>Pure MPI</strong>: 128 ranks per node × 1 thread (1024 ranks): no NUMA problems, but the most messages and memory for halos/buffers.</li>
+<li><strong>One rank per NUMA domain</strong>: 8 ranks × 16 threads per node (64 ranks): threads share a NUMA domain's memory and L3 cache; usually a sweet spot for stencils.</li>
+<li><strong>One rank per socket</strong>: 2 ranks × 64 threads (16 ranks): fewest messages, but each rank's threads span 4 NUMA domains, so first-touch placement must be right (Module 9).</li>
+</ul>
+<p>For the second: <code>#SBATCH --nodes=8</code>, <code>#SBATCH --ntasks-per-node=8</code>, <code>#SBATCH --cpus-per-task=16</code>, <code>#SBATCH --exclusive</code>, then <code>export OMP_NUM_THREADS=16 OMP_PLACES=cores OMP_PROC_BIND=close</code> and <code>srun --cpu-bind=cores ./stencil</code>. Compare the time per step of all three on the real problem size; the best layout often depends on the problem size per node.</p></div></details>
+<ol start="3">
+<li><strong>Compile once, run anywhere?</strong> You compiled with <code>-O3 -march=native</code> on the login node (an Intel Sapphire Rapids CPU), and the job crashes with "Illegal instruction" on the AMD nodes of another partition. Why, and what are the options?</li>
+</ol>
+<details class="answer"><summary>Answer</summary><div class="answer-body"><p><code>-march=native</code> generated instructions available on the login node (e.g. AVX-512 variants or AMX) that the compute nodes' CPU doesn't support; the first such instruction raises SIGILL. Options: compile on (or for) the target nodes (<code>srun -p amd make</code>, or <code>-march=znver4</code>); target a common baseline that all nodes support (<code>-march=x86-64-v3</code> for AVX2-era CPUs); or build function multi-versioning (<code>__attribute__((target_clones("avx512f","avx2","default")))</code>) for the hot kernels so one binary picks the best path at run time.</p></div></details>
+<h2 id="plan-your-project-a-hybrid-launch-planner"><a class="anchor" href="#plan-your-project-a-hybrid-launch-planner">#</a>Plan your project: a hybrid launch planner</h2>
+<p>Write <code>planner.c</code>, a tool that takes a node description (sockets, cores per socket, memory) and a list of candidate hybrid layouts (nodes, ranks per node, threads per rank, time, memory), and for each layout:</p>
+<ol>
+<li><strong>validates</strong> it: rejects oversubscription and memory requests above the node's memory; notes idle cores, ranks that don't divide over sockets, and ranks that straddle a socket boundary;</li>
+<li><strong>draws the placement map</strong> of one node: which rank runs on each core (block placement with consecutive cores per rank, as <code>--cpu-bind=cores</code> with <code>OMP_PROC_BIND=close</code> gives);</li>
+<li><strong>writes the SLURM script</strong> for a chosen layout.</li>
+</ol>
+<p><strong>Design decisions</strong></p>
+<ul>
+<li>Represent the node and the layout as two small structs; keep checking, drawing and script generation in separate functions so each can be tested.</li>
+<li>Decide which problems are errors (the job can't run as intended: more threads than cores, more memory than the node has) and which are warnings (it runs, but inefficiently: idle cores, a rank spanning two sockets).</li>
+<li>For the map, assign rank <em>r</em>'s thread <em>t</em> to core <em>r·T + t</em>, and print one line per socket, using one character per rank.</li>
+</ul>
+<p><strong>Milestones</strong>: (1) structs and the oversubscription check; (2) all checks; (3) placement map; (4) script output; (5) a table of five layouts including bad ones.</p>
+<p><strong>Extensions</strong>: read the node description from <code>lscpu</code> output or hwloc; support <code>spread</code> binding and hardware threads; compute the core-hours each layout costs for a given run time; add NUMA domains (several per socket) and warn when a rank straddles one.</p>
+<details class="answer"><summary>Full solution with line-by-line explanation</summary><div class="answer-body"><div class="code runnable" data-lang="c" data-mode=""><div class="code-head"><span class="code-label">C</span><span class="code-actions"></span></div><pre><code><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;stdio.h&gt;</span>
+</span><span class="ln"><span class="cp">#include</span><span class="w"> </span><span class="cpf">&lt;string.h&gt;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="cm">/* A cluster node: sockets x cores per socket (hardware threads ignored: one thread per core) */</span>
+</span><span class="ln"><span class="k">typedef</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">name</span><span class="p">;</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">sockets</span><span class="p">,</span><span class="w"> </span><span class="n">cores_per_socket</span><span class="p">;</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">mem_gb</span><span class="p">;</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="n">Node</span><span class="p">;</span>
+</span><span class="ln"><span class="cm">/* A hybrid MPI + OpenMP job layout */</span>
+</span><span class="ln"><span class="k">typedef</span><span class="w"> </span><span class="k">struct</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">nodes</span><span class="p">,</span><span class="w"> </span><span class="n">ranks_per_node</span><span class="p">,</span><span class="w"> </span><span class="n">threads_per_rank</span><span class="p">;</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">time</span><span class="p">;</span><span class="w"> </span><span class="kt">long</span><span class="w"> </span><span class="n">mem_gb</span><span class="p">;</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="n">Layout</span><span class="p">;</span>
+</span><span class="ln">
+</span><span class="ln"><span class="cm">/* Check a layout against the node; print problems; return the number of errors */</span>
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="nf">check</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">Node</span><span class="w"> </span><span class="o">*</span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">Layout</span><span class="w"> </span><span class="o">*</span><span class="n">l</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">cores</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">n</span><span class="o">-&gt;</span><span class="n">sockets</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">n</span><span class="o">-&gt;</span><span class="n">cores_per_socket</span><span class="p">,</span><span class="w"> </span><span class="n">used</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">l</span><span class="o">-&gt;</span><span class="n">ranks_per_node</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">l</span><span class="o">-&gt;</span><span class="n">threads_per_rank</span><span class="p">,</span><span class="w"> </span><span class="n">err</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">used</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">cores</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">printf</span><span class="p">(</span><span class="s">"  ERROR: %d threads per node on %d cores: oversubscribed</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">used</span><span class="p">,</span><span class="w"> </span><span class="n">cores</span><span class="p">);</span><span class="w"> </span><span class="n">err</span><span class="o">++</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="k">else</span><span class="w"> </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">used</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">cores</span><span class="p">)</span><span class="w"> </span><span class="n">printf</span><span class="p">(</span><span class="s">"  note: %d of %d cores per node idle</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">cores</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">used</span><span class="p">,</span><span class="w"> </span><span class="n">cores</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">l</span><span class="o">-&gt;</span><span class="n">ranks_per_node</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="n">n</span><span class="o">-&gt;</span><span class="n">sockets</span><span class="p">)</span>
+</span><span class="ln"><span class="w">        </span><span class="n">printf</span><span class="p">(</span><span class="s">"  note: %d ranks per node don't divide evenly over %d sockets</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">l</span><span class="o">-&gt;</span><span class="n">ranks_per_node</span><span class="p">,</span><span class="w"> </span><span class="n">n</span><span class="o">-&gt;</span><span class="n">sockets</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">n</span><span class="o">-&gt;</span><span class="n">cores_per_socket</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="n">l</span><span class="o">-&gt;</span><span class="n">threads_per_rank</span><span class="p">)</span>
+</span><span class="ln"><span class="w">        </span><span class="n">printf</span><span class="p">(</span><span class="s">"  warning: %d threads per rank don't divide %d cores per socket: some ranks span two sockets</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span>
+</span><span class="ln"><span class="w">               </span><span class="n">l</span><span class="o">-&gt;</span><span class="n">threads_per_rank</span><span class="p">,</span><span class="w"> </span><span class="n">n</span><span class="o">-&gt;</span><span class="n">cores_per_socket</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">l</span><span class="o">-&gt;</span><span class="n">mem_gb</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="n">n</span><span class="o">-&gt;</span><span class="n">mem_gb</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">printf</span><span class="p">(</span><span class="s">"  ERROR: %ld GB requested per node, node has %ld GB</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">l</span><span class="o">-&gt;</span><span class="n">mem_gb</span><span class="p">,</span><span class="w"> </span><span class="n">n</span><span class="o">-&gt;</span><span class="n">mem_gb</span><span class="p">);</span><span class="w"> </span><span class="n">err</span><span class="o">++</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="n">err</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="cm">/* Print the batch script for the layout */</span>
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">script</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">Layout</span><span class="w"> </span><span class="o">*</span><span class="n">l</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">exe</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"#!/bin/bash</span><span class="se">\n</span><span class="s">"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"#SBATCH --job-name=hybrid</span><span class="se">\n</span><span class="s">"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"#SBATCH --nodes=%d</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">l</span><span class="o">-&gt;</span><span class="n">nodes</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"#SBATCH --ntasks-per-node=%d</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">l</span><span class="o">-&gt;</span><span class="n">ranks_per_node</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"#SBATCH --cpus-per-task=%d</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">l</span><span class="o">-&gt;</span><span class="n">threads_per_rank</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"#SBATCH --mem=%ldG</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">l</span><span class="o">-&gt;</span><span class="n">mem_gb</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"#SBATCH --time=%s</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">l</span><span class="o">-&gt;</span><span class="n">time</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"#SBATCH --exclusive</span><span class="se">\n\n</span><span class="s">"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"module purge</span><span class="se">\n</span><span class="s">module load gcc openmpi</span><span class="se">\n\n</span><span class="s">"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"export OMP_NUM_THREADS=$SLURM_CPUS_PER_TASK</span><span class="se">\n</span><span class="s">"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"export OMP_PLACES=cores</span><span class="se">\n</span><span class="s">export OMP_PROC_BIND=close</span><span class="se">\n\n</span><span class="s">"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="n">printf</span><span class="p">(</span><span class="s">"srun --cpu-bind=cores %s</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">exe</span><span class="p">);</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="cm">/* Show which core every rank and thread of node 0 runs on (block placement, close binding) */</span>
+</span><span class="ln"><span class="k">static</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">placement</span><span class="p">(</span><span class="k">const</span><span class="w"> </span><span class="n">Node</span><span class="w"> </span><span class="o">*</span><span class="n">n</span><span class="p">,</span><span class="w"> </span><span class="k">const</span><span class="w"> </span><span class="n">Layout</span><span class="w"> </span><span class="o">*</span><span class="n">l</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="k">const</span><span class="w"> </span><span class="kt">char</span><span class="w"> </span><span class="o">*</span><span class="n">label</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ@#"</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">int</span><span class="w"> </span><span class="n">cores</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">n</span><span class="o">-&gt;</span><span class="n">sockets</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">n</span><span class="o">-&gt;</span><span class="n">cores_per_socket</span><span class="p">;</span>
+</span><span class="ln"><span class="w">    </span><span class="kt">char</span><span class="w"> </span><span class="n">map</span><span class="p">[</span><span class="mi">256</span><span class="p">];</span>
+</span><span class="ln"><span class="w">    </span><span class="n">memset</span><span class="p">(</span><span class="n">map</span><span class="p">,</span><span class="w"> </span><span class="sc">'.'</span><span class="p">,</span><span class="w"> </span><span class="k">sizeof</span><span class="w"> </span><span class="n">map</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">r</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">r</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">l</span><span class="o">-&gt;</span><span class="n">ranks_per_node</span><span class="p">;</span><span class="w"> </span><span class="n">r</span><span class="o">++</span><span class="p">)</span>
+</span><span class="ln"><span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">t</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">t</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">l</span><span class="o">-&gt;</span><span class="n">threads_per_rank</span><span class="p">;</span><span class="w"> </span><span class="n">t</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">            </span><span class="kt">int</span><span class="w"> </span><span class="n">core</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">r</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">l</span><span class="o">-&gt;</span><span class="n">threads_per_rank</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">t</span><span class="p">;</span><span class="w">            </span><span class="cm">/* consecutive cores for one rank */</span>
+</span><span class="ln"><span class="w">            </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">core</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">cores</span><span class="p">)</span><span class="w"> </span><span class="n">map</span><span class="p">[</span><span class="n">core</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">label</span><span class="p">[</span><span class="n">r</span><span class="w"> </span><span class="o">%</span><span class="w"> </span><span class="mi">64</span><span class="p">];</span>
+</span><span class="ln"><span class="w">        </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">s</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">n</span><span class="o">-&gt;</span><span class="n">sockets</span><span class="p">;</span><span class="w"> </span><span class="n">s</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="n">printf</span><span class="p">(</span><span class="s">"  socket %d: "</span><span class="p">,</span><span class="w"> </span><span class="n">s</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">c</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">c</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="n">n</span><span class="o">-&gt;</span><span class="n">cores_per_socket</span><span class="p">;</span><span class="w"> </span><span class="n">c</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="n">putchar</span><span class="p">(</span><span class="n">map</span><span class="p">[</span><span class="n">s</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">n</span><span class="o">-&gt;</span><span class="n">cores_per_socket</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">c</span><span class="p">]);</span>
+</span><span class="ln"><span class="w">        </span><span class="n">putchar</span><span class="p">(</span><span class="sc">'\n'</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="p">}</span>
+</span><span class="ln">
+</span><span class="ln"><span class="kt">int</span><span class="w"> </span><span class="nf">main</span><span class="p">(</span><span class="kt">void</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">    </span><span class="n">Node</span><span class="w"> </span><span class="n">node</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="s">"2 x 32-core CPUs, 256 GB"</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">32</span><span class="p">,</span><span class="w"> </span><span class="mi">256</span><span class="p">};</span>
+</span><span class="ln"><span class="w">    </span><span class="n">Layout</span><span class="w"> </span><span class="n">layouts</span><span class="p">[]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="p">{</span><span class="mi">4</span><span class="p">,</span><span class="w"> </span><span class="mi">64</span><span class="p">,</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="s">"02:00:00"</span><span class="p">,</span><span class="w"> </span><span class="mi">200</span><span class="p">},</span><span class="w">     </span><span class="cm">/* pure MPI */</span>
+</span><span class="ln"><span class="w">        </span><span class="p">{</span><span class="mi">4</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">,</span><span class="w"> </span><span class="mi">32</span><span class="p">,</span><span class="w"> </span><span class="s">"02:00:00"</span><span class="p">,</span><span class="w"> </span><span class="mi">200</span><span class="p">},</span><span class="w">     </span><span class="cm">/* one rank per socket */</span>
+</span><span class="ln"><span class="w">        </span><span class="p">{</span><span class="mi">4</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">,</span><span class="w"> </span><span class="s">"02:00:00"</span><span class="p">,</span><span class="w"> </span><span class="mi">200</span><span class="p">},</span><span class="w">      </span><span class="cm">/* 8 ranks x 8 threads */</span>
+</span><span class="ln"><span class="w">        </span><span class="p">{</span><span class="mi">4</span><span class="p">,</span><span class="w"> </span><span class="mi">6</span><span class="p">,</span><span class="w"> </span><span class="mi">10</span><span class="p">,</span><span class="w"> </span><span class="s">"02:00:00"</span><span class="p">,</span><span class="w"> </span><span class="mi">200</span><span class="p">},</span><span class="w">     </span><span class="cm">/* threads don't fit the sockets */</span>
+</span><span class="ln"><span class="w">        </span><span class="p">{</span><span class="mi">4</span><span class="p">,</span><span class="w"> </span><span class="mi">16</span><span class="p">,</span><span class="w"> </span><span class="mi">8</span><span class="p">,</span><span class="w"> </span><span class="s">"02:00:00"</span><span class="p">,</span><span class="w"> </span><span class="mi">300</span><span class="p">},</span><span class="w">     </span><span class="cm">/* too many threads and too much memory */</span>
+</span><span class="ln"><span class="w">    </span><span class="p">};</span>
+</span><span class="ln"><span class="w">    </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kt">int</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="mi">5</span><span class="p">;</span><span class="w"> </span><span class="n">i</span><span class="o">++</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+</span><span class="ln"><span class="w">        </span><span class="k">const</span><span class="w"> </span><span class="n">Layout</span><span class="w"> </span><span class="o">*</span><span class="n">l</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">&amp;</span><span class="n">layouts</span><span class="p">[</span><span class="n">i</span><span class="p">];</span>
+</span><span class="ln"><span class="w">        </span><span class="n">printf</span><span class="p">(</span><span class="s">"=== layout %d: %d nodes x %d ranks x %d threads = %d ranks, %d threads in total ===</span><span class="se">\n</span><span class="s">"</span><span class="p">,</span><span class="w"> </span><span class="n">i</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span>
+</span><span class="ln"><span class="w">               </span><span class="n">l</span><span class="o">-&gt;</span><span class="n">nodes</span><span class="p">,</span><span class="w"> </span><span class="n">l</span><span class="o">-&gt;</span><span class="n">ranks_per_node</span><span class="p">,</span><span class="w"> </span><span class="n">l</span><span class="o">-&gt;</span><span class="n">threads_per_rank</span><span class="p">,</span><span class="w"> </span><span class="n">l</span><span class="o">-&gt;</span><span class="n">nodes</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">l</span><span class="o">-&gt;</span><span class="n">ranks_per_node</span><span class="p">,</span>
+</span><span class="ln"><span class="w">               </span><span class="n">l</span><span class="o">-&gt;</span><span class="n">nodes</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">l</span><span class="o">-&gt;</span><span class="n">ranks_per_node</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="n">l</span><span class="o">-&gt;</span><span class="n">threads_per_rank</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="kt">int</span><span class="w"> </span><span class="n">err</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">check</span><span class="p">(</span><span class="o">&amp;</span><span class="n">node</span><span class="p">,</span><span class="w"> </span><span class="n">l</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">err</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">printf</span><span class="p">(</span><span class="s">"  -&gt; rejected</span><span class="se">\n\n</span><span class="s">"</span><span class="p">);</span><span class="w"> </span><span class="k">continue</span><span class="p">;</span><span class="w"> </span><span class="p">}</span>
+</span><span class="ln"><span class="w">        </span><span class="n">placement</span><span class="p">(</span><span class="o">&amp;</span><span class="n">node</span><span class="p">,</span><span class="w"> </span><span class="n">l</span><span class="p">);</span>
+</span><span class="ln"><span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">i</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="mi">2</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="n">printf</span><span class="p">(</span><span class="s">"</span><span class="se">\n</span><span class="s">"</span><span class="p">);</span><span class="w"> </span><span class="n">script</span><span class="p">(</span><span class="n">l</span><span class="p">,</span><span class="w"> </span><span class="s">"./solver"</span><span class="p">);</span><span class="w"> </span><span class="p">}</span>
+</span><span class="ln"><span class="w">        </span><span class="n">printf</span><span class="p">(</span><span class="s">"</span><span class="se">\n</span><span class="s">"</span><span class="p">);</span>
+</span><span class="ln"><span class="w">    </span><span class="p">}</span>
+</span><span class="ln"><span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+</span><span class="ln"><span class="p">}</span>
+</span></code></pre><textarea class="raw" hidden>#include &lt;stdio.h&gt;
+#include &lt;string.h&gt;
+
+/* A cluster node: sockets x cores per socket (hardware threads ignored: one thread per core) */
+typedef struct { const char *name; int sockets, cores_per_socket; long mem_gb; } Node;
+/* A hybrid MPI + OpenMP job layout */
+typedef struct { int nodes, ranks_per_node, threads_per_rank; const char *time; long mem_gb; } Layout;
+
+/* Check a layout against the node; print problems; return the number of errors */
+static int check(const Node *n, const Layout *l) {
+    int cores = n-&gt;sockets * n-&gt;cores_per_socket, used = l-&gt;ranks_per_node * l-&gt;threads_per_rank, err = 0;
+    if (used &gt; cores) { printf(&quot;  ERROR: %d threads per node on %d cores: oversubscribed\n&quot;, used, cores); err++; }
+    else if (used &lt; cores) printf(&quot;  note: %d of %d cores per node idle\n&quot;, cores - used, cores);
+    if (l-&gt;ranks_per_node % n-&gt;sockets)
+        printf(&quot;  note: %d ranks per node don&#x27;t divide evenly over %d sockets\n&quot;, l-&gt;ranks_per_node, n-&gt;sockets);
+    if (n-&gt;cores_per_socket % l-&gt;threads_per_rank)
+        printf(&quot;  warning: %d threads per rank don&#x27;t divide %d cores per socket: some ranks span two sockets\n&quot;,
+               l-&gt;threads_per_rank, n-&gt;cores_per_socket);
+    if (l-&gt;mem_gb &gt; n-&gt;mem_gb) { printf(&quot;  ERROR: %ld GB requested per node, node has %ld GB\n&quot;, l-&gt;mem_gb, n-&gt;mem_gb); err++; }
+    return err;
+}
+
+/* Print the batch script for the layout */
+static void script(const Layout *l, const char *exe) {
+    printf(&quot;#!/bin/bash\n&quot;);
+    printf(&quot;#SBATCH --job-name=hybrid\n&quot;);
+    printf(&quot;#SBATCH --nodes=%d\n&quot;, l-&gt;nodes);
+    printf(&quot;#SBATCH --ntasks-per-node=%d\n&quot;, l-&gt;ranks_per_node);
+    printf(&quot;#SBATCH --cpus-per-task=%d\n&quot;, l-&gt;threads_per_rank);
+    printf(&quot;#SBATCH --mem=%ldG\n&quot;, l-&gt;mem_gb);
+    printf(&quot;#SBATCH --time=%s\n&quot;, l-&gt;time);
+    printf(&quot;#SBATCH --exclusive\n\n&quot;);
+    printf(&quot;module purge\nmodule load gcc openmpi\n\n&quot;);
+    printf(&quot;export OMP_NUM_THREADS=$SLURM_CPUS_PER_TASK\n&quot;);
+    printf(&quot;export OMP_PLACES=cores\nexport OMP_PROC_BIND=close\n\n&quot;);
+    printf(&quot;srun --cpu-bind=cores %s\n&quot;, exe);
+}
+
+/* Show which core every rank and thread of node 0 runs on (block placement, close binding) */
+static void placement(const Node *n, const Layout *l) {
+    const char *label = &quot;0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ@#&quot;;
+    int cores = n-&gt;sockets * n-&gt;cores_per_socket;
+    char map[256];
+    memset(map, &#x27;.&#x27;, sizeof map);
+    for (int r = 0; r &lt; l-&gt;ranks_per_node; r++)
+        for (int t = 0; t &lt; l-&gt;threads_per_rank; t++) {
+            int core = r * l-&gt;threads_per_rank + t;            /* consecutive cores for one rank */
+            if (core &lt; cores) map[core] = label[r % 64];
+        }
+    for (int s = 0; s &lt; n-&gt;sockets; s++) {
+        printf(&quot;  socket %d: &quot;, s);
+        for (int c = 0; c &lt; n-&gt;cores_per_socket; c++) putchar(map[s * n-&gt;cores_per_socket + c]);
+        putchar(&#x27;\n&#x27;);
+    }
+}
+
+int main(void) {
+    Node node = {&quot;2 x 32-core CPUs, 256 GB&quot;, 2, 32, 256};
+    Layout layouts[] = {
+        {4, 64, 1, &quot;02:00:00&quot;, 200},     /* pure MPI */
+        {4, 2, 32, &quot;02:00:00&quot;, 200},     /* one rank per socket */
+        {4, 8, 8, &quot;02:00:00&quot;, 200},      /* 8 ranks x 8 threads */
+        {4, 6, 10, &quot;02:00:00&quot;, 200},     /* threads don&#x27;t fit the sockets */
+        {4, 16, 8, &quot;02:00:00&quot;, 300},     /* too many threads and too much memory */
+    };
+    for (int i = 0; i &lt; 5; i++) {
+        const Layout *l = &amp;layouts[i];
+        printf(&quot;=== layout %d: %d nodes x %d ranks x %d threads = %d ranks, %d threads in total ===\n&quot;, i + 1,
+               l-&gt;nodes, l-&gt;ranks_per_node, l-&gt;threads_per_rank, l-&gt;nodes * l-&gt;ranks_per_node,
+               l-&gt;nodes * l-&gt;ranks_per_node * l-&gt;threads_per_rank);
+        int err = check(&amp;node, l);
+        if (err) { printf(&quot;  -&gt; rejected\n\n&quot;); continue; }
+        placement(&amp;node, l);
+        if (i == 2) { printf(&quot;\n&quot;); script(l, &quot;./solver&quot;); }
+        printf(&quot;\n&quot;);
+    }
+    return 0;
+}</textarea></div>
+<ul>
+<li><strong>L5–L7</strong> The two data types: a node (sockets, cores per socket, memory) and a layout (nodes, ranks per node, threads per rank, wall time, memory per node).</li>
+<li><strong>L10–L21</strong> <code>check</code>: count the cores used per node. More than available is an error (L12); fewer is worth a note (L13). Ranks not divisible by sockets (L14) means one socket gets more ranks. If the thread count doesn't divide the cores of a socket (L16), consecutive placement will put some rank across the socket boundary, with half its threads using the other socket's memory. A memory request above the node's memory can never be satisfied (L19).</li>
+<li><strong>L24–L37</strong> The script: the resource lines follow directly from the layout; <code>--exclusive</code> so measurements aren't disturbed; modules loaded explicitly; threads per rank taken from SLURM's own variable, so the script stays correct if someone edits <code>--cpus-per-task</code>; places and binding as recommended in section 4.5; <code>srun</code> binding each rank to its cores.</li>
+<li><strong>L40–L55</strong> <code>placement</code>: a character per core, <code>.</code> for idle. Rank <em>r</em>'s threads occupy cores <em>r·T … r·T + T − 1</em> (L47), the block placement produced by <code>--cpu-bind=cores</code> with <code>close</code> binding. Then print each socket's cores on one line.</li>
+<li><strong>L58–L65</strong> A 2 × 32-core node with 256 GB, and five candidate layouts, two of them deliberately flawed.</li>
+<li><strong>L66–L76</strong> For each layout: summary, checks, and, if it passes, the placement map; the script for layout 3.</li>
+</ul>
+<p>Output (on the course's runner; the program is deterministic, so you get the same):</p>
+<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">=== layout 1: 4 nodes x 64 ranks x 1 threads = 256 ranks, 256 threads in total ===
+</span><span class="ln">  socket 0: 0123456789abcdefghijklmnopqrstuv
+</span><span class="ln">  socket 1: wxyzABCDEFGHIJKLMNOPQRSTUVWXYZ@#
+</span><span class="ln">
+</span><span class="ln">=== layout 2: 4 nodes x 2 ranks x 32 threads = 8 ranks, 256 threads in total ===
+</span><span class="ln">  socket 0: 00000000000000000000000000000000
+</span><span class="ln">  socket 1: 11111111111111111111111111111111
+</span><span class="ln">
+</span><span class="ln">=== layout 3: 4 nodes x 8 ranks x 8 threads = 32 ranks, 256 threads in total ===
+</span><span class="ln">  socket 0: 00000000111111112222222233333333
+</span><span class="ln">  socket 1: 44444444555555556666666677777777
+</span><span class="ln">
+</span><span class="ln">#!/bin/bash
+</span><span class="ln">#SBATCH --job-name=hybrid
+</span><span class="ln">#SBATCH --nodes=4
+</span><span class="ln">#SBATCH --ntasks-per-node=8
+</span><span class="ln">#SBATCH --cpus-per-task=8
+</span><span class="ln">#SBATCH --mem=200G
+</span><span class="ln">#SBATCH --time=02:00:00
+</span><span class="ln">#SBATCH --exclusive
+</span><span class="ln">
+</span><span class="ln">module purge
+</span><span class="ln">module load gcc openmpi
+</span><span class="ln">
+</span><span class="ln">export OMP_NUM_THREADS=$SLURM_CPUS_PER_TASK
+</span><span class="ln">export OMP_PLACES=cores
+</span><span class="ln">export OMP_PROC_BIND=close
+</span><span class="ln">
+</span><span class="ln">srun --cpu-bind=cores ./solver
+</span><span class="ln">
+</span><span class="ln">=== layout 4: 4 nodes x 6 ranks x 10 threads = 24 ranks, 240 threads in total ===
+</span><span class="ln">  note: 4 of 64 cores per node idle
+</span><span class="ln">  warning: 10 threads per rank don't divide 32 cores per socket: some ranks span two sockets
+</span><span class="ln">  socket 0: 00000000001111111111222222222233
+</span><span class="ln">  socket 1: 3333333344444444445555555555....
+</span><span class="ln">
+</span><span class="ln">=== layout 5: 4 nodes x 16 ranks x 8 threads = 64 ranks, 512 threads in total ===
+</span><span class="ln">  ERROR: 128 threads per node on 64 cores: oversubscribed
+</span><span class="ln">  ERROR: 300 GB requested per node, node has 256 GB
+</span><span class="ln">  -&gt; rejected
+</span></code></pre><textarea class="raw" hidden>=== layout 1: 4 nodes x 64 ranks x 1 threads = 256 ranks, 256 threads in total ===
+  socket 0: 0123456789abcdefghijklmnopqrstuv
+  socket 1: wxyzABCDEFGHIJKLMNOPQRSTUVWXYZ@#
+
+=== layout 2: 4 nodes x 2 ranks x 32 threads = 8 ranks, 256 threads in total ===
+  socket 0: 00000000000000000000000000000000
+  socket 1: 11111111111111111111111111111111
+
+=== layout 3: 4 nodes x 8 ranks x 8 threads = 32 ranks, 256 threads in total ===
+  socket 0: 00000000111111112222222233333333
+  socket 1: 44444444555555556666666677777777
+
+#!/bin/bash
+#SBATCH --job-name=hybrid
+#SBATCH --nodes=4
+#SBATCH --ntasks-per-node=8
+#SBATCH --cpus-per-task=8
+#SBATCH --mem=200G
+#SBATCH --time=02:00:00
+#SBATCH --exclusive
+
+module purge
+module load gcc openmpi
+
+export OMP_NUM_THREADS=$SLURM_CPUS_PER_TASK
+export OMP_PLACES=cores
+export OMP_PROC_BIND=close
+
+srun --cpu-bind=cores ./solver
+
+=== layout 4: 4 nodes x 6 ranks x 10 threads = 24 ranks, 240 threads in total ===
+  note: 4 of 64 cores per node idle
+  warning: 10 threads per rank don&#x27;t divide 32 cores per socket: some ranks span two sockets
+  socket 0: 00000000001111111111222222222233
+  socket 1: 3333333344444444445555555555....
+
+=== layout 5: 4 nodes x 16 ranks x 8 threads = 64 ranks, 512 threads in total ===
+  ERROR: 128 threads per node on 64 cores: oversubscribed
+  ERROR: 300 GB requested per node, node has 256 GB
+  -&gt; rejected</textarea></div>
+<p>What the output shows: layouts 1–3 use all 64 cores cleanly; the maps show that each rank of layouts 2 and 3 lives inside one socket. Layout 4 passes the hard checks but wastes 4 cores per node and its rank 3 is split across the two sockets: half of its threads would access memory through the inter-socket link. Layout 5 is rejected twice: 128 threads on 64 cores, and more memory than the node has. These are the checks to do in your head (or with this tool) before every hybrid job.</p></div></details>
+  <div class="module-done"><button class="btn" id="mark-done" data-mod="04-toolchain">Mark module as completed ✓</button></div>
+  <nav class="prevnext"><a class="prev" href="03-concurrency.html">← 03. Concurrency Fundamentals: Threads, Races, Memory Models and Dependences</a><a class="next" href="../progress.html">See your progress →</a></nav>
+</article></main>
+</div>
+<div id="toast" class="toast" hidden></div>
+<script src="../assets/search-index.js?v=df72dd24d3" defer></script>
+<script src="../assets/memviz.js?v=df72dd24d3" defer></script>
+<script src="../assets/widgets.js?v=df72dd24d3" defer></script>
+<script src="../assets/app.js?v=df72dd24d3" defer></script>
+</body>
+</html>
