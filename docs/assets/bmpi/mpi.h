@@ -1249,17 +1249,46 @@ BF int MPI_Comm_test_inter(MPI_Comm comm, int *flag) { *flag = 0;
     *flag = c->inter;
     return MPI_SUCCESS;
 }
+/* user-defined error classes and codes (MPI_Add_error_class/code/string) */
+#define BMPI_MAXUSERERR 64
+static int b_next_errcode = MPI_ERR_LASTCODE + 1;
+static int b_user_class[BMPI_MAXUSERERR];              /* class of user code LASTCODE + 1 + k */
+static char b_user_str[BMPI_MAXUSERERR][MPI_MAX_ERROR_STRING];
 BF int MPI_Error_string(int code, char *s, int *len) {
-    if (code < 0 || code > MPI_ERR_VALUE_TOO_LARGE) snprintf(s, MPI_MAX_ERROR_STRING, "unknown error code %d", code);
+    int k = code - MPI_ERR_LASTCODE - 1;
+    if (k >= 0 && k < b_next_errcode - MPI_ERR_LASTCODE - 1 && k < BMPI_MAXUSERERR)
+        snprintf(s, MPI_MAX_ERROR_STRING, "%s", b_user_str[k]);
+    else if (code < 0 || code > MPI_ERR_VALUE_TOO_LARGE) snprintf(s, MPI_MAX_ERROR_STRING, "unknown error code %d", code);
     else snprintf(s, MPI_MAX_ERROR_STRING, "%s", bmpi_errnames[code]);
     *len = (int)strlen(s);
     return MPI_SUCCESS;
 }
-BF int MPI_Error_class(int code, int *cls) { *cls = code > MPI_ERR_LASTCODE ? MPI_ERR_OTHER : code; return MPI_SUCCESS; }
-static int b_next_errcode = MPI_ERR_LASTCODE + 1;
-BF int MPI_Add_error_class(int *cls) { *cls = b_next_errcode++; return MPI_SUCCESS; }
-BF int MPI_Add_error_code(int cls, int *code) { *code = b_next_errcode++; return MPI_SUCCESS; }
-BF int MPI_Add_error_string(int code, const char *s) { return MPI_SUCCESS; }
+BF int MPI_Error_class(int code, int *cls) {
+    int k = code - MPI_ERR_LASTCODE - 1;
+    if (k >= 0 && k < b_next_errcode - MPI_ERR_LASTCODE - 1 && k < BMPI_MAXUSERERR) *cls = b_user_class[k];
+    else *cls = code > MPI_ERR_LASTCODE ? MPI_ERR_OTHER : code;
+    return MPI_SUCCESS;
+}
+BF int MPI_Add_error_class(int *cls) {
+    int k = b_next_errcode - MPI_ERR_LASTCODE - 1;
+    if (k >= BMPI_MAXUSERERR) { *cls = MPI_ERR_OTHER; return MPI_ERR_OTHER; }
+    *cls = b_next_errcode++;
+    b_user_class[k] = *cls; b_user_str[k][0] = 0;
+    return MPI_SUCCESS;
+}
+BF int MPI_Add_error_code(int cls, int *code) {
+    int k = b_next_errcode - MPI_ERR_LASTCODE - 1;
+    if (k >= BMPI_MAXUSERERR) { *code = MPI_ERR_OTHER; return MPI_ERR_OTHER; }
+    *code = b_next_errcode++;
+    b_user_class[k] = cls; b_user_str[k][0] = 0;
+    return MPI_SUCCESS;
+}
+BF int MPI_Add_error_string(int code, const char *s) {
+    int k = code - MPI_ERR_LASTCODE - 1;
+    if (k < 0 || k >= b_next_errcode - MPI_ERR_LASTCODE - 1 || k >= BMPI_MAXUSERERR) return MPI_ERR_ARG;
+    snprintf(b_user_str[k], MPI_MAX_ERROR_STRING, "%s", s);
+    return MPI_SUCCESS;
+}
 
 /* error handlers */
 BF int MPI_Comm_set_errhandler(MPI_Comm comm, MPI_Errhandler eh) {

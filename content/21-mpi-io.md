@@ -700,8 +700,20 @@ int main(int argc, char **argv) {
 **Output on the course runner**
 
 ```text
-@@OUT21@@
+collective  write: 6.3 MB in 0.0227 s
+independent write: 6.3 MB in 0.0244 s
+read ckpt_collective.dat: 1024 x 768, time 12.5, 6291472 bytes
+read ckpt_independent.dat: 1024 x 768, time 12.5, 6291472 bytes
+verification after restart on 4 row blocks: 0 wrong values
+rank 0: block (0,0) 512 x 384 at (0,0)
+rank 1: block (0,1) 512 x 384 at (0,384)
+rank 2: block (1,0) 512 x 384 at (512,0)
+rank 3: block (1,1) 512 x 384 at (512,384)
 ```
 
-@@INTERP21@@
+**Correctness.** Both files are exactly 16 + 1024 · 768 · 8 = 6 291 472 bytes, the header reads back correctly, and every one of the 786 432 values, read with a completely different decomposition (four blocks of 256 whole rows instead of four 512 × 384 blocks), is where it belongs. No ghost value (−1) reached the file: the memory type skipped them. With `// mpirun -np 3` the writer uses a 3 × 1 grid and the reader blocks of 342, 341 and 341 rows, and the verification is again 0 wrong values. The log lines appear in rank order although each process wrote its own line.
+
+**Collective versus independent.** Here they take the same time (about 0.02 s for 6.3 MB, i.e. ~300 MB/s on the runner's local disk, and 0.005–0.009 s on the dedicated test machine). That is expected: the course's MPI writes each process's 512 row pieces directly with one system call each, in both modes, and the target is a single local disk with a page cache that absorbs everything. The difference appears on a **parallel file system with many processes**: there, ROMIO or OMPIO turns the collective call's 2048 interleaved pieces into a few large stripe-aligned writes by a few aggregators, while the independent version sends 2048 small requests to the storage servers, competing for the same stripes. Factors of 10–100 between the two are common at scale; measuring them requires a real cluster, which is the first extension of this project.
+
+**What the file looks like.** A plain binary file: a 16-byte header followed by the global array in row-major order. It can be read by any program (`numpy.fromfile(f, dtype='<f8', offset=16).reshape(1024, 768)` in Python, for example), on any number of processes, with no knowledge of the decomposition that wrote it.
 :::
