@@ -7,8 +7,8 @@
 <meta name="description" content="Learn parallel programming with OpenMP and MPI, from your first parallel loop to hybrid codes that scale on supercomputers: shared and distributed memory, performance, parallel algorithms and real scientific applications">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%23b4412f'/><text x='50' y='68' text-anchor='middle' fill='white' font-family='monospace' font-weight='bold' font-size='40'>HPC</text></svg>">
 <script>try{var t=localStorage.getItem('hpc-theme');if(t)document.documentElement.dataset.theme=t;else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark';}catch(e){}</script>
-<link rel="stylesheet" href="../assets/style.css?v=1070b439de">
-<link rel="stylesheet" href="../assets/pygments.css?v=1070b439de">
+<link rel="stylesheet" href="../assets/style.css?v=7f2c793014">
+<link rel="stylesheet" href="../assets/pygments.css?v=7f2c793014">
 
 </head>
 <body data-page="module" data-root="../">
@@ -1000,17 +1000,35 @@ int main(int argc, char **argv) {
 <li><strong>L106</strong> Free the three communicators the program created.</li>
 </ul>
 <p><strong>Output on the course runner</strong></p>
-<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">@@OUT19@@
-</span></code></pre><textarea class="raw" hidden>@@OUT19@@</textarea></div>
-<p>@@INTERP19@@</p></div></details>
+<div class="code" data-lang="text" data-mode=""><div class="code-head"><span class="code-label">Output</span><span class="code-actions"></span></div><pre><code><span class="ln">iteration  0: lambda = 12.374348940004
+</span><span class="ln">iteration  1: lambda = 12.440495368645
+</span><span class="ln">iteration  2: lambda = 12.466426339929
+</span><span class="ln">iteration 59: lambda = 12.489106111332
+</span><span class="ln">process grid 2 x 2, 60 iterations in 0.086 s
+</span><span class="ln">  grid rank 0 = world rank 0 at (0,0): block of 360000 elements
+</span><span class="ln">  grid rank 1 = world rank 1 at (0,1): block of 360000 elements
+</span><span class="ln">  grid rank 2 = world rank 2 at (1,0): block of 360000 elements
+</span><span class="ln">  grid rank 3 = world rank 3 at (1,1): block of 360000 elements
+</span></code></pre><textarea class="raw" hidden>iteration  0: lambda = 12.374348940004
+iteration  1: lambda = 12.440495368645
+iteration  2: lambda = 12.466426339929
+iteration 59: lambda = 12.489106111332
+process grid 2 x 2, 60 iterations in 0.086 s
+  grid rank 0 = world rank 0 at (0,0): block of 360000 elements
+  grid rank 1 = world rank 1 at (0,1): block of 360000 elements
+  grid rank 2 = world rank 2 at (1,0): block of 360000 elements
+  grid rank 3 = world rank 3 at (1,1): block of 360000 elements</textarea></div>
+<p><strong>The eigenvalue.</strong> The estimate rises from 12.374 (the first product, with the all-equal start vector) towards 12.4891. The power iteration converges with the ratio λ₂/λ₁ of the two largest eigenvalues, which is close to 1 for this smooth matrix, so 60 iterations give about 4–5 correct digits; Lanczos or a Rayleigh-quotient estimate (an extension) would converge much faster. The printed values are <strong>identical to all 12 decimals</strong> for 1 × 1, 2 × 2 and 3 × 3 process grids (with Open MPI as well): every entry of y is the sum of the same products, and here the partial sums combined by <code>MPI_Reduce</code> happen to round identically. Don't count on that in general; the order of the reduction can change the last digits.</p>
+<p><strong>The mapping.</strong> The course's MPI ignores the reordering hint, so grid rank k is world rank k and the grid is numbered row by row: (0,0), (0,1), (1,0), (1,1). On a real cluster, an implementation may renumber to put grid neighbours on the same node; the program would still be correct because it uses only ranks in <code>grid</code> and coordinates.</p>
+<p><strong>Communication per iteration.</strong> A broadcast of N/√P doubles down each grid column, a reduction of N/√P doubles along each grid row, a scalar allreduce on one column and √P − 1 point-to-point messages: O(N/√P) data per process per iteration, against O(N²/P) arithmetic. That ratio, √P/N, is why 2-D distributions scale better than 1-D ones for matrix operations: with a 1-D row distribution, every process would need the whole vector x each iteration, O(N) data regardless of P. Here the communication is a small part of the 0.086 s (0.05 s on the dedicated test machine): the 360 000-element block multiply dominates.</p></div></details>
   <div class="module-done"><button class="btn" id="mark-done" data-mod="19-mpi-communicators">Mark module as completed ✓</button></div>
   <nav class="prevnext"><a class="prev" href="18-mpi-datatypes.html">← 18. MPI V: Derived Datatypes</a><a class="next" href="../progress.html">See your progress →</a></nav>
 </article></main>
 </div>
 <div id="toast" class="toast" hidden></div>
-<script src="../assets/search-index.js?v=1070b439de" defer></script>
-<script src="../assets/memviz.js?v=1070b439de" defer></script>
-<script src="../assets/widgets.js?v=1070b439de" defer></script>
-<script src="../assets/app.js?v=1070b439de" defer></script>
+<script src="../assets/search-index.js?v=7f2c793014" defer></script>
+<script src="../assets/memviz.js?v=7f2c793014" defer></script>
+<script src="../assets/widgets.js?v=7f2c793014" defer></script>
+<script src="../assets/app.js?v=7f2c793014" defer></script>
 </body>
 </html>

@@ -772,8 +772,20 @@ int main(int argc, char **argv) {
 **Output on the course runner**
 
 ```text
-@@OUT19@@
+iteration  0: lambda = 12.374348940004
+iteration  1: lambda = 12.440495368645
+iteration  2: lambda = 12.466426339929
+iteration 59: lambda = 12.489106111332
+process grid 2 x 2, 60 iterations in 0.086 s
+  grid rank 0 = world rank 0 at (0,0): block of 360000 elements
+  grid rank 1 = world rank 1 at (0,1): block of 360000 elements
+  grid rank 2 = world rank 2 at (1,0): block of 360000 elements
+  grid rank 3 = world rank 3 at (1,1): block of 360000 elements
 ```
 
-@@INTERP19@@
+**The eigenvalue.** The estimate rises from 12.374 (the first product, with the all-equal start vector) towards 12.4891. The power iteration converges with the ratio λ₂/λ₁ of the two largest eigenvalues, which is close to 1 for this smooth matrix, so 60 iterations give about 4–5 correct digits; Lanczos or a Rayleigh-quotient estimate (an extension) would converge much faster. The printed values are **identical to all 12 decimals** for 1 × 1, 2 × 2 and 3 × 3 process grids (with Open MPI as well): every entry of y is the sum of the same products, and here the partial sums combined by `MPI_Reduce` happen to round identically. Don't count on that in general; the order of the reduction can change the last digits.
+
+**The mapping.** The course's MPI ignores the reordering hint, so grid rank k is world rank k and the grid is numbered row by row: (0,0), (0,1), (1,0), (1,1). On a real cluster, an implementation may renumber to put grid neighbours on the same node; the program would still be correct because it uses only ranks in `grid` and coordinates.
+
+**Communication per iteration.** A broadcast of N/√P doubles down each grid column, a reduction of N/√P doubles along each grid row, a scalar allreduce on one column and √P − 1 point-to-point messages: O(N/√P) data per process per iteration, against O(N²/P) arithmetic. That ratio, √P/N, is why 2-D distributions scale better than 1-D ones for matrix operations: with a 1-D row distribution, every process would need the whole vector x each iteration, O(N) data regardless of P. Here the communication is a small part of the 0.086 s (0.05 s on the dedicated test machine): the 360 000-element block multiply dominates.
 :::
