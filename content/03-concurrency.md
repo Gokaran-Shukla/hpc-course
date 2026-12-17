@@ -406,7 +406,7 @@ Four threads each perform `atomic_fetch_add(&c, 1)` 10⁶ times on the same coun
 :::
 
 :::exercise An atomic counter
-`increment` is called by four threads, 200 000 times each. The starter reads the counter and writes it back with separate atomic operations, so increments are lost. Make the increment atomic as a whole.
+`increment` is called by four threads, a million times each. The starter reads the counter and writes it back with separate atomic operations, so increments are lost. Make the increment atomic as a whole.
 ```c starter
 #include <stdatomic.h>
 #include <pthread.h>
@@ -429,14 +429,14 @@ void increment(void) {
 ```c tests
 static void *body(void *arg) {
     (void)arg;
-    for (int i = 0; i < 200000; i++) increment();
+    for (int i = 0; i < 1000000; i++) increment();
     return NULL;
 }
 int main(void) {
     pthread_t t[4];
     for (int i = 0; i < 4; i++) pthread_create(&t[i], NULL, body, NULL);
     for (int i = 0; i < 4; i++) pthread_join(t[i], NULL);
-    CHECK_INT(atomic_load(&counter), 800000);
+    CHECK_INT(atomic_load(&counter), 4000000);
     return CM_DONE();
 }
 ```
