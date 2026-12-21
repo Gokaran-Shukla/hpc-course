@@ -1,0 +1,14 @@
+cff-version: 1.2.0
+message: "If you use this work, please cite it as below."
+type: software
+title: "HPC Mastery: OpenMP and MPI, from your first thread to a hybrid solver at scale"
+abstract: "An exhaustive, interactive, open course on parallel programming for high-performance computing, in 32 modules (~356 hours). It starts with why every computer is parallel and works up through:"
+authors:
+  - family-names: Shukla
+    given-names: Gokaran
+    orcid: "https://orcid.org/0000-0001-9332-3332"
+repository-code: "https://github.com/Gokaran-Shukla/hpc-course"
+url: "https://gokaran-shukla.github.io/hpc-course/"
+license:
+  - CC-BY-4.0
+  - MIT
